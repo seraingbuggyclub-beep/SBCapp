@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <rect width="160" height="80" rx="10" fill="#0A1E5E"/>
+  <polygon points="80,0 160,0 160,40 80,40" fill="#E5E7EB"/>
+  <polygon points="0,40 80,40 80,80 0,80" fill="#E5E7EB"/>
+  <rect x="0" y="36" width="160" height="8" fill="#E30046" opacity="0.9"/>
+  <circle cx="80" cy="40" r="15" fill="#FACC15"/>
+  <path d="M62 44 L78 35 L75 44 L62 44 Z" fill="#E30046"/>
+  <path d="M98 44 L82 35 L85 44 L98 44 Z" fill="#E30046"/>
+  <text x="40" y="25" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="13">RED</text>
+  <text x="120" y="65" text-anchor="middle" fill="#E30046" font-family="Arial, sans-serif" font-weight="900" font-size="13">BULL</text>
+</svg>

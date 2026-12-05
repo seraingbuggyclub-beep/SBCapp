@@ -271,7 +271,7 @@ export default function MembersManagementTab({
               title="Interroger le registre officiel fba-rc.be pour synchroniser tous les numéros de licence des membres"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAllFba ? 'animate-spin' : ''}`} />
-              <span>{syncingAllFba ? 'Synchro en cours...' : '🔄 Synchro FBA Globale'}</span>
+              <span>{syncingAllFba ? 'Synchro en cours...' : 'Synchro FBA Globale'}</span>
             </button>
           )}
 
@@ -718,8 +718,9 @@ export default function MembersManagementTab({
             </div>
 
             <div className="p-3 rounded bg-secondary/10 border border-secondary/30 text-secondary text-xs font-mono space-y-1">
-              <p className="font-bold">
-                ⚠️ Attention : Action disciplinaire immédiate.
+              <p className="font-bold flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>Attention : Action disciplinaire immédiate.</span>
               </p>
               <p className="text-foreground/80">
                 Le compte de <strong>{blacklistModalMember.first_name} {blacklistModalMember.last_name}</strong> ({blacklistModalMember.email}) sera immédiatement révoqué (cotisation expirée, permissions réinitialisées) et ses futures tentatives d'inscription seront automatiquement bloquées.

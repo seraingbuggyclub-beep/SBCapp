@@ -85,3 +85,12 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - RLS : insertion par le membre propriétaire (`auth.uid() = member_id`) ou admin (`public.is_sbc_admin()`) ; lecture par le propriétaire ou admin.
 3. **Intégrité du droit à l'oubli (`ON DELETE SET NULL`) :**
    - Clés étrangères vers `sbc_members(id)` converties en `ON DELETE SET NULL` (colonnes rendues nullables) sur `accounting_transactions`, `membership_payments`, `bar_orders`, `bar_sessions`, `fba_attendances`, `sbc_asbl_ag_signatures`, `work_session_volunteers` et `sbc_feedbacks.responded_by` afin de permettre `auth.admin.deleteUser()` tout en préservant les écritures comptables légales.
+
+---
+
+## 7. Supabase Storage — Visuels Buvette (`supabase/migration_bar_storage.sql`)
+
+1. **Bucket `bar-images` (`public = true`) :**
+   - Stocke les photos et logos personnalisés des articles (`bar_items.image_url`).
+   - **Lecture (`SELECT`) :** Publique sur `bucket_id = 'bar-images'`.
+   - **Écriture / Suppression (`INSERT`, `UPDATE`, `DELETE`) :** Réservée aux administrateurs (`public.is_sbc_admin()`) et aux référents ayant `referent_permissions->>'can_manage_bar' = true`.

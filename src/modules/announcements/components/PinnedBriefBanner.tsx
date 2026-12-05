@@ -65,7 +65,7 @@ export default function PinnedBriefBanner({ announcement }: PinnedBriefBannerPro
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-primary/20 border border-primary/50 text-primary text-[10px] font-mono font-bold uppercase tracking-wider animate-pulse sport-skew shadow-[0_0_12px_rgba(255,110,0,0.25)]">
                 <Pin className="w-3 h-3 text-primary" />
-                <span className="transform skew-x-8">📌 ANNONCE OFFICIELLE / ÉPINGLÉ</span>
+                <span className="transform skew-x-8">ANNONCE OFFICIELLE / ÉPINGLÉ</span>
               </span>
 
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider border ${catConfig.colorClass}`}>

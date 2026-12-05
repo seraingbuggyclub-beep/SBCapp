@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <rect width="160" height="80" rx="10" fill="#111111"/>
+  <rect x="0" y="0" width="160" height="24" fill="#C8102E"/>
+  <rect x="0" y="24" width="160" height="3" fill="#D4AF37"/>
+  <rect x="0" y="56" width="160" height="3" fill="#D4AF37"/>
+  <polygon points="80,5 82.5,12 90,12 84,16 86,22 80,18 74,22 76,16 70,12 77.5,12" fill="#D4AF37"/>
+  <text x="80" y="46" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="21" letter-spacing="1.5">Jupiler</text>
+  <text x="80" y="68" text-anchor="middle" fill="#D4AF37" font-family="Arial, sans-serif" font-weight="bold" font-size="8" letter-spacing="3">PILS</text>
+</svg>

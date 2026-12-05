@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Trophy, ExternalLink, Save } from 'lucide-react';
+import { Trophy, ExternalLink, Save, Flag, PartyPopper, Handshake, CheckCircle2, Info } from 'lucide-react';
 import { EventFormData, EventType, RaceCategoryItem, MealOptionItem } from '@/modules/events/actions';
 import CategoryMealFields from './CategoryMealFields';
 
@@ -105,25 +105,25 @@ export default function EventFormModal({
               {
                 id: 'sbc_race' as EventType,
                 label: 'Course Club SBC',
-                icon: '🏁',
+                Icon: Flag,
                 desc: 'Course locale avec paiements & repas',
               },
               {
                 id: 'belgian_championship' as EventType,
                 label: 'Champ. de Belgique / Ext.',
-                icon: '🏆',
+                Icon: Trophy,
                 desc: 'Course extérieure / lien officiel',
               },
               {
                 id: 'holiday' as EventType,
                 label: 'Événement Spécial / Fête Club',
-                icon: '🎉',
+                Icon: PartyPopper,
                 desc: 'Événement ponctuel ou fête locale sans inscription',
               },
               {
                 id: 'club_meeting' as EventType,
                 label: 'Réunion / Activité',
-                icon: '🤝',
+                Icon: Handshake,
                 desc: 'Activité du club ou assemblée',
               },
             ].map((item) => {
@@ -140,7 +140,7 @@ export default function EventFormModal({
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-white text-xs">
-                    <span>{item.icon}</span>
+                    <item.Icon className="w-3.5 h-3.5 text-primary shrink-0" />
                     <span>{item.label}</span>
                   </div>
                   <span className="text-[9px] text-foreground/50 mt-1 leading-tight">{item.desc}</span>
@@ -163,10 +163,18 @@ export default function EventFormModal({
               Activer les inscriptions sur SBC App
             </span>
           </label>
-          <p className="text-[10px] text-foreground/50 leading-relaxed">
-            {hasRegistration
-              ? "✅ Les pilotes pourront s'inscrire directement, choisir leurs catégories et commander des repas."
-              : "ℹ️ Pas d'inscription ni de paiement sur l'app. L'événement est informatif ou utilise un lien externe."}
+          <p className="text-[10px] text-foreground/50 leading-relaxed flex items-start gap-1.5">
+            {hasRegistration ? (
+              <>
+                <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0 mt-0.5" />
+                <span>Les pilotes pourront s&apos;inscrire directement, choisir leurs catégories et commander des repas.</span>
+              </>
+            ) : (
+              <>
+                <Info className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                <span>Pas d&apos;inscription ni de paiement sur l&apos;app. L&apos;événement est informatif ou utilise un lien externe.</span>
+              </>
+            )}
           </p>
         </div>
 
@@ -262,9 +270,9 @@ export default function EventFormModal({
               onChange={(e) => setStatus(e.target.value as 'open' | 'closed' | 'draft')}
               className="w-full bg-background border border-[#353535] rounded px-2 py-2 text-white focus:outline-none focus:border-primary font-mono text-xs"
             >
-              <option value="open">🟢 Ouvert / Affiché</option>
-              <option value="closed">🔴 Fermé / Clôturé</option>
-              <option value="draft">⚪ Brouillon (Masqué)</option>
+              <option value="open">Ouvert / Affiché</option>
+              <option value="closed">Fermé / Clôturé</option>
+              <option value="draft">Brouillon (Masqué)</option>
             </select>
           </div>
         </div>

@@ -140,7 +140,7 @@ export default function WorkSessionBarTerminal() {
       showNotification(res.error, 'error');
     } else if (res.data) {
       setClosingReport(res.data);
-      showNotification('🏁 Session travaux clôturée définitivement.', 'success');
+      showNotification('Session travaux clôturée définitivement.', 'success');
       await loadSessions();
       await loadSessionDetails(activeSession.id);
     }
@@ -202,7 +202,7 @@ export default function WorkSessionBarTerminal() {
             className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-anybody font-black text-xs uppercase tracking-wider rounded-lg sport-skew flex items-center justify-center gap-2 cursor-pointer shadow-lg transition-all"
           >
             <Flag className="w-4 h-4" />
-            <span className="transform skew-x-8">🏁 Clôturer définitivement la session travaux</span>
+            <span className="transform skew-x-8">Clôturer définitivement la session travaux</span>
           </button>
         )}
       </div>

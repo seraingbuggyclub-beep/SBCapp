@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, Shield, Save, AlertTriangle } from 'lucide-react';
+import { X, Shield, Save, AlertTriangle, Flag, Trophy, PartyPopper, Handshake } from 'lucide-react';
 import {
   EventFormData,
   EventType,
@@ -179,10 +179,10 @@ export default function QuickEventCreateModal({
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
-                { id: 'sbc_race', label: '🏁 Course Club' },
-                { id: 'belgian_championship', label: '🏆 Champ. BE' },
-                { id: 'holiday', label: '🎉 Fête / Spécial' },
-                { id: 'club_meeting', label: '🤝 Réunion' },
+                { id: 'sbc_race', label: 'Course Club', Icon: Flag },
+                { id: 'belgian_championship', label: 'Champ. BE', Icon: Trophy },
+                { id: 'holiday', label: 'Fête / Spécial', Icon: PartyPopper },
+                { id: 'club_meeting', label: 'Réunion', Icon: Handshake },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -192,12 +192,13 @@ export default function QuickEventCreateModal({
                     if (t.id !== 'sbc_race') setModalHasReg(false);
                     else setModalHasReg(true);
                   }}
-                  className={`p-2 rounded border text-center transition-all cursor-pointer ${modalType === t.id
+                  className={`p-2 rounded border text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${modalType === t.id
                     ? 'bg-primary/20 border-primary text-primary font-bold'
                     : 'bg-surface border-[#353535] text-foreground/60 hover:text-white'
                     }`}
                 >
-                  {t.label}
+                  <t.Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.label}</span>
                 </button>
               ))}
             </div>

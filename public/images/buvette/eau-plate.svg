@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <defs>
+    <linearGradient id="epBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="80" rx="10" fill="url(#epBg)"/>
+  <path d="M126 16 C126 16, 111 38, 111 49 C111 57, 118 64, 126 64 C134 64, 141 57, 141 49 C141 38, 126 16, 126 16 Z" fill="#E0F2FE" opacity="0.92"/>
+  <path d="M119 46 C119 52, 122 57, 126 57" fill="none" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+  <text x="58" y="39" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="22" letter-spacing="1">EAU</text>
+  <text x="58" y="55" text-anchor="middle" fill="#E0F2FE" font-family="Arial, sans-serif" font-weight="bold" font-size="9" letter-spacing="2.5">PLATE</text>
+</svg>

@@ -71,8 +71,9 @@ export default function CadenasLock({ userId, onUnlocked }: CadenasLockProps) {
         </p>
 
         {errorMsg && (
-          <div className="w-full p-3 mb-4 rounded bg-secondary/10 border border-secondary/20 text-secondary text-[11px] font-mono text-center">
-            ⚠️ {errorMsg}
+          <div className="w-full p-3 mb-4 rounded bg-secondary/10 border border-secondary/20 text-secondary text-[11px] font-mono flex items-center justify-center gap-1.5 text-center">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
         )}
 

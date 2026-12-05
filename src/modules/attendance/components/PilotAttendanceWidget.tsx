@@ -260,7 +260,7 @@ export default function PilotAttendanceWidget({
           >
             <Play className="w-4 h-4 fill-current" />
             <span className="transform skew-x-8">
-              {actionLoading ? 'Pointage en cours...' : '🚦 Enregistrer ma présence (FBA)'}
+              {actionLoading ? 'Pointage en cours...' : 'Enregistrer ma présence (FBA)'}
             </span>
           </button>
         </div>

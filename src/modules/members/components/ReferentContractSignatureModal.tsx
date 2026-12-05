@@ -199,7 +199,7 @@ export default function ReferentContractSignatureModal({
             >
               <FileSignature className="w-4 h-4" />
               <span className="transform skew-x-8">
-                {signing ? 'Signature en cours...' : '✍️ Signer numériquement et valider'}
+                {signing ? 'Signature en cours...' : 'Signer numériquement et valider'}
               </span>
             </button>
           </div>

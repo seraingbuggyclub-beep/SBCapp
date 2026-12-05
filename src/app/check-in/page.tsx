@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { getMemberActivePresence } from '@/modules/presence/actions';
 import CheckInToggle from '@/modules/presence/components/CheckInToggle';
+import AutoScanBanner from '@/modules/presence/components/AutoScanBanner';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
 import { KeyRound } from 'lucide-react';
 import Link from 'next/link';
@@ -134,6 +135,16 @@ export default function CheckInPage() {
           Radar FBA Actif
         </div>
       </div>
+
+      {/* Scan QR Code (?auto=1) */}
+      <Suspense fallback={null}>
+        <AutoScanBanner
+          memberId={user.id}
+          onValidated={(session) => {
+            if (session) setActivePresence(session);
+          }}
+        />
+      </Suspense>
 
       {/* Mandatory disclaimer */}
       <FbaDisclaimer />

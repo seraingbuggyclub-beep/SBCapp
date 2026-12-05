@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <rect width="160" height="80" rx="10" fill="#78350F"/>
+  <rect x="96" y="14" width="50" height="52" rx="8" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+  <line x1="108" y1="16" x2="108" y2="64" stroke="#B45309" stroke-width="2"/>
+  <line x1="121" y1="16" x2="121" y2="64" stroke="#B45309" stroke-width="2"/>
+  <line x1="134" y1="16" x2="134" y2="64" stroke="#B45309" stroke-width="2"/>
+  <line x1="98" y1="28" x2="144" y2="28" stroke="#B45309" stroke-width="2"/>
+  <line x1="98" y1="40" x2="144" y2="40" stroke="#B45309" stroke-width="2"/>
+  <line x1="98" y1="52" x2="144" y2="52" stroke="#B45309" stroke-width="2"/>
+  <text x="50" y="38" text-anchor="middle" fill="#FEF3C7" font-family="Arial, sans-serif" font-weight="900" font-size="16">GAUFRE</text>
+  <text x="50" y="54" text-anchor="middle" fill="#FCD34D" font-family="Arial, sans-serif" font-weight="bold" font-size="9" letter-spacing="2">LIEGE</text>
+</svg>

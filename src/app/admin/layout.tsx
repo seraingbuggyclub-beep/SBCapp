@@ -51,7 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <ShieldAlert className="w-5 h-5 text-secondary shrink-0" />
               <div>
                 <strong className="text-secondary font-bold font-sans uppercase block text-sm">
-                  🚫 Page inaccessible hors simulation pour ce rôle ({simulatedProfile?.role})
+                  Page inaccessible hors simulation pour ce rôle ({simulatedProfile?.role})
                 </strong>
                 <span className="text-foreground/90 text-xs">
                   Vous visualisez cette interface car votre compte réel est Administrateur. Un utilisateur avec ce rôle est normalement redirigé vers l'espace pilote.

@@ -319,8 +319,9 @@ export default function AdminEventsPage() {
           </div>
 
           {passError && (
-            <div className="p-3 rounded bg-secondary/10 border border-secondary/20 text-secondary text-xs font-mono text-center">
-              ⚠️ {passError}
+            <div className="p-3 rounded bg-secondary/10 border border-secondary/20 text-secondary text-xs font-mono flex items-center justify-center gap-1.5 text-center">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>{passError}</span>
             </div>
           )}
 

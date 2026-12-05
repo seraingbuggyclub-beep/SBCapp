@@ -362,7 +362,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
           }`}
         >
           <Lightbulb className="w-3.5 h-3.5" />
-          <span className="transform skew-x-8">💡 Boîte à Idées</span>
+          <span className="transform skew-x-8">Boîte à Idées</span>
         </button>
 
         <button
@@ -374,7 +374,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
           }`}
         >
           <AlertTriangle className="w-3.5 h-3.5 text-secondary" />
-          <span className="transform skew-x-8">⚠️ Signaler une Anomalie</span>
+          <span className="transform skew-x-8">Signaler une Anomalie</span>
         </button>
       </div>
 
@@ -782,8 +782,9 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
             </div>
 
             {ideaError && (
-              <div className="p-3 rounded bg-secondary/20 border border-secondary/40 text-secondary text-xs font-mono">
-                ⚠️ {ideaError}
+              <div className="p-3 rounded bg-secondary/20 border border-secondary/40 text-secondary text-xs font-mono flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{ideaError}</span>
               </div>
             )}
 

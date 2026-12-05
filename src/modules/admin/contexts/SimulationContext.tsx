@@ -62,7 +62,7 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
             </span>
             <Ghost className="w-4 h-4 text-primary shrink-0" />
             <span className="text-xs font-mono tracking-wider uppercase text-white font-bold">
-              ⚠️ MODE SIMULATION ACTIF : <span className="text-primary">{simulatedProfile.first_name} {simulatedProfile.last_name}</span> ({getRoleLabel(simulatedProfile.role || 'visitor')})
+              MODE SIMULATION ACTIF : <span className="text-primary">{simulatedProfile.first_name} {simulatedProfile.last_name}</span> ({getRoleLabel(simulatedProfile.role || 'visitor')})
             </span>
           </div>
 

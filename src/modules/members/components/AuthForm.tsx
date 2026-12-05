@@ -17,6 +17,7 @@ import {
   Calendar, 
   Hash, 
   ShieldAlert,
+  AlertTriangle,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -230,8 +231,9 @@ export default function AuthForm() {
       )}
 
       {errorMsg && (
-        <div className="p-3.5 mb-5 rounded bg-secondary/10 border border-secondary/20 text-secondary text-xs font-mono">
-          ⚠️ {errorMsg}
+        <div className="p-3.5 mb-5 rounded bg-secondary/10 border border-secondary/20 text-secondary text-xs font-mono flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
       )}
 

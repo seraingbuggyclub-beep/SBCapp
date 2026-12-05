@@ -25,6 +25,11 @@ import {
   Edit,
   Lock,
   RotateCcw,
+  AlertTriangle,
+  Info,
+  Flag,
+  PartyPopper,
+  Handshake,
 } from 'lucide-react';
 import Link from 'next/link';
 import { ClubEvent, EventRegistration, SelectedCategoryItem } from '@/types/models';
@@ -153,27 +158,32 @@ export default function EventsPage() {
     switch (type) {
       case 'sbc_race':
         return {
-          label: event.category || '🏁 Course Club SBC',
+          label: event.category || 'Course Club SBC',
+          Icon: Flag,
           className: 'bg-primary/15 text-primary border-primary/30',
         };
       case 'belgian_championship':
         return {
-          label: event.category || '🏆 Champ. de Belgique / Extérieur',
+          label: event.category || 'Champ. de Belgique / Extérieur',
+          Icon: Trophy,
           className: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
         };
       case 'holiday':
         return {
-          label: event.category || '🎉 Événement Spécial / Fête',
+          label: event.category || 'Événement Spécial / Fête',
+          Icon: PartyPopper,
           className: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
         };
       case 'club_meeting':
         return {
-          label: event.category || '🤝 Réunion Club',
+          label: event.category || 'Réunion Club',
+          Icon: Handshake,
           className: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
         };
       default:
         return {
           label: event.category || 'Course',
+          Icon: Flag,
           className: 'bg-primary/10 text-primary border-primary/20',
         };
     }
@@ -222,7 +232,8 @@ export default function EventsPage() {
                   <div key={event.id} className="premium-card p-5 rounded-lg border border-[#353535] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${typeBadge.className}`}>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${typeBadge.className}`}>
+                          <typeBadge.Icon className="w-3 h-3" />
                           {typeBadge.label}
                         </span>
                         <span className="text-[10px] text-foreground/50 font-mono flex items-center gap-1">
@@ -414,8 +425,9 @@ export default function EventsPage() {
               {/* Colonne gauche : Catégories et options */}
               <div className="lg:col-span-8 p-6 space-y-6">
                 {regError && (
-                  <div className="p-3 rounded bg-secondary/10 border border-secondary/20 text-secondary text-xs font-mono">
-                    ⚠️ {regError}
+                  <div className="p-3 rounded bg-secondary/10 border border-secondary/20 text-secondary text-xs font-mono flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{regError}</span>
                   </div>
                 )}
 
@@ -487,8 +499,9 @@ export default function EventsPage() {
                   </div>
 
                   {selectedCategories.length === 0 && (
-                    <p className="text-[10px] text-secondary font-mono mt-2">
-                      ⚠️ Veuillez cocher au moins une catégorie pour participer à l'événement.
+                    <p className="text-[10px] text-secondary font-mono mt-2 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3 shrink-0" />
+                      <span>Veuillez cocher au moins une catégorie pour participer à l&apos;événement.</span>
                     </p>
                   )}
                 </div>
@@ -658,7 +671,8 @@ export default function EventsPage() {
                   <div key={event.id} className="premium-card p-6 rounded-lg border border-[#353535] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${typeBadge.className}`}>
+                        <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${typeBadge.className}`}>
+                          <typeBadge.Icon className="w-3 h-3" />
                           {typeBadge.label}
                         </span>
 
@@ -726,8 +740,9 @@ export default function EventsPage() {
                           </span>
                         </a>
                       ) : (
-                        <span className="px-3.5 py-1.5 rounded bg-surface border border-[#353535] text-[11px] font-mono text-foreground/50 italic">
-                          ℹ️ Informatif seul
+                        <span className="px-3.5 py-1.5 rounded bg-surface border border-[#353535] text-[11px] font-mono text-foreground/50 italic inline-flex items-center gap-1.5">
+                          <Info className="w-3.5 h-3.5 shrink-0" />
+                          Informatif seul
                         </span>
                       )}
                     </div>

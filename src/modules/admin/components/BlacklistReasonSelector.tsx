@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckSquare, Square, AlertCircle, RotateCcw } from 'lucide-react';
+import { CheckSquare, Square, AlertCircle, RotateCcw, Lightbulb } from 'lucide-react';
 
 export const PRESET_BLACKLIST_REASONS = [
   "Non-respect du Règlement d'Ordre Intérieur (ROI)",
@@ -266,8 +266,9 @@ export default function BlacklistReasonSelector({
           placeholder="Texte officiel de notification..."
           className="w-full bg-background border border-[#353535] focus:border-secondary rounded p-3 text-foreground/90 focus:outline-none text-xs leading-relaxed resize-y min-h-[75px]"
         />
-        <p className="text-[10px] text-foreground/40 italic">
-          💡 La dernière version saisie est automatiquement mémorisée pour les prochains blocages.
+        <p className="text-[10px] text-foreground/40 italic flex items-center gap-1.5">
+          <Lightbulb className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span>La dernière version saisie est automatiquement mémorisée pour les prochains blocages.</span>
         </p>
       </div>
     </div>

@@ -13,6 +13,7 @@ import {
   upsertBarItem,
   deleteBarItem,
 } from '../actions';
+import BarImageUploader from './BarImageUploader';
 import {
   Package,
   ShoppingCart,
@@ -852,7 +853,7 @@ export default function BarStockManager() {
                         ))}
                     </optgroup>
                   )}
-                  <option value="__custom__">➕ Saisie personnalisée...</option>
+                  <option value="__custom__">+ Saisie personnalisée...</option>
                 </select>
               ) : (
                 <div className="space-y-1">
@@ -919,6 +920,12 @@ export default function BarStockManager() {
                 />
               </div>
             </div>
+
+            <BarImageUploader
+              itemName={editingItem.name || ''}
+              imageUrl={editingItem.image_url}
+              onChange={(url) => setEditingItem({ ...editingItem, image_url: url })}
+            />
 
             <div className="pt-3 flex items-center justify-between border-t border-[#292929]">
               {editingItem.id ? (

@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import BarRechargeModal from './BarRechargeModal';
+import BarProductCard from './BarProductCard';
+import { sortBarItems } from '../utils/beverage-branding';
 
 interface BarSelfServiceViewProps {
   member: MemberProfile | null;
@@ -84,9 +86,11 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
   }, [cart]);
 
   const addToCart = (item: BarItem) => {
+    if (item.stock_quantity <= 0) return;
     setCart((prev) => {
       const existing = prev.find((line) => line.item.id === item.id);
       if (existing) {
+        if (existing.quantity >= item.stock_quantity) return prev;
         return prev.map((line) =>
           line.item.id === item.id
             ? { ...line, quantity: line.quantity + 1 }
@@ -102,7 +106,7 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
       return prev
         .map((line) => {
           if (line.item.id === itemId) {
-            const newQty = line.quantity + delta;
+            const newQty = Math.min(line.item.stock_quantity, line.quantity + delta);
             return newQty > 0 ? { ...line, quantity: newQty } : null;
           }
           return line;
@@ -152,11 +156,11 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
   };
 
   const filteredItems = useMemo(() => {
-    if (selectedCategory === 'all') {
-      return categories.flatMap((c) => c.items || []);
-    }
-    const cat = categories.find((c) => c.id === selectedCategory);
-    return cat?.items || [];
+    const raw =
+      selectedCategory === 'all'
+        ? categories.flatMap((c) => c.items || [])
+        : categories.find((c) => c.id === selectedCategory)?.items || [];
+    return sortBarItems(raw);
   }, [categories, selectedCategory]);
 
   if (!memberData) {
@@ -301,85 +305,15 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
           </div>
         ) : (
           filteredItems.map((item) => {
-            const inStock = item.stock_quantity > 0;
-            const inCart = cart.find((l) => l.item.id === item.id);
-            const cartQty = inCart ? inCart.quantity : 0;
-
+            const cartQty = cart.find((l) => l.item.id === item.id)?.quantity ?? 0;
             return (
-              <div
+              <BarProductCard
                 key={item.id}
-                className={`p-3.5 rounded-2xl border flex flex-col justify-between min-h-[120px] transition-all select-none relative ${
-                  !inStock
-                    ? 'bg-surface/30 border-[#353535] opacity-45 cursor-not-allowed'
-                    : cartQty > 0
-                    ? 'bg-primary/10 border-primary shadow-[0_0_20px_rgba(255,110,0,0.2)] ring-1 ring-primary/50'
-                    : 'bg-surface hover:bg-surface-high border-[#353535] hover:border-primary/40'
-                }`}
-              >
-                {/* Info Produit */}
-                <div onClick={() => inStock && addToCart(item)} className="cursor-pointer">
-                  <div className="flex items-start justify-between gap-1">
-                    <span className="font-anybody font-bold text-xs uppercase text-white leading-tight line-clamp-2">
-                      {item.name}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="font-mono text-sm sm:text-base font-bold text-primary">
-                      {item.selling_price.toFixed(2)} €
-                    </span>
-                    <span className="text-[10px] font-mono text-foreground/40">
-                      (stock: {item.stock_quantity})
-                    </span>
-                  </div>
-                </div>
-
-                {/* Sélecteur + / - Simple */}
-                <div className="mt-3 flex items-center justify-between pt-2 border-t border-[#353535]/60 font-mono">
-                  {cartQty > 0 ? (
-                    <div className="flex items-center justify-between w-full">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateQuantity(item.id, -1);
-                        }}
-                        className="w-7 h-7 rounded-lg bg-surface-dim hover:bg-surface border border-[#353535] text-white flex items-center justify-center active:scale-95 transition-transform"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="font-bold text-sm text-primary px-2 font-mono">
-                        {cartQty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (cartQty < item.stock_quantity) {
-                            updateQuantity(item.id, 1);
-                          }
-                        }}
-                        disabled={cartQty >= item.stock_quantity}
-                        className="w-7 h-7 rounded-lg bg-primary text-black font-bold flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!inStock}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        addToCart(item);
-                      }}
-                      className="w-full py-1.5 rounded-lg bg-surface-dim hover:bg-primary/20 border border-[#353535] hover:border-primary/40 text-foreground/80 hover:text-primary font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Ajouter</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+                item={item}
+                cartQty={cartQty}
+                onAdd={addToCart}
+                onUpdateQty={updateQuantity}
+              />
             );
           })
         )}
@@ -439,7 +373,7 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
                 onClick={handleCheckout}
                 className="flex-1 sm:flex-initial premium-btn text-xs sm:text-sm px-6 py-3.5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 sport-skew shadow-[0_0_25px_rgba(255,110,0,0.4)]"
               >
-                <span className="text-base">🥤</span>
+                <Coffee className="w-4 h-4 shrink-0" />
                 <span className="transform skew-x-8 font-black uppercase tracking-wider">
                   {checkoutLoading ? 'Enregistrement...' : 'Valider ma consommation'}
                 </span>

@@ -1,16 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { checkInMember, checkOutMember } from '../actions';
+import React from 'react';
 import { ToggleLeft, ToggleRight, Radio, Compass, Navigation, LogOut } from 'lucide-react';
-import {
-  usePresenceZone,
-  SBC_LAT,
-  SBC_LNG,
-  GEOFENCE_RADIUS_METERS,
-  calculateHaversineDistance,
-} from '../contexts/PresenceZoneContext';
-import { PresenceSession, getErrorMessage } from '@/types/models';
+import { useCheckInControls } from '../hooks/useCheckInControls';
+import RadarTelemetryConsole from './RadarTelemetryConsole';
+import { PresenceSession } from '@/types/models';
 
 interface CheckInToggleProps {
   memberId: string;
@@ -18,166 +12,22 @@ interface CheckInToggleProps {
 }
 
 export default function CheckInToggle({ memberId, initialPresence }: CheckInToggleProps) {
-  const presenceContext = usePresenceZone();
-  const [presence, setPresence] = useState<PresenceSession | null>(initialPresence);
-  const [checkInType, setCheckInType] = useState<'auto' | 'manual'>('manual');
-  const [isPublic, setIsPublic] = useState(false);
-
-  const [loading, setLoading] = useState(false);
-  const [geolocating, setGeolocating] = useState(false);
-  const [statusLog, setStatusLog] = useState<string[]>([]);
-  const [distance, setDistance] = useState<number | null>(null);
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [insideGeofence, setInsideGeofence] = useState<boolean | null>(null);
-
-  const isMountedRef = useRef(true);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  // Sync initialPresence if updated from context
-  useEffect(() => {
-    if (presenceContext.activePresence !== undefined) {
-      setPresence(presenceContext.activePresence);
-    }
-  }, [presenceContext.activePresence]);
-
-  const logStatus = (msg: string) => {
-    if (isMountedRef.current) {
-      setStatusLog((prev) => [`[${new Date().toLocaleTimeString('fr-BE')}] ${msg}`, ...prev.slice(0, 4)]);
-    }
-  };
-
-  // Obtenir la position GPS et vérifier la zone géofencée
-  const verifyLocation = useCallback((): Promise<{ lat: number; lng: number; inside: boolean } | null> => {
-    return new Promise((resolve) => {
-      if (typeof window === 'undefined' || !navigator.geolocation) {
-        logStatus("La géolocalisation n'est pas supportée par votre navigateur.");
-        resolve(null);
-        return;
-      }
-
-      if (isMountedRef.current) setGeolocating(true);
-      logStatus("Recherche des coordonnées GPS...");
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          if (!isMountedRef.current) {
-            resolve(null);
-            return;
-          }
-          const { latitude, longitude } = position.coords;
-          setCoords({ lat: latitude, lng: longitude });
-
-          const dist = calculateHaversineDistance(latitude, longitude, SBC_LAT, SBC_LNG);
-          const roundedDist = Math.round(dist);
-          setDistance(roundedDist);
-
-          const inside = dist <= GEOFENCE_RADIUS_METERS;
-          setInsideGeofence(inside);
-          setGeolocating(false);
-
-          logStatus(`GPS trouvé. Distance du club : ${roundedDist}m.`);
-          logStatus(inside ? "✅ Vous êtes dans la zone autorisée (Seraing Buggy Club)." : "❌ Vous êtes hors zone (limite 150m).");
-
-          resolve({ lat: latitude, lng: longitude, inside });
-        },
-        (error) => {
-          if (isMountedRef.current) setGeolocating(false);
-          logStatus(`Erreur GPS : ${error.message}`);
-          resolve(null);
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    });
-  }, []);
-
-  const handleCheckIn = useCallback(
-    async (latitude?: number, longitude?: number, typeOverride?: 'manual' | 'auto') => {
-      setLoading(true);
-      const finalType = typeOverride || checkInType;
-
-      try {
-        const { data, error } = await checkInMember({
-          member_id: memberId,
-          check_in_type: finalType,
-          latitude,
-          longitude,
-          is_public: isPublic,
-        });
-
-        if (error) {
-          logStatus(`Erreur d'enregistrement : ${error}`);
-        } else {
-          setPresence((data as PresenceSession) || null);
-          logStatus(`✅ Présence validée en mode ${finalType === 'auto' ? 'Automatique' : 'Manuel'}.`);
-          await presenceContext.refreshPresence();
-        }
-      } catch (err: unknown) {
-        logStatus(`Erreur système : ${getErrorMessage(err)}`);
-      } finally {
-        if (isMountedRef.current) setLoading(false);
-      }
-    },
-    [checkInType, memberId, isPublic, presenceContext]
-  );
-
-  // Déclenchement automatique en mode Auto si pas encore de présence active
-  useEffect(() => {
-    if (checkInType === 'auto' && !presence) {
-      logStatus("Mode Auto actif. Lancement du radar de zone...");
-      verifyLocation().then((loc) => {
-        if (loc?.inside) {
-          logStatus("Validation radar positive. Enregistrement automatique...");
-          handleCheckIn(loc.lat, loc.lng, 'auto');
-        }
-      });
-    }
-  }, [checkInType, presence, verifyLocation, handleCheckIn]);
-
-  const triggerManualCheckIn = async () => {
-    logStatus("Lancement du check-in manuel...");
-    const loc = await verifyLocation();
-
-    if (loc) {
-      if (loc.inside) {
-        await handleCheckIn(loc.lat, loc.lng, 'manual');
-      } else {
-        logStatus("Check-in manuel bloqué : Vous devez être sur place (rayon 150m).");
-      }
-    } else {
-      logStatus("GPS indisponible. Autorisation exceptionnelle sans coordonnées.");
-      await handleCheckIn(undefined, undefined, 'manual');
-    }
-  };
-
-  const handleCheckOut = async () => {
-    if (!presence) return;
-    setLoading(true);
-    logStatus("Déconnexion du site...");
-
-    try {
-      const { error } = await checkOutMember(presence.id);
-      if (error) {
-        logStatus(`Erreur check-out : ${error}`);
-      } else {
-        setPresence(null);
-        setDistance(null);
-        setCoords(null);
-        setInsideGeofence(null);
-        logStatus("👋 Check-out effectué. Vous n'êtes plus encodé sur le site.");
-        await presenceContext.refreshPresence();
-      }
-    } catch (err: unknown) {
-      logStatus(`Erreur système : ${getErrorMessage(err)}`);
-    } finally {
-      if (isMountedRef.current) setLoading(false);
-    }
-  };
+  const {
+    presence,
+    checkInType,
+    isPublic,
+    loading,
+    geolocating,
+    statusLog,
+    distance,
+    coords,
+    insideGeofence,
+    verifyLocation,
+    handleModeChange,
+    handleVisibilityToggle,
+    triggerManualCheckIn,
+    handleCheckOut,
+  } = useCheckInControls(memberId, initialPresence);
 
   return (
     <div className="w-full space-y-6">
@@ -213,7 +63,7 @@ export default function CheckInToggle({ memberId, initialPresence }: CheckInTogg
           <div className="flex items-center gap-2 font-mono text-xs w-full md:w-auto justify-end">
             <span className="text-foreground/40">Visibilité publique :</span>
             <button
-              onClick={() => setIsPublic(!isPublic)}
+              onClick={handleVisibilityToggle}
               disabled={loading || !!presence}
               className="flex items-center text-primary disabled:opacity-50 cursor-pointer"
             >
@@ -244,10 +94,9 @@ export default function CheckInToggle({ memberId, initialPresence }: CheckInTogg
             </button>
           ) : (
             <div className="flex flex-col sm:flex-row gap-3 w-full">
-              {/* Sélecteur de mode */}
               <div className="grid grid-cols-2 p-1 bg-surface-dim rounded border border-[#353535] sm:max-w-70">
                 <button
-                  onClick={() => setCheckInType('auto')}
+                  onClick={() => handleModeChange('auto')}
                   className={`px-3 py-1.5 text-xs font-mono rounded font-bold uppercase transition-all ${
                     checkInType === 'auto'
                       ? 'bg-primary text-black'
@@ -257,7 +106,7 @@ export default function CheckInToggle({ memberId, initialPresence }: CheckInTogg
                   Automatique
                 </button>
                 <button
-                  onClick={() => setCheckInType('manual')}
+                  onClick={() => handleModeChange('manual')}
                   className={`px-3 py-1.5 text-xs font-mono rounded font-bold uppercase transition-all ${
                     checkInType === 'manual'
                       ? 'bg-primary text-black'
@@ -296,50 +145,12 @@ export default function CheckInToggle({ memberId, initialPresence }: CheckInTogg
         </div>
       </div>
 
-      {/* Console Radar & Télémétrie GPS */}
-      <div className="premium-card p-5 rounded-lg border border-[#353535]">
-        <h4 className="font-anybody font-black text-xs uppercase tracking-wider text-white sport-skew mb-3">
-          Console Radar & Télémétrie GPS
-        </h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div className="p-3 rounded bg-surface-dim border border-[#353535]/65 font-mono text-[11px] space-y-1.5 text-foreground/75">
-            <div>
-              <span className="text-primary font-bold">Cible Club :</span> {SBC_LAT}, {SBC_LNG}
-            </div>
-            <div>
-              <span className="text-primary font-bold">Votre position :</span>{' '}
-              {coords ? `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}` : 'Indéterminée'}
-            </div>
-            <div>
-              <span className="text-primary font-bold">Distance :</span>{' '}
-              {distance !== null ? `${distance} mètres` : 'Calcul en cours'}
-            </div>
-            <div>
-              <span className="text-primary font-bold">Zone :</span>{' '}
-              {insideGeofence === null ? (
-                'Non testé'
-              ) : insideGeofence ? (
-                <span className="text-success font-bold">DANS LE RAYON (150m)</span>
-              ) : (
-                <span className="text-secondary font-bold">HORS RAYON</span>
-              )}
-            </div>
-          </div>
-
-          {/* Logs en temps réel */}
-          <div className="p-3 rounded bg-surface-dim border border-[#353535]/65 font-mono text-[10px] space-y-1 text-foreground/50 h-25 overflow-y-auto">
-            {statusLog.length === 0 ? (
-              <div className="italic">Radar passif. En attente d'action...</div>
-            ) : (
-              statusLog.map((log, idx) => (
-                <div key={idx} className="truncate">
-                  {log}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+      <RadarTelemetryConsole
+        coords={coords}
+        distance={distance}
+        insideGeofence={insideGeofence}
+        statusLog={statusLog}
+      />
     </div>
   );
 }

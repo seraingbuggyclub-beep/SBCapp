@@ -12,6 +12,8 @@ import {
   Info,
   Wrench,
   Users,
+  Flag,
+  Handshake,
 } from 'lucide-react';
 import { MergedCalendarItem, EventType } from '@/types/models';
 
@@ -38,32 +40,38 @@ export default function EventDetailDrawer({
     switch (type) {
       case 'work_session':
         return {
-          label: '🛠️ Travaux & Bénévoles',
+          label: 'Travaux & Bénévoles',
+          Icon: Wrench,
           className: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
         };
       case 'sbc_race':
         return {
-          label: '🏁 Course Club SBC',
+          label: 'Course Club SBC',
+          Icon: Flag,
           className: 'bg-primary/15 text-primary border-primary/30',
         };
       case 'belgian_championship':
         return {
-          label: '🏆 Champ. de Belgique / Extérieur',
+          label: 'Champ. de Belgique / Extérieur',
+          Icon: Trophy,
           className: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
         };
       case 'holiday':
         return {
-          label: '🎉 Événement Spécial / Fête',
+          label: 'Événement Spécial / Fête',
+          Icon: PartyPopper,
           className: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
         };
       case 'club_meeting':
         return {
-          label: '🤝 Réunion Club',
+          label: 'Réunion Club',
+          Icon: Handshake,
           className: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
         };
       default:
         return {
           label: 'Activité Club',
+          Icon: CalendarIcon,
           className: 'bg-primary/10 text-primary border-primary/20',
         };
     }
@@ -107,7 +115,8 @@ export default function EventDetailDrawer({
               : isSupabase
               ? getEventTypeBadge(item.event_type)
               : {
-                  label: '🇧🇪 Férié / Fête Belge',
+                  label: 'Férié / Fête Belge',
+                  Icon: CalendarIcon,
                   className: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
                 };
 
@@ -125,7 +134,8 @@ export default function EventDetailDrawer({
                 {/* Badge type + Titre */}
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${badge.className}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${badge.className}`}>
+                      <badge.Icon className="w-3 h-3" />
                       {badge.label}
                     </span>
                     {item.start_time && (

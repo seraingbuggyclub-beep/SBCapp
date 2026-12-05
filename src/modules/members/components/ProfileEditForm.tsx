@@ -357,7 +357,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               title="Interroger le registre officiel fba-rc.be pour mettre à jour votre numéro d'affiliation"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingFba ? 'animate-spin' : ''}`} />
-              <span>{syncingFba ? 'Synchronisation FBA...' : '🔄 Synchroniser avec la FBA'}</span>
+              <span>{syncingFba ? 'Synchronisation FBA...' : 'Synchroniser avec la FBA'}</span>
             </button>
           </div>
 
@@ -451,7 +451,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
             <div className="p-5 rounded-lg border-2 border-secondary/90 bg-secondary/15 space-y-4 ring-2 ring-secondary/30 shadow-[0_0_30px_rgba(255,50,0,0.15)] animate-pulse">
               <div className="flex items-center gap-2 text-secondary font-bold text-xs font-mono">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-secondary" />
-                <span>⚠️ OBLIGATOIRE : Vous devez cocher ces deux engagements pour activer votre accès aux circuits et aux courses.</span>
+                <span>OBLIGATOIRE : Vous devez cocher ces deux engagements pour activer votre accès aux circuits et aux courses.</span>
               </div>
 
               <div className="space-y-3 pt-1">

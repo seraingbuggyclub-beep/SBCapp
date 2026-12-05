@@ -134,7 +134,7 @@ export default function MemberPrivacyCenter({
           className="px-3.5 py-2 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-primary hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 self-start sm:self-center disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{exporting ? 'Génération...' : '📥 Télécharger mes données (JSON)'}</span>
+          <span>{exporting ? 'Génération...' : 'Télécharger mes données (JSON)'}</span>
         </button>
       </div>
 

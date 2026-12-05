@@ -3,9 +3,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { PresenceSession, PublicPresenceItem, CheckInType } from '@/types/models';
+import { checkInPayloadSchema } from './utils/geofence';
 
 /**
  * Enregistre la présence d'un membre sur site (check-in GPS)
+ * - Valide le payload avec Zod et vérifie la session utilisateur
  * - Ouvre une session active dans sbc_presence (check_in_time = now(), check_out_time = null)
  * - Enregistre l'émargement officiel dans fba_attendances (check_in_at = now(), check_out_at = null)
  */
@@ -16,31 +18,41 @@ export async function checkInMember(presence: {
   longitude?: number;
   is_public: boolean;
 }): Promise<{ data: PresenceSession | null; error: string | null }> {
+  const parsed = checkInPayloadSchema.safeParse(presence);
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.issues[0]?.message || 'Payload de check-in invalide.' };
+  }
+
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || user.id !== parsed.data.member_id) {
+    return { data: null, error: 'Session utilisateur non autorisée.' };
+  }
+
   const nowIso = new Date().toISOString();
 
   // 1. Clôture toute session active précédente pour ce membre (sécurité)
   await supabase
     .from('sbc_presence')
     .update({ is_active: false, check_out_time: nowIso })
-    .eq('member_id', presence.member_id)
+    .eq('member_id', parsed.data.member_id)
     .eq('is_active', true);
 
   await supabase
     .from('fba_attendances')
     .update({ check_out_at: nowIso })
-    .eq('user_id', presence.member_id)
+    .eq('user_id', parsed.data.member_id)
     .is('check_out_at', null);
 
   // 2. Insérer le nouveau check-in dans sbc_presence
   const { data, error } = await supabase
     .from('sbc_presence')
     .insert({
-      member_id: presence.member_id,
-      check_in_type: presence.check_in_type || 'auto',
-      latitude: presence.latitude || null,
-      longitude: presence.longitude || null,
-      is_public: presence.is_public,
+      member_id: parsed.data.member_id,
+      check_in_type: parsed.data.check_in_type || 'auto',
+      latitude: parsed.data.latitude ?? null,
+      longitude: parsed.data.longitude ?? null,
+      is_public: parsed.data.is_public,
       is_active: true,
       check_in_time: nowIso,
       check_out_time: null,

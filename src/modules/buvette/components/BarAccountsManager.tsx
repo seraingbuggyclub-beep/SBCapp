@@ -137,7 +137,7 @@ export default function BarAccountsManager() {
           <div className="space-y-1">
             <span className="text-[10px] font-mono text-rose-400 uppercase block font-bold flex items-center gap-1.5">
               <TrendingDown className="w-3.5 h-3.5" />
-              🔴 Total Ardoises à Recouvrer
+              Total Ardoises à Recouvrer
             </span>
             <span className="font-anybody font-black text-2xl text-rose-400 sport-skew">
               -{metrics.totalDebts.toFixed(2)} €
@@ -156,7 +156,7 @@ export default function BarAccountsManager() {
           <div className="space-y-1">
             <span className="text-[10px] font-mono text-emerald-400 uppercase block font-bold flex items-center gap-1.5">
               <TrendingUp className="w-3.5 h-3.5" />
-              🟢 Total Comptes Prépayés
+              Total Comptes Prépayés
             </span>
             <span className="font-anybody font-black text-2xl text-emerald-400 sport-skew">
               +{metrics.totalCredits.toFixed(2)} €
@@ -236,25 +236,27 @@ export default function BarAccountsManager() {
           <button
             type="button"
             onClick={() => setFilterType('debts')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer shrink-0 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 ${
               filterType === 'debts'
                 ? 'bg-rose-500 text-white font-bold shadow-[0_0_10px_rgba(244,63,94,0.4)]'
                 : 'bg-surface-high text-rose-300 hover:bg-rose-500/20'
             }`}
           >
-            🔴 Ardoises ({metrics.debtsCount})
+            <span className="w-2 h-2 rounded-full bg-rose-400 shrink-0" />
+            Ardoises ({metrics.debtsCount})
           </button>
 
           <button
             type="button"
             onClick={() => setFilterType('credits')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer shrink-0 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 ${
               filterType === 'credits'
                 ? 'bg-emerald-500 text-black font-bold shadow-[0_0_10px_rgba(52,211,153,0.4)]'
                 : 'bg-surface-high text-emerald-400 hover:bg-emerald-500/20'
             }`}
           >
-            🟢 Prépayés ({metrics.creditsCount})
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+            Prépayés ({metrics.creditsCount})
           </button>
 
           <button
@@ -312,12 +314,14 @@ export default function BarAccountsManager() {
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         {isDebt ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 border border-rose-500/30 text-rose-300">
-                            🔴 Ardoise / Dette
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 border border-rose-500/30 text-rose-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                            Ardoise / Dette
                           </span>
                         ) : isPositive ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                            🟢 Prépayé (Crédit)
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            Prépayé (Crédit)
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-dim border border-[#353535] text-foreground/40">

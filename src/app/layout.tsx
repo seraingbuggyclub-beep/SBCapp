@@ -24,6 +24,7 @@ import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SimulationProvider } from "@/modules/admin/contexts/SimulationContext";
 import { PresenceZoneProvider } from "@/modules/presence/contexts/PresenceZoneContext";
+import AutoCheckInListener from "@/modules/presence/components/AutoCheckInListener";
 import NextTopLoader from "nextjs-toploader";
 
 export const viewport: Viewport = {
@@ -75,6 +76,7 @@ export default function RootLayout({
         <AuthProvider>
           <SimulationProvider>
             <PresenceZoneProvider>
+              <AutoCheckInListener />
               <AppShell>
                 {children}
               </AppShell>

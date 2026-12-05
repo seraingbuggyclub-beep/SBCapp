@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <rect width="160" height="80" rx="10" fill="#141414"/>
+  <rect x="2" y="2" width="156" height="76" rx="8" fill="none" stroke="#FF6E00" stroke-width="2"/>
+  <!-- Drapeau gauche -->
+  <g transform="translate(26,18) rotate(-18)">
+    <rect x="0" y="0" width="2" height="44" fill="#FF6E00"/>
+    <rect x="2" y="0" width="28" height="20" fill="#FFFFFF"/>
+    <rect x="2" y="0" width="7" height="5" fill="#111"/>
+    <rect x="16" y="0" width="7" height="5" fill="#111"/>
+    <rect x="9" y="5" width="7" height="5" fill="#111"/>
+    <rect x="23" y="5" width="7" height="5" fill="#111"/>
+    <rect x="2" y="10" width="7" height="5" fill="#111"/>
+    <rect x="16" y="10" width="7" height="5" fill="#111"/>
+    <rect x="9" y="15" width="7" height="5" fill="#111"/>
+    <rect x="23" y="15" width="7" height="5" fill="#111"/>
+  </g>
+  <!-- Drapeau droit -->
+  <g transform="translate(132,18) rotate(18) scale(-1,1)">
+    <rect x="0" y="0" width="2" height="44" fill="#FF6E00"/>
+    <rect x="2" y="0" width="28" height="20" fill="#FFFFFF"/>
+    <rect x="2" y="0" width="7" height="5" fill="#111"/>
+    <rect x="16" y="0" width="7" height="5" fill="#111"/>
+    <rect x="9" y="5" width="7" height="5" fill="#111"/>
+    <rect x="23" y="5" width="7" height="5" fill="#111"/>
+    <rect x="2" y="10" width="7" height="5" fill="#111"/>
+    <rect x="16" y="10" width="7" height="5" fill="#111"/>
+    <rect x="9" y="15" width="7" height="5" fill="#111"/>
+    <rect x="23" y="15" width="7" height="5" fill="#111"/>
+  </g>
+  <text x="80" y="53" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="11" letter-spacing="1.5">COURSE</text>
+  <text x="80" y="66" text-anchor="middle" fill="#FF6E00" font-family="Arial, sans-serif" font-weight="bold" font-size="8" letter-spacing="2">SBC CLUB</text>
+</svg>

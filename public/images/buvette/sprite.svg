@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <defs>
+    <linearGradient id="spBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00B140"/>
+      <stop offset="100%" stop-color="#007A33"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="80" rx="10" fill="url(#spBg)"/>
+  <circle cx="24" cy="20" r="8" fill="#FACC15" opacity="0.85"/>
+  <circle cx="138" cy="22" r="10" fill="#FACC15" opacity="0.75"/>
+  <circle cx="128" cy="62" r="6" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="34" cy="60" r="5" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="144" cy="48" r="4" fill="#FACC15" opacity="0.6"/>
+  <text x="80" y="47" text-anchor="middle" fill="#064E3B" font-family="Arial, sans-serif" font-style="italic" font-weight="900" font-size="27">Sprite</text>
+  <text x="80" y="45" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-style="italic" font-weight="900" font-size="27">Sprite</text>
+  <text x="80" y="66" text-anchor="middle" fill="#FEF08A" font-family="Arial, sans-serif" font-weight="bold" font-size="8" letter-spacing="2">LEMON-LIME</text>
+</svg>

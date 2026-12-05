@@ -323,7 +323,14 @@ export default function DashboardPage() {
           </div>
 
           <div className="text-[10px] font-mono text-foreground/40 border-t border-[#353535]/40 pt-2 flex items-center gap-1">
-            <span>{isPaid ? '⚠️ Reverrouiller le cadenas après départ' : 'Cotisation annuelle requise'}</span>
+            {isPaid ? (
+              <>
+                <AlertTriangle className="w-3 h-3 text-warning shrink-0" />
+                <span>Reverrouiller le cadenas après départ</span>
+              </>
+            ) : (
+              <span>Cotisation annuelle requise</span>
+            )}
           </div>
         </div>
 

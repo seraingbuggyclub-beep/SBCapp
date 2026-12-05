@@ -8,6 +8,7 @@ import AttendanceRegisterTable from '@/modules/attendance/components/AttendanceR
 import AttendanceAnalyticsView from '@/modules/attendance/components/AttendanceAnalyticsView';
 import VisitorAttendanceModal from '@/modules/attendance/components/VisitorAttendanceModal';
 import AttendanceFbaPrintModal from '@/modules/attendance/components/AttendanceFbaPrintModal';
+import CheckInQrCodeModal from '@/modules/presence/components/CheckInQrCodeModal';
 import {
   FbaAttendanceItem,
   AttendanceStats,
@@ -26,6 +27,7 @@ import {
   ArrowLeft,
   ShieldAlert,
   UserPlus,
+  QrCode,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -57,6 +59,7 @@ export default function AdminPresencesPage() {
   // Modales
   const [visitorModalOpen, setVisitorModalOpen] = useState(false);
   const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -152,6 +155,15 @@ export default function AdminPresencesPage() {
         {/* Boutons d'action rapides */}
         <div className="flex items-center gap-2">
           <button
+            onClick={() => setQrModalOpen(true)}
+            className="px-3.5 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-xs font-anybody font-extrabold uppercase tracking-wider text-white flex items-center gap-2 transition-colors cursor-pointer"
+            title="Générer le QR Code d'entrée"
+          >
+            <QrCode className="w-4 h-4 text-primary" />
+            <span>QR Code</span>
+          </button>
+
+          <button
             onClick={() => setVisitorModalOpen(true)}
             className="premium-btn text-xs px-4 py-2.5 flex items-center gap-2 cursor-pointer"
           >
@@ -232,6 +244,12 @@ export default function AdminPresencesPage() {
         isOpen={printModalOpen}
         onClose={() => setPrintModalOpen(false)}
         attendances={attendances}
+      />
+
+      {/* Modale QR Code Check-In */}
+      <CheckInQrCodeModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
       />
     </div>
   );

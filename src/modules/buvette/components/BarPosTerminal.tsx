@@ -23,6 +23,8 @@ const BarQrScannerModal = dynamic(() => import('./BarQrScannerModal'), {
 });
 import BarCashRegisterCloseModal from './BarCashRegisterCloseModal';
 import BarCashRegisterOpenModal from './BarCashRegisterOpenModal';
+import BarProductCard from './BarProductCard';
+import { sortBarItems } from '../utils/beverage-branding';
 import CashCounterGrid from './CashCounterGrid';
 import {
   Plus,
@@ -124,11 +126,13 @@ export default function BarPosTerminal() {
     return Math.max(0, received - cartTotal);
   }, [cashReceived, cartTotal]);
 
-  // Ajouter au panier
+  // Ajouter au panier (sécurisé par le stock disponible)
   const addToCart = (item: BarItem) => {
+    if (item.stock_quantity <= 0) return;
     setCart((prev) => {
       const existing = prev.find((line) => line.item.id === item.id);
       if (existing) {
+        if (existing.quantity >= item.stock_quantity) return prev;
         return prev.map((line) =>
           line.item.id === item.id
             ? { ...line, quantity: line.quantity + 1 }
@@ -139,13 +143,13 @@ export default function BarPosTerminal() {
     });
   };
 
-  // Modifier quantité
+  // Modifier quantité (sécurisé par le stock disponible)
   const updateQuantity = (itemId: string, delta: number) => {
     setCart((prev) => {
       return prev
         .map((line) => {
           if (line.item.id === itemId) {
-            const newQty = line.quantity + delta;
+            const newQty = Math.min(line.item.stock_quantity, line.quantity + delta);
             return newQty > 0 ? { ...line, quantity: newQty } : null;
           }
           return line;
@@ -206,13 +210,13 @@ export default function BarPosTerminal() {
     }
   };
 
-  // Articles filtrés par catégorie
+  // Articles filtrés par catégorie et regroupés par famille
   const filteredItems = useMemo(() => {
-    if (selectedCategory === 'all') {
-      return categories.flatMap((c) => c.items || []);
-    }
-    const cat = categories.find((c) => c.id === selectedCategory);
-    return cat?.items || [];
+    const raw =
+      selectedCategory === 'all'
+        ? categories.flatMap((c) => c.items || [])
+        : categories.find((c) => c.id === selectedCategory)?.items || [];
+    return sortBarItems(raw);
   }, [categories, selectedCategory]);
 
   if (loading) {
@@ -331,39 +335,15 @@ export default function BarPosTerminal() {
           {/* Grille des Touches Articles Tactiles */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[620px] overflow-y-auto pr-1">
             {filteredItems.map((item) => {
-              const inStock = item.stock_quantity > 0;
-              const isLowStock = item.stock_quantity <= item.alert_threshold;
-
+              const cartQty = cart.find((l) => l.item.id === item.id)?.quantity ?? 0;
               return (
-                <button
+                <BarProductCard
                   key={item.id}
-                  type="button"
-                  onClick={() => inStock && addToCart(item)}
-                  disabled={!inStock}
-                  className={`p-3 rounded-xl border text-left flex flex-col justify-between h-28 transition-all relative overflow-hidden group cursor-pointer ${
-                    !inStock
-                      ? 'bg-surface/30 border-[#353535]/50 opacity-40 cursor-not-allowed'
-                      : 'bg-surface hover:bg-surface-high border-[#353535] hover:border-primary active:scale-95 shadow-sm'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <span className="font-anybody font-black text-xs uppercase text-white block leading-tight group-hover:text-primary transition-colors line-clamp-2">
-                      {item.name}
-                    </span>
-                    <span className="font-mono text-sm font-bold text-primary block">
-                      {item.selling_price.toFixed(2)} €
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1 border-t border-[#353535]/60 font-mono text-[9px]">
-                    <span className={isLowStock ? 'text-secondary font-bold' : 'text-foreground/50'}>
-                      Stock : {item.stock_quantity}
-                    </span>
-                    <span className="w-5 h-5 rounded bg-primary/20 text-primary flex items-center justify-center font-bold text-xs group-hover:bg-primary group-hover:text-black transition-colors">
-                      +
-                    </span>
-                  </div>
-                </button>
+                  item={item}
+                  cartQty={cartQty}
+                  onAdd={addToCart}
+                  onUpdateQty={updateQuantity}
+                />
               );
             })}
           </div>

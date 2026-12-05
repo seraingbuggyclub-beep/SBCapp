@@ -8,3 +8,4 @@ export * from './pos-actions';
 export * from './self-service-actions';
 export * from './stock-actions';
 export * from './account-actions';
+export * from './upload-actions';

@@ -126,7 +126,7 @@ export default function PresenceList({ presences }: PresenceListProps) {
             className="w-full py-2.5 px-4 rounded bg-primary hover:bg-primary/90 text-black font-anybody font-extrabold text-xs uppercase tracking-wider transition-all sport-skew flex items-center justify-center gap-2 shadow-[2px_2px_0px_#000] cursor-pointer text-center"
           >
             <Navigation className="w-4 h-4 transform skew-x-8" />
-            <span className="transform skew-x-8">📍 Enregistrer ma présence sur site</span>
+            <span className="transform skew-x-8">Enregistrer ma présence sur site</span>
           </Link>
         )}
       </div>

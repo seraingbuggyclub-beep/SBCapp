@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { BarCategory, BarItem, BarItemRow } from '@/types/models';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
+import { barItemImageUrlSchema } from '../utils/beverage-branding';
 
 /**
  * Récupère le catalogue actif complet groupé par catégorie
@@ -421,6 +422,15 @@ export async function upsertBarItem(
       };
     }
 
+    const rawImageUrl = (item.image_url ?? '').trim();
+    const imgValidation = barItemImageUrlSchema.safeParse(rawImageUrl);
+    if (!imgValidation.success) {
+      return {
+        success: false,
+        error: imgValidation.error.issues[0]?.message || 'URL image invalide.',
+      };
+    }
+
     const payload = {
       category_id: finalCategoryId,
       name: item.name?.trim(),
@@ -429,7 +439,7 @@ export async function upsertBarItem(
       stock_quantity: Number(item.stock_quantity || 0),
       alert_threshold: Number(item.alert_threshold || 10),
       is_active: item.is_active ?? true,
-      image_url: item.image_url || null,
+      image_url: imgValidation.data || null,
       updated_at: new Date().toISOString(),
     };
 

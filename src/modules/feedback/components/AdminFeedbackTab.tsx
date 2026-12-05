@@ -254,13 +254,30 @@ export default function AdminFeedbackTab() {
               <button
                 key={t}
                 onClick={() => setFilterType(t)}
-                className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   filterType === t
                     ? 'bg-primary text-black'
                     : 'text-foreground/60 hover:text-white'
                 }`}
               >
-                {t === 'ALL' ? 'Tous' : t === 'IDEA' ? '💡 Idées' : t === 'INCIDENT_TRACK' ? '⚠️ Pistes' : '🐛 Bugs'}
+                {t === 'ALL' ? (
+                  'Tous'
+                ) : t === 'IDEA' ? (
+                  <>
+                    <Lightbulb className="w-3.5 h-3.5" />
+                    Idées
+                  </>
+                ) : t === 'INCIDENT_TRACK' ? (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Pistes
+                  </>
+                ) : (
+                  <>
+                    <Bug className="w-3.5 h-3.5" />
+                    Bugs
+                  </>
+                )}
               </button>
             ))}
           </div>
@@ -271,23 +288,38 @@ export default function AdminFeedbackTab() {
               <button
                 key={st}
                 onClick={() => setFilterStatus(st as FeedbackStatus | 'ALL')}
-                className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   filterStatus === st
                     ? 'bg-primary text-black'
                     : 'text-foreground/60 hover:text-white'
                 }`}
               >
+                {st !== 'ALL' && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      st === 'PENDING'
+                        ? 'bg-amber-400'
+                        : st === 'APPROVED'
+                        ? 'bg-emerald-400'
+                        : st === 'IN_PROGRESS'
+                        ? 'bg-blue-400'
+                        : st === 'RESOLVED'
+                        ? 'bg-primary'
+                        : 'bg-zinc-400'
+                    }`}
+                  />
+                )}
                 {st === 'ALL'
                   ? 'Tous'
                   : st === 'PENDING'
-                  ? '🟡 En attente'
+                  ? 'En attente'
                   : st === 'APPROVED'
-                  ? '🟢 Approuvé'
+                  ? 'Approuvé'
                   : st === 'IN_PROGRESS'
-                  ? '🔵 En cours'
+                  ? 'En cours'
                   : st === 'RESOLVED'
-                  ? '🏁 Réalisé'
-                  : '⚪ Refusé'}
+                  ? 'Réalisé'
+                  : 'Refusé'}
               </button>
             ))}
           </div>
@@ -454,11 +486,11 @@ export default function AdminFeedbackTab() {
                   onChange={(e) => setNewStatus(e.target.value as FeedbackStatus)}
                   className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary"
                 >
-                  <option value="PENDING">🟡 En attente de modération (Non visible publiquement)</option>
-                  <option value="APPROVED">🟢 Approuvée & Publiée (Visible par les membres)</option>
-                  <option value="IN_PROGRESS">🔵 Retenue / En cours de réalisation</option>
-                  <option value="RESOLVED">🏁 Réalisée / Résolue</option>
-                  <option value="REJECTED">⚪ Non retenue / Rejetée (Masquée du public)</option>
+                  <option value="PENDING">En attente de modération (Non visible publiquement)</option>
+                  <option value="APPROVED">Approuvée &amp; Publiée (Visible par les membres)</option>
+                  <option value="IN_PROGRESS">Retenue / En cours de réalisation</option>
+                  <option value="RESOLVED">Réalisée / Résolue</option>
+                  <option value="REJECTED">Non retenue / Rejetée (Masquée du public)</option>
                 </select>
               </div>
 

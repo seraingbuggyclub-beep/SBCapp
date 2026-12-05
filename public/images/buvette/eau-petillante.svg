@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <defs>
+    <linearGradient id="egBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="80" rx="10" fill="url(#egBg)"/>
+  <path d="M124 18 C124 18, 110 38, 110 49 C110 57, 116 63, 124 63 C132 63, 138 57, 138 49 C138 38, 124 18, 124 18 Z" fill="#FECACA" opacity="0.95"/>
+  <path d="M117 46 C117 52, 120 56, 124 56" fill="none" stroke="#991B1B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="143" cy="24" r="3.5" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="148" cy="36" r="2.5" fill="#FECDD3" opacity="0.85"/>
+  <circle cx="142" cy="52" r="3" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="102" cy="30" r="2.5" fill="#FECDD3" opacity="0.75"/>
+  <text x="54" y="38" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="21" letter-spacing="1">EAU</text>
+  <text x="54" y="54" text-anchor="middle" fill="#FEE2E2" font-family="Arial, sans-serif" font-weight="bold" font-size="8.5" letter-spacing="1.5">PETILLANTE</text>
+</svg>

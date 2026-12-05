@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <defs>
+    <linearGradient id="itBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="80" rx="10" fill="url(#itBg)"/>
+  <circle cx="129" cy="42" r="17" fill="#FDE047"/>
+  <circle cx="129" cy="42" r="13" fill="#FEF9C3"/>
+  <line x1="129" y1="29" x2="129" y2="55" stroke="#EAB308" stroke-width="1.5"/>
+  <line x1="116" y1="42" x2="142" y2="42" stroke="#EAB308" stroke-width="1.5"/>
+  <path d="M114 22 C122 14, 134 16, 130 26 C124 27, 118 25, 114 22 Z" fill="#15803D"/>
+  <text x="62" y="38" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="19">ICE TEA</text>
+  <text x="62" y="54" text-anchor="middle" fill="#FEF08A" font-family="Arial, sans-serif" font-weight="bold" font-size="9" letter-spacing="2">CITRON</text>
+</svg>

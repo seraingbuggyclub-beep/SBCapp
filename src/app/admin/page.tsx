@@ -9,7 +9,7 @@ import {
   updateMemberRoleAndPermissions,
 } from '@/modules/admin/actions';
 import { createClient } from '@/lib/supabase/client';
-import { Shield, Users, Lock, Key, Ghost, ShieldAlert, RefreshCw, Radio, Flag, Coins, Lightbulb } from 'lucide-react';
+import { Shield, Users, Lock, Key, Ghost, ShieldAlert, RefreshCw, Radio, Flag, Coins, Lightbulb, AlertTriangle } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
@@ -241,8 +241,9 @@ export default function AdminPage() {
           </div>
 
           {passError && (
-            <div className="p-3 bg-secondary/20 border border-secondary/40 text-secondary rounded text-xs font-mono text-left">
-              ⚠️ {passError}
+            <div className="p-3 bg-secondary/20 border border-secondary/40 text-secondary rounded text-xs font-mono flex items-center gap-2 text-left">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{passError}</span>
             </div>
           )}
 

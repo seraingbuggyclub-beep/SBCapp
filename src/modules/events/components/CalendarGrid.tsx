@@ -284,7 +284,14 @@ export default function CalendarGrid({
                       }`}
                       title={item.title}
                     >
-                      {item.source === 'work_session' ? `🛠️ ${item.title}` : item.title}
+                      {item.source === 'work_session' ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Wrench className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{item.title}</span>
+                        </span>
+                      ) : (
+                        item.title
+                      )}
                     </div>
                   ))}
                   {items.length > 2 && (

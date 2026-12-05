@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80">
+  <defs>
+    <linearGradient id="cpBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="80" rx="10" fill="url(#cpBg)"/>
+  <ellipse cx="126" cy="45" rx="18" ry="12" fill="#FACC15" transform="rotate(-18 126 45)"/>
+  <ellipse cx="132" cy="38" rx="14" ry="9" fill="#FDE047" transform="rotate(12 132 38)"/>
+  <circle cx="124" cy="44" r="1.5" fill="#DC2626"/>
+  <circle cx="132" cy="41" r="1.5" fill="#DC2626"/>
+  <circle cx="128" cy="48" r="1.2" fill="#DC2626"/>
+  <text x="58" y="38" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="19">CHIPS</text>
+  <text x="58" y="55" text-anchor="middle" fill="#FDE047" font-family="Arial, sans-serif" font-weight="900" font-size="10" letter-spacing="2">PAPRIKA</text>
+</svg>

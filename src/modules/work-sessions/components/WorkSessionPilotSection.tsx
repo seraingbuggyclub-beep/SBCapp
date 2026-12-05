@@ -77,7 +77,7 @@ export default function WorkSessionPilotSection() {
     if (res.error) {
       setError(res.error);
     } else {
-      setSuccessMsg('🎉 Inscription confirmée ! Merci pour votre engagement bénévole.');
+      setSuccessMsg('Inscription confirmée ! Merci pour votre engagement bénévole.');
       setSelectedSessionForReg(null);
       await loadSessions();
       setTimeout(() => setSuccessMsg(null), 5000);

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Calendar, Users, Edit, Trash2, ExternalLink } from 'lucide-react';
+import { Calendar, Users, Edit, Trash2, ExternalLink, Flag, Trophy, PartyPopper, Handshake } from 'lucide-react';
 import { ClubEvent, EventType } from '@/types/models';
 import { formatDate } from '@/lib/utils/formatters';
 
@@ -30,27 +30,32 @@ export default function AdminEventsTable({
     switch (type) {
       case 'sbc_race':
         return {
-          label: '🏁 Course Club SBC',
+          label: 'Course Club SBC',
+          Icon: Flag,
           className: 'bg-primary/15 text-primary border-primary/30',
         };
       case 'belgian_championship':
         return {
-          label: '🏆 Champ. Belgique / Extérieur',
+          label: 'Champ. Belgique / Extérieur',
+          Icon: Trophy,
           className: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
         };
       case 'holiday':
         return {
-          label: '🎉 Événement Spécial / Fête',
+          label: 'Événement Spécial / Fête',
+          Icon: PartyPopper,
           className: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
         };
       case 'club_meeting':
         return {
-          label: '🤝 Réunion Club',
+          label: 'Réunion Club',
+          Icon: Handshake,
           className: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
         };
       default:
         return {
           label: 'Course',
+          Icon: Flag,
           className: 'bg-primary/10 text-primary border-primary/20',
         };
     }
@@ -85,13 +90,14 @@ export default function AdminEventsTable({
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       {/* Type d'événement */}
-                      <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${typeBadge.className}`}>
+                      <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border rounded ${typeBadge.className}`}>
+                        <typeBadge.Icon className="w-3 h-3" />
                         {typeBadge.label}
                       </span>
 
                       {/* Statut ouvert/fermé */}
                       <span
-                        className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                        className={`inline-flex items-center gap-1.5 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
                           ev.status === 'open'
                             ? 'bg-success/15 text-success border-success/30'
                             : ev.status === 'closed'
@@ -99,7 +105,16 @@ export default function AdminEventsTable({
                             : 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
                         }`}
                       >
-                        {ev.status === 'open' ? '🟢 Ouvert' : ev.status === 'closed' ? '🔴 Fermé' : '⚪ Brouillon'}
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            ev.status === 'open'
+                              ? 'bg-success'
+                              : ev.status === 'closed'
+                              ? 'bg-secondary'
+                              : 'bg-zinc-400'
+                          }`}
+                        />
+                        {ev.status === 'open' ? 'Ouvert' : ev.status === 'closed' ? 'Fermé' : 'Brouillon'}
                       </span>
 
                       {/* Inscription active ou informatif */}

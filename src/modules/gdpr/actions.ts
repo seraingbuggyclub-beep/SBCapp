@@ -1,8 +1,10 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { assertAdmin } from '@/lib/auth/assert-role';
+import { CLUB_CONFIG } from '@/config/club';
 import {
   ConsentUpdateInput,
   GdprProcessingActivity,
@@ -66,6 +68,24 @@ export async function updateMemberConsents(
 
     if (error) throw error;
 
+    // Journalisation d'audit granulaire dans gdpr_consent_logs
+    const logs: Array<{ member_id: string; consent_type: string; granted: boolean; source: string }> = [];
+    if (consents.consent_email_club_news !== undefined) {
+      logs.push({ member_id: memberId, consent_type: 'consent_email_club_news', granted: consents.consent_email_club_news, source: 'privacy_center' });
+    }
+    if (consents.consent_email_events !== undefined) {
+      logs.push({ member_id: memberId, consent_type: 'consent_email_events', granted: consents.consent_email_events, source: 'privacy_center' });
+    }
+    if (consents.consent_image_rights !== undefined) {
+      logs.push({ member_id: memberId, consent_type: 'consent_image_rights', granted: consents.consent_image_rights, source: 'privacy_center' });
+    }
+    if (consents.consent_whatsapp_group !== undefined) {
+      logs.push({ member_id: memberId, consent_type: 'consent_whatsapp_group', granted: consents.consent_whatsapp_group, source: 'privacy_center' });
+    }
+    if (logs.length > 0) {
+      await supabase.from('gdpr_consent_logs').insert(logs);
+    }
+
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/privacy');
     revalidatePath('/admin/rgpd');
@@ -120,45 +140,23 @@ export async function unsubscribeByToken(
 ): Promise<{ success: boolean; memberName?: string; error: string | null }> {
   try {
     const supabase = await createClient();
+    const { data, error } = await supabase.rpc('unsubscribe_by_token', {
+      p_token: token,
+      p_category: category,
+    });
 
-    // 1. Chercher le membre par son token
-    const { data: member, error: findErr } = await supabase
-      .from('sbc_members')
-      .select('id, first_name, last_name, consent_email_club_news, consent_email_events')
-      .eq('unsubscribe_token', token)
-      .single();
-
-    if (findErr || !member) {
+    if (error) {
       return { success: false, error: 'Lien de désinscription invalide ou expiré.' };
     }
 
-    const payload: {
-      consent_email_club_news?: boolean;
-      consent_email_events?: boolean;
-      consent_updated_at: string;
-    } = {
-      consent_updated_at: new Date().toISOString(),
-    };
-
-    if (category === 'all') {
-      payload.consent_email_club_news = false;
-      payload.consent_email_events = false;
-    } else if (category === 'events') {
-      payload.consent_email_events = false;
-    } else if (category === 'news') {
-      payload.consent_email_club_news = false;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || !row.success) {
+      return { success: false, error: 'Lien de désinscription invalide ou expiré.' };
     }
-
-    const { error: updateErr } = await supabase
-      .from('sbc_members')
-      .update(payload)
-      .eq('id', member.id);
-
-    if (updateErr) throw updateErr;
 
     return {
       success: true,
-      memberName: `${member.first_name} ${member.last_name}`,
+      memberName: row.member_name || undefined,
       error: null,
     };
   } catch (err: unknown) {
@@ -177,6 +175,13 @@ export async function exportMemberData(
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { jsonContent: null, filename: '', error: 'Non authentifié' };
+
+    if (user.id !== memberId) {
+      const auth = await assertAdmin(supabase, user);
+      if (!auth.authorized) {
+        return { jsonContent: null, filename: '', error: auth.error || 'Action non autorisée' };
+      }
+    }
 
     // 1. Récupérer le profil et consentements
     const { data: profile } = await supabase
@@ -210,7 +215,7 @@ export async function exportMemberData(
         platform: 'Seraing Buggy Club ASBL (SBC App)',
         export_date: new Date().toISOString(),
         rgpd_article: 'Article 20 - Droit à la portabilité des données',
-        dpo_contact: 'contact@seraingbuggyclub.be',
+        dpo_contact: CLUB_CONFIG.contact.email,
       },
       profile,
       membership_payments: payments || [],
@@ -241,18 +246,22 @@ export async function requestAccountDeletion(
       return { success: false, error: 'Action non autorisée' };
     }
 
-    // Anonymisation des données personnelles tout en préservant l'intégrité comptable
-    const { error } = await supabase
+    const supabaseAdmin = createAdminClient();
+
+    // 1. Anonymisation complète des PII dans sbc_members (intégrité comptable préservée)
+    const { error: anonymizeErr } = await supabaseAdmin
       .from('sbc_members')
       .update({
-        first_name: 'Anonyme',
-        last_name: 'RGPD',
+        email: `deleted_${user.id}@anonymized.local`,
+        first_name: 'Membre',
+        last_name: 'Supprimé',
         phone: null,
         street_number: null,
         zip_code: null,
         city: null,
         birth_date: null,
         license_number: null,
+        fba_license_number: null,
         transponder_number: null,
         consent_email_club_news: false,
         consent_email_events: false,
@@ -261,9 +270,16 @@ export async function requestAccountDeletion(
         payment_status: 'expired',
         updated_at: new Date().toISOString(),
       })
-      .eq('id', memberId);
+      .eq('id', user.id);
 
-    if (error) throw error;
+    if (anonymizeErr) throw anonymizeErr;
+
+    // 2. Suppression définitive du compte dans Supabase Auth
+    const { error: deleteAuthErr } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+    if (deleteAuthErr) throw deleteAuthErr;
+
+    // 3. Déconnexion de la session active
+    await supabase.auth.signOut();
 
     return { success: true, error: null };
   } catch (err: unknown) {
@@ -309,8 +325,10 @@ export async function updateGdprProcessingActivity(
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Non authentifié' };
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { success: false, error: auth.error || 'Accès refusé.' };
+    }
 
     const { error } = await supabase
       .from('gdpr_processing_register')

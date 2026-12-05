@@ -13,6 +13,8 @@ import {
   Save
 } from 'lucide-react';
 import { getErrorMessage } from '@/types/models';
+import { isMinorAge } from '../utils/age';
+import MinorGuardianSection from './MinorGuardianSection';
 
 export default function ProfileForm() {
   const { user, profile, loading, refresh } = useAuth();
@@ -25,6 +27,9 @@ export default function ProfileForm() {
   const [birthDate, setBirthDate] = useState('');
   const [transponderNumber, setTransponderNumber] = useState('');
   const [roiAccepted, setRoiAccepted] = useState(false);
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianEmail, setGuardianEmail] = useState('');
+  const [guardianConsent, setGuardianConsent] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -40,6 +45,9 @@ export default function ProfileForm() {
       setBirthDate(profile.birth_date || '');
       setTransponderNumber(profile.transponder_number || '');
       setRoiAccepted(profile.roi_accepted || false);
+      setGuardianName(profile.guardian_name || '');
+      setGuardianEmail(profile.guardian_email || '');
+      setGuardianConsent(Boolean(profile.guardian_consent_at));
     }
   }, [profile]);
 
@@ -58,6 +66,12 @@ export default function ProfileForm() {
       if (!birthDate) throw new Error("La date de naissance est obligatoire.");
       if (!roiAccepted) throw new Error("Vous devez accepter le Règlement d'Ordre Intérieur (ROI).");
 
+      const minor = isMinorAge(birthDate);
+      if (minor && (!guardianName.trim() || !guardianEmail.trim() || !guardianConsent)) {
+        throw new Error("L'autorisation et les coordonnées d'un représentant légal sont obligatoires pour un pilote mineur.");
+      }
+
+      const nowIso = new Date().toISOString();
       const { error } = await updateMemberProfile({
         id: profile.id,
         first_name: profile.first_name,
@@ -69,7 +83,11 @@ export default function ProfileForm() {
         birth_date: birthDate,
         transponder_number: transponderNumber || undefined,
         roi_accepted: roiAccepted,
+        roi_accepted_at: profile.roi_accepted_at || nowIso,
         insurance_ack: profile.insurance_ack ?? true,
+        guardian_name: minor ? guardianName.trim() : null,
+        guardian_email: minor ? guardianEmail.trim() : null,
+        guardian_consent_at: minor && guardianConsent ? (profile.guardian_consent_at || nowIso) : null,
       });
 
       if (error) throw new Error(error);
@@ -186,6 +204,16 @@ export default function ProfileForm() {
               />
             </div>
           </div>
+
+          <MinorGuardianSection
+            birthDate={birthDate}
+            guardianName={guardianName}
+            guardianEmail={guardianEmail}
+            guardianConsent={guardianConsent}
+            onGuardianNameChange={setGuardianName}
+            onGuardianEmailChange={setGuardianEmail}
+            onGuardianConsentChange={setGuardianConsent}
+          />
 
           {/* Rue et Numéro */}
           <div className="space-y-1.5">

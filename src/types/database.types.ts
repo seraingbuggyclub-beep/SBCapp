@@ -52,7 +52,12 @@ export interface Database {
           membership_choice: string | null
           transponder_number: string | null
           roi_accepted: boolean | null
+          roi_accepted_at?: string | null
           insurance_ack: boolean | null
+          insurance_ack_at?: string | null
+          guardian_name?: string | null
+          guardian_email?: string | null
+          guardian_consent_at?: string | null
           fba_license_number?: string | null
           fba_synced_at?: string | null
           referent_contract_signed_at?: string | null
@@ -84,7 +89,12 @@ export interface Database {
           membership_choice?: string | null
           transponder_number?: string | null
           roi_accepted?: boolean | null
+          roi_accepted_at?: string | null
           insurance_ack?: boolean | null
+          insurance_ack_at?: string | null
+          guardian_name?: string | null
+          guardian_email?: string | null
+          guardian_consent_at?: string | null
           fba_license_number?: string | null
           fba_synced_at?: string | null
           referent_contract_signed_at?: string | null
@@ -116,7 +126,12 @@ export interface Database {
           membership_choice?: string | null
           transponder_number?: string | null
           roi_accepted?: boolean | null
+          roi_accepted_at?: string | null
           insurance_ack?: boolean | null
+          insurance_ack_at?: string | null
+          guardian_name?: string | null
+          guardian_email?: string | null
+          guardian_consent_at?: string | null
           fba_license_number?: string | null
           fba_synced_at?: string | null
           referent_contract_signed_at?: string | null

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
 import {
   FbaAttendanceItem,
   AttendanceStats,
@@ -173,6 +174,10 @@ export async function getAttendanceRegister(
 ): Promise<{ data: FbaAttendanceItem[]; error: string | null }> {
   try {
     const supabase = await createClient();
+    const auth = await assertReferentOrAdmin(supabase, undefined, 'can_view_attendance');
+    if (!auth.authorized) {
+      return { data: [], error: auth.error || 'Accès refusé.' };
+    }
 
     let query = supabase
       .from('fba_attendances')

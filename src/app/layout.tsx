@@ -1,5 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Anybody, Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+
+const anybody = Anybody({
+  subsets: ["latin"],
+  variable: "--font-anybody",
+  display: "swap",
+});
+
+const hankenGrotesk = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-hanken",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 import AppShell from "@/components/app-shell/AppShell";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -39,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" className="h-full antialiased dark">
+    <html lang="fr" className={`h-full antialiased dark ${anybody.variable} ${hankenGrotesk.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-primary selection:text-black">
         <NextTopLoader
           color="#ff6e00"

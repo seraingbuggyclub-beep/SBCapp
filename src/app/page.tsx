@@ -7,6 +7,7 @@ import PresenceList from '@/modules/presence/components/PresenceList';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
 import { Trophy, Shield, MapPin, Key, Radio, Navigation, UserCheck, LockOpen } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { getMemberClubLockCode } from '@/modules/payments/actions';
 import LockCodeWidget from '@/modules/admin/components/LockCodeWidget';
 import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
@@ -24,24 +25,32 @@ export default async function LandingPage() {
   ]);
 
   let profile = null;
-  let clubConfig = null;
+  let resolvedLockCode: string | null = null;
 
   if (user) {
-    const [profileRes, configRes] = await Promise.all([
+    const [profileRes, lockRes] = await Promise.all([
       supabase.from('sbc_members').select('*').eq('id', user.id).single(),
-      supabase.from('sbc_club_config').select('lock_code').limit(1).maybeSingle(),
+      getMemberClubLockCode(),
     ]);
 
     profile = profileRes.data;
-    if (profile?.payment_status === 'paid') {
-      clubConfig = configRes.data;
+    if (profile?.payment_status === 'paid' || profile?.role === 'admin' || profile?.role === 'referent') {
+      resolvedLockCode = lockRes.lockCode;
     }
   }
 
   return (
     <div className="w-full min-h-screen bg-background relative flex flex-col pb-16">
-      {/* Background Carbon Overlay */}
-      <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-[0.02] pointer-events-none z-0" />
+      {/* Background Carbon Overlay (CSS pur local, sans CDN externe) */}
+      <div
+        className="absolute inset-0 opacity-[0.04] pointer-events-none z-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(#ffffff 0.75px, transparent 0.75px), radial-gradient(#ffffff 0.75px, #131313 0.75px)',
+          backgroundSize: '8px 8px',
+          backgroundPosition: '0 0, 4px 4px',
+        }}
+      />
 
       {/* Hero Full-Width Immersive Section */}
       <section className="relative w-full h-130 flex items-center overflow-hidden border-b border-[#353535] z-10 bg-black">
@@ -77,7 +86,7 @@ export default async function LandingPage() {
             </p>
 
             {/* Lock code display dynamically resolved for simulation or real permissions */}
-            <LockCodeWidget initialLockCode={clubConfig?.lock_code || null} realUserProfile={profile} />
+            <LockCodeWidget initialLockCode={resolvedLockCode} realUserProfile={profile} />
 
             {/* CTA Buttons */}
             <div className="pt-2 flex gap-3 justify-end">

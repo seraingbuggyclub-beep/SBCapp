@@ -11,6 +11,7 @@ import {
   sendSecuredAdminEmail,
   getEmailLogs,
 } from '../actions';
+import { CLUB_CONFIG } from '@/config/club';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -196,7 +197,7 @@ export default function AdminEmailShield() {
               Pied de page légal injecté automatiquement :
             </strong>
             <p>
-              Seraing Buggy Club ASBL • Complexe RC de Seraing • contact@seraingbuggyclub.be
+              {CLUB_CONFIG.name} • {CLUB_CONFIG.address.full} • {CLUB_CONFIG.contact.email}
             </p>
             <p className="italic text-foreground/40">
               « Vous recevez cet email car vous êtes membre du Seraing Buggy Club. Pour vous désinscrire : [Lien sécurisé individualisé] »

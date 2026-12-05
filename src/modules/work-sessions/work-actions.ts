@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
 import {
   WorkSession,
   WorkSessionVolunteer,
@@ -116,6 +117,10 @@ export async function getWorkSessionDetails(sessionId: string): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    const auth = await assertReferentOrAdmin(supabase);
+    if (!auth.authorized) {
+      return { data: null, error: auth.error || 'Accès refusé.' };
+    }
 
     const { data: session, error } = await supabase
       .from('work_sessions')

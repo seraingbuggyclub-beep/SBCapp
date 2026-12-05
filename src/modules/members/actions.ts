@@ -28,6 +28,7 @@ export const getMemberProfile = cache(async (userId: string): Promise<{ data: Me
 
 export async function createMemberProfile(profile: MemberProfileCreateInput): Promise<{ data: MemberProfile | null; error: string | null }> {
   const supabase = await createClient();
+  const nowIso = new Date().toISOString();
   const { data, error } = await supabase
     .from('sbc_members')
     .upsert({
@@ -43,10 +44,20 @@ export async function createMemberProfile(profile: MemberProfileCreateInput): Pr
       birth_date: profile.birth_date || null,
       membership_choice: profile.membership_choice || null,
       transponder_number: profile.transponder_number || null,
-      roi_accepted: profile.roi_accepted || false,
-      insurance_ack: profile.insurance_ack || false,
+      roi_accepted: Boolean(profile.roi_accepted),
+      roi_accepted_at: profile.roi_accepted ? (profile.roi_accepted_at || nowIso) : null,
+      insurance_ack: Boolean(profile.insurance_ack),
+      insurance_ack_at: profile.insurance_ack ? (profile.insurance_ack_at || nowIso) : null,
+      guardian_name: profile.guardian_name || null,
+      guardian_email: profile.guardian_email || null,
+      guardian_consent_at: profile.guardian_consent_at || null,
+      consent_email_club_news: Boolean(profile.consent_email_club_news),
+      consent_email_events: Boolean(profile.consent_email_events),
+      consent_image_rights: Boolean(profile.consent_image_rights),
+      consent_whatsapp_group: false,
+      consent_updated_at: nowIso,
       payment_status: profile.membership_choice === 'visitor' ? 'paid' : 'pending',
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     })
     .select()
     .single();
@@ -54,13 +65,32 @@ export async function createMemberProfile(profile: MemberProfileCreateInput): Pr
   if (error) {
     return { data: null, error: error.message };
   }
-  
+
+  // Journalisation des consentements explicites dans gdpr_consent_logs
+  const consentEntries: Array<{ member_id: string; consent_type: string; granted: boolean; source: string }> = [
+    { member_id: profile.id, consent_type: 'roi_accepted', granted: Boolean(profile.roi_accepted), source: 'signup' },
+    { member_id: profile.id, consent_type: 'insurance_ack', granted: Boolean(profile.insurance_ack), source: 'signup' },
+    { member_id: profile.id, consent_type: 'consent_email_club_news', granted: Boolean(profile.consent_email_club_news), source: 'signup' },
+    { member_id: profile.id, consent_type: 'consent_email_events', granted: Boolean(profile.consent_email_events), source: 'signup' },
+    { member_id: profile.id, consent_type: 'consent_image_rights', granted: Boolean(profile.consent_image_rights), source: 'signup' },
+  ];
+  if (profile.guardian_consent_at) {
+    consentEntries.push({
+      member_id: profile.id,
+      consent_type: 'guardian_consent',
+      granted: true,
+      source: 'signup',
+    });
+  }
+  await supabase.from('gdpr_consent_logs').insert(consentEntries);
+
   revalidatePath('/dashboard');
   return { data: (data as MemberProfile) || null, error: null };
 }
 
 export async function updateMemberProfile(profile: MemberProfileUpdateInput): Promise<{ data: MemberProfile | null; error: string | null }> {
   const supabase = await createClient();
+  const nowIso = new Date().toISOString();
   const updateData: MemberUpdate = {
     first_name: profile.first_name,
     last_name: profile.last_name,
@@ -73,11 +103,26 @@ export async function updateMemberProfile(profile: MemberProfileUpdateInput): Pr
     membership_choice: profile.membership_choice || null,
     transponder_number: profile.transponder_number || null,
     roi_accepted: profile.roi_accepted || false,
-    updated_at: new Date().toISOString(),
+    updated_at: nowIso,
   };
 
+  if (profile.roi_accepted) {
+    updateData.roi_accepted_at = profile.roi_accepted_at || nowIso;
+  }
   if (profile.insurance_ack !== undefined) {
     updateData.insurance_ack = profile.insurance_ack;
+    if (profile.insurance_ack) {
+      updateData.insurance_ack_at = profile.insurance_ack_at || nowIso;
+    }
+  }
+  if (profile.guardian_name !== undefined) {
+    updateData.guardian_name = profile.guardian_name;
+  }
+  if (profile.guardian_email !== undefined) {
+    updateData.guardian_email = profile.guardian_email;
+  }
+  if (profile.guardian_consent_at !== undefined) {
+    updateData.guardian_consent_at = profile.guardian_consent_at;
   }
   if (profile.fba_license_number !== undefined) {
     updateData.fba_license_number = profile.fba_license_number;

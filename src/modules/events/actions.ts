@@ -15,6 +15,7 @@ import {
   Json
 } from '@/types/models';
 import { isSuperAdmin } from '@/modules/admin/permissions';
+import { assertAdmin } from '@/lib/auth/assert-role';
 
 export type { RaceCategoryItem, MealOptionItem, EventType, EventFormData, SelectedCategoryItem, SelectedMealItem };
 
@@ -401,6 +402,10 @@ export async function getMemberRegistrations(memberId: string) {
 // 9. Récupérer la liste des inscrits pour un événement donné (Admin)
 export async function getEventRegistrationsAdmin(eventId: string) {
   const supabase = await createClient();
+  const auth = await assertAdmin(supabase);
+  if (!auth.authorized) {
+    return { data: [], error: auth.error || 'Accès refusé.' };
+  }
   const { data, error } = await supabase
     .from('sbc_event_registrations')
     .select(`

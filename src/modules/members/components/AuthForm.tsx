@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { createMemberProfile } from '../actions';
 import { checkBlacklistStatus } from '@/modules/admin/blacklist-actions';
+import { isMinorAge } from '../utils/age';
+import MinorGuardianSection from './MinorGuardianSection';
 import { 
   KeyRound, 
   Mail, 
@@ -40,6 +42,16 @@ export default function AuthForm() {
   const [birthDate, setBirthDate] = useState('');
   const [transponderNumber, setTransponderNumber] = useState('');
   const [roiAccepted, setRoiAccepted] = useState(false);
+
+  // Mineurs & Tuteur légal
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianEmail, setGuardianEmail] = useState('');
+  const [guardianConsent, setGuardianConsent] = useState(false);
+
+  // Consentements RGPD facultatifs (strictement opt-in, non pré-cochés)
+  const [consentEmailClubNews, setConsentEmailClubNews] = useState(false);
+  const [consentEmailEvents, setConsentEmailEvents] = useState(false);
+  const [consentImageRights, setConsentImageRights] = useState(false);
   
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -65,7 +77,10 @@ export default function AuthForm() {
           );
         }
 
-        // Validation stricte de l'acquittement assurance FBA
+        // Validation stricte de l'acquittement assurance FBA et du ROI (Adhérent & Visiteur)
+        if (!roiAccepted) {
+          throw new Error("Vous devez accepter le Règlement d'Ordre Intérieur (ROI).");
+        }
         if (!insuranceAck) {
           throw new Error("Vous devez obligatoirement accepter l'engagement d'enregistrement pour être couvert par l'assurance FBA.");
         }
@@ -77,7 +92,13 @@ export default function AuthForm() {
           if (!zipCode) throw new Error("Le code postal est obligatoire.");
           if (!city) throw new Error("La ville est obligatoire.");
           if (!birthDate) throw new Error("La date de naissance est obligatoire.");
-          if (!roiAccepted) throw new Error("Vous devez accepter le Règlement d'Ordre Intérieur (ROI).");
+        }
+
+        const minor = isMinorAge(birthDate);
+        if (minor) {
+          if (!guardianName.trim() || !guardianEmail.trim() || !guardianConsent) {
+            throw new Error("L'autorisation et les coordonnées d'un représentant légal sont obligatoires pour un pilote mineur.");
+          }
         }
 
         // Préparation des métadonnées utilisateur
@@ -113,6 +134,7 @@ export default function AuthForm() {
 
         // Créer ou mettre à jour le profil membre dans la base de données
         if (authData.user) {
+          const nowIso = new Date().toISOString();
           await createMemberProfile({
             id: authData.user.id,
             email,
@@ -125,8 +147,16 @@ export default function AuthForm() {
             birth_date: birthDate || undefined,
             membership_choice: regType === 'member' ? 'member' : 'visitor',
             transponder_number: transponderNumber || undefined,
-            roi_accepted: regType === 'member' ? roiAccepted : true,
+            roi_accepted: roiAccepted,
+            roi_accepted_at: roiAccepted ? nowIso : null,
             insurance_ack: insuranceAck,
+            insurance_ack_at: insuranceAck ? nowIso : null,
+            guardian_name: minor ? guardianName.trim() : null,
+            guardian_email: minor ? guardianEmail.trim() : null,
+            guardian_consent_at: minor && guardianConsent ? nowIso : null,
+            consent_email_club_news: consentEmailClubNews,
+            consent_email_events: consentEmailEvents,
+            consent_image_rights: consentImageRights,
           });
         }
 
@@ -376,7 +406,21 @@ export default function AuthForm() {
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 pt-2">
+            <MinorGuardianSection
+              birthDate={birthDate}
+              guardianName={guardianName}
+              guardianEmail={guardianEmail}
+              guardianConsent={guardianConsent}
+              onGuardianNameChange={setGuardianName}
+              onGuardianEmailChange={setGuardianEmail}
+              onGuardianConsentChange={setGuardianConsent}
+            />
+          </div>
+        )}
+
+        {isSignUp && (
+          <div className="space-y-3 mt-4">
+            <div className="flex items-start gap-2.5 pt-1">
               <input
                 id="roi"
                 type="checkbox"
@@ -386,25 +430,62 @@ export default function AuthForm() {
                 className="mt-1 w-4 h-4 bg-background border border-[#353535] rounded checked:bg-primary accent-primary text-black cursor-pointer"
               />
               <label htmlFor="roi" className="text-xs text-foreground/75 leading-tight font-sans select-none">
-                J'accepte le <span className="text-primary hover:text-white underline cursor-pointer">Règlement d'Ordre Intérieur (ROI)</span> du club.
+                J&apos;accepte le <span className="text-primary hover:text-white underline cursor-pointer">Règlement d&apos;Ordre Intérieur (ROI)</span> du club. <span className="text-secondary font-bold">*</span>
               </label>
             </div>
-          </div>
-        )}
 
-        {isSignUp && (
-          <div className="p-3.5 rounded bg-secondary/10 border border-secondary/25 flex items-start gap-2.5 mt-4">
-            <input
-              id="fba-insurance-ack"
-              type="checkbox"
-              required
-              checked={insuranceAck}
-              onChange={(e) => setInsuranceAck(e.target.checked)}
-              className="mt-0.5 w-4 h-4 bg-background border border-[#353535] rounded checked:bg-secondary accent-secondary text-white cursor-pointer shrink-0"
-            />
-            <label htmlFor="fba-insurance-ack" className="text-xs text-foreground/90 leading-relaxed font-sans select-none">
-              Je reconnais que je dois obligatoirement m'enregistrer dans le registre de présence à mon arrivée sur la piste pour être couvert par l'assurance FBA. <span className="text-secondary font-bold">*</span>
-            </label>
+            <div className="p-3.5 rounded bg-secondary/10 border border-secondary/25 flex items-start gap-2.5">
+              <input
+                id="fba-insurance-ack"
+                type="checkbox"
+                required
+                checked={insuranceAck}
+                onChange={(e) => setInsuranceAck(e.target.checked)}
+                className="mt-0.5 w-4 h-4 bg-background border border-[#353535] rounded checked:bg-secondary accent-secondary text-white cursor-pointer shrink-0"
+              />
+              <label htmlFor="fba-insurance-ack" className="text-xs text-foreground/90 leading-relaxed font-sans select-none">
+                Je reconnais que je dois obligatoirement m&apos;enregistrer dans le registre de présence à mon arrivée sur la piste pour être couvert par l&apos;assurance FBA. <span className="text-secondary font-bold">*</span>
+              </label>
+            </div>
+
+            <div className="p-3 rounded bg-surface-dim border border-[#353535] space-y-2">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-foreground/50">
+                Préférences RGPD (Facultatif)
+              </p>
+              <label className="flex items-start gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={consentEmailClubNews}
+                  onChange={(e) => setConsentEmailClubNews(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 bg-background border border-[#353535] rounded accent-primary cursor-pointer shrink-0"
+                />
+                <span className="text-[11px] font-sans text-foreground/80">
+                  J&apos;accepte de recevoir les actualités et infos travaux du club par email.
+                </span>
+              </label>
+              <label className="flex items-start gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={consentEmailEvents}
+                  onChange={(e) => setConsentEmailEvents(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 bg-background border border-[#353535] rounded accent-primary cursor-pointer shrink-0"
+                />
+                <span className="text-[11px] font-sans text-foreground/80">
+                  J&apos;accepte de recevoir les invitations aux courses et événements par email.
+                </span>
+              </label>
+              <label className="flex items-start gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={consentImageRights}
+                  onChange={(e) => setConsentImageRights(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 bg-background border border-[#353535] rounded accent-primary cursor-pointer shrink-0"
+                />
+                <span className="text-[11px] font-sans text-foreground/80">
+                  J&apos;autorise la publication de photos/vidéos prises lors des activités du club (droit à l&apos;image).
+                </span>
+              </label>
+            </div>
           </div>
         )}
 

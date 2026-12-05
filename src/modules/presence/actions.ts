@@ -158,26 +158,34 @@ export async function checkOutByMemberId(memberId: string): Promise<{ success: b
  */
 export async function getPublicActivePresences(): Promise<{ data: PublicPresenceItem[]; error: string | null }> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('sbc_presence')
-    .select(`
-      id,
-      check_in_time,
-      check_in_type,
-      sbc_members (
-        first_name,
-        last_name,
-        license_number
-      )
-    `)
-    .eq('is_active', true)
-    .eq('is_public', true)
-    .order('check_in_time', { ascending: false });
+  const { data, error } = await supabase.rpc('get_public_track_presence');
 
   if (error) {
     return { data: [], error: error.message };
   }
-  return { data: (data as unknown as PublicPresenceItem[]) || [], error: null };
+
+  const rows = (data || []) as Array<{
+    id: string;
+    member_id: string;
+    first_name: string | null;
+    last_name: string | null;
+    license_number: string | null;
+    check_in_time: string;
+    check_in_type: string;
+  }>;
+
+  const formatted: PublicPresenceItem[] = rows.map((row) => ({
+    id: row.id,
+    check_in_time: row.check_in_time,
+    check_in_type: row.check_in_type,
+    sbc_members: {
+      first_name: row.first_name || 'Pilote',
+      last_name: row.last_name || 'SBC',
+      license_number: row.license_number ?? null,
+    },
+  }));
+
+  return { data: formatted, error: null };
 }
 
 /**

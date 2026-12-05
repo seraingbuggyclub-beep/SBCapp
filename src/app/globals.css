@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Anybody:ital,wght@0,100..900;1,100..900&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
 @import "tailwindcss";
 
 
@@ -13,10 +12,10 @@
   --color-surface-high: #2a2a2a;  /* Hover card background */
   --color-surface-dim: #0e0e0e;   /* Deep black panels */
   
-  --font-sans: "Hanken Grotesk", sans-serif;
-  --font-anybody: "Anybody", sans-serif;
-  --font-hanken: "Hanken Grotesk", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: var(--font-hanken), sans-serif;
+  --font-anybody: var(--font-anybody), sans-serif;
+  --font-hanken: var(--font-hanken), sans-serif;
+  --font-mono: var(--font-mono), monospace;
 }
 
 :root {

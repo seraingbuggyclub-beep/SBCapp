@@ -48,7 +48,7 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
    - Les administrateurs (`public.is_sbc_admin()`) peuvent modifier toutes les fiches.
 4. **Verrouillage des colonnes sensibles (`trg_sbc_protect_sensitive_member_columns`) :**
    - Trigger `BEFORE INSERT OR UPDATE` en `SECURITY DEFINER`.
-   - Bloque toute tentative d'un utilisateur non-admin authentifié (`auth.uid() IS NOT NULL AND NOT public.is_sbc_admin()`) de modifier `role`, `permissions`, `referent_permissions` ou `payment_status`, ou de s'auto-attribuer le rôle `admin` / `referent` à l'inscription.
+   - Bloque toute tentative d'un utilisateur non-admin authentifié (`auth.uid() IS NOT NULL AND NOT public.is_sbc_admin()`) de modifier `role`, `permissions`, `referent_permissions`, `payment_status`, `wallet_balance` ou `tab_balance`, ou de s'auto-attribuer le rôle `admin` / `referent` à l'inscription.
 
 ---
 
@@ -56,6 +56,32 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
 
 Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_lat`, `geofence_lng`, `geofence_radius_meters`.
 
-### Politiques RLS
-1. **Lecture (`SELECT`) :** Publique (`USING (true)`).
-2. **Écriture (`ALL`) :** Réservée aux administrateurs authentifiés via `public.is_sbc_admin()` (`USING` et `WITH CHECK`), permettant à tous les comptes `role = 'admin'` (dont Stéphane Galloy et Eli Piccolo) de mettre à jour le code cadenas.
+### Politiques RLS & RPC
+1. **Lecture (`SELECT`) :** Réservée aux administrateurs authentifiés (`public.is_sbc_admin()`).
+2. **Écriture (`ALL`) :** Réservée aux administrateurs authentifiés via `public.is_sbc_admin()` (`USING` et `WITH CHECK`).
+3. **Accès au code cadenas (`public.get_club_lock_code()`) :** RPC `SECURITY DEFINER` réservée aux utilisateurs authentifiés ayant `payment_status = 'paid'` ou `role IN ('admin', 'referent')` (renvoie `NULL` sinon).
+
+---
+
+## 5. Sécurité RGPD & Lot 1 (`supabase/migration_gdpr_security_lot1.sql`)
+
+1. **`public.sbc_presence` :**
+   - Lecture directe (`SELECT`) restreinte au propriétaire (`auth.uid() = member_id`) et aux administrateurs (`public.is_sbc_admin()`). Les coordonnées `latitude` et `longitude` ne sont plus exposées publiquement.
+   - **RPC `public.get_public_track_presence()` :** `SECURITY DEFINER` accessible à `anon` et `authenticated`, renvoyant uniquement les présences actives et publiques (`is_active = true AND is_public = true`) sans aucune donnée GPS.
+2. **`public.membership_payments` :**
+   - Clause `WITH CHECK` stricte sur `UPDATE` empêchant un membre non-admin de passer son propre paiement à `status = 'paid'` ou de renseigner `validated_by` / `validated_at`.
+3. **Désinscription sans connexion (`public.unsubscribe_by_token(p_token, p_category)`) :**
+   - RPC `SECURITY DEFINER` accessible à `anon` et `authenticated` pour révoquer les consentements email (`consent_email_club_news`, `consent_email_events`) via `unsubscribe_token`.
+
+---
+
+## 6. Conformité RGPD Lot 2 (`supabase/migration_gdpr_lot2.sql`)
+
+1. **Opt-in strict & Tuteurs légaux (`public.sbc_members`) :**
+   - `consent_email_club_news`, `consent_email_events` et `consent_image_rights` passés en `DEFAULT false`.
+   - Nouvelles colonnes d'horodatage et de protection des mineurs (< 18 ans / < 13 ans) : `roi_accepted_at`, `insurance_ack_at`, `guardian_name`, `guardian_email`, `guardian_consent_at`.
+2. **Journal d'audit des consentements (`public.gdpr_consent_logs`) :**
+   - Table historisant chaque consentement (`member_id`, `consent_type`, `granted`, `source`, `created_at`).
+   - RLS : insertion par le membre propriétaire (`auth.uid() = member_id`) ou admin (`public.is_sbc_admin()`) ; lecture par le propriétaire ou admin.
+3. **Intégrité du droit à l'oubli (`ON DELETE SET NULL`) :**
+   - Clés étrangères vers `sbc_members(id)` converties en `ON DELETE SET NULL` (colonnes rendues nullables) sur `accounting_transactions`, `membership_payments`, `bar_orders`, `bar_sessions`, `fba_attendances`, `sbc_asbl_ag_signatures`, `work_session_volunteers` et `sbc_feedbacks.responded_by` afin de permettre `auth.admin.deleteUser()` tout en préservant les écritures comptables légales.

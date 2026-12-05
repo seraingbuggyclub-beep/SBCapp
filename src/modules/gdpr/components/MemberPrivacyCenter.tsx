@@ -7,6 +7,7 @@ import {
   exportMemberData,
   requestAccountDeletion,
 } from '../actions';
+import { CLUB_CONFIG } from '@/config/club';
 import {
   ShieldCheck,
   Download,
@@ -32,10 +33,10 @@ export default function MemberPrivacyCenter({
   member,
   onUpdate,
 }: MemberPrivacyCenterProps) {
-  const [newsConsent, setNewsConsent] = useState<boolean>(member?.consent_email_club_news !== false);
-  const [eventsConsent, setEventsConsent] = useState<boolean>(member?.consent_email_events !== false);
-  const [imageConsent, setImageConsent] = useState<boolean>(member?.consent_image_rights !== false);
-  const [waConsent, setWaConsent] = useState<boolean>(Boolean(member?.consent_whatsapp_group));
+  const [newsConsent, setNewsConsent] = useState<boolean>(member?.consent_email_club_news === true);
+  const [eventsConsent, setEventsConsent] = useState<boolean>(member?.consent_email_events === true);
+  const [imageConsent, setImageConsent] = useState<boolean>(member?.consent_image_rights === true);
+  const [waConsent, setWaConsent] = useState<boolean>(member?.consent_whatsapp_group === true);
 
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -46,10 +47,10 @@ export default function MemberPrivacyCenter({
 
   useEffect(() => {
     if (member) {
-      setNewsConsent(member.consent_email_club_news !== false);
-      setEventsConsent(member.consent_email_events !== false);
-      setImageConsent(member.consent_image_rights !== false);
-      setWaConsent(Boolean(member.consent_whatsapp_group));
+      setNewsConsent(member.consent_email_club_news === true);
+      setEventsConsent(member.consent_email_events === true);
+      setImageConsent(member.consent_image_rights === true);
+      setWaConsent(member.consent_whatsapp_group === true);
     }
   }, [member]);
 
@@ -257,7 +258,7 @@ export default function MemberPrivacyCenter({
       <div className="pt-4 border-t border-[#353535] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="text-[11px] text-foreground/50 space-y-0.5">
           <p>
-            Délégué à la Protection des Données (DPO) : <strong>contact@seraingbuggyclub.be</strong>
+            Délégué à la Protection des Données (DPO) : <strong>{CLUB_CONFIG.contact.email}</strong>
           </p>
           <p>
             Vous disposez d'un droit permanent d'accès (Art. 15), de rectification (Art. 16) et de portabilité (Art. 20).

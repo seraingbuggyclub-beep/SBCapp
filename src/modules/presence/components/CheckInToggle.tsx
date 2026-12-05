@@ -20,8 +20,8 @@ interface CheckInToggleProps {
 export default function CheckInToggle({ memberId, initialPresence }: CheckInToggleProps) {
   const presenceContext = usePresenceZone();
   const [presence, setPresence] = useState<PresenceSession | null>(initialPresence);
-  const [checkInType, setCheckInType] = useState<'auto' | 'manual'>('auto');
-  const [isPublic, setIsPublic] = useState(true);
+  const [checkInType, setCheckInType] = useState<'auto' | 'manual'>('manual');
+  const [isPublic, setIsPublic] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [geolocating, setGeolocating] = useState(false);

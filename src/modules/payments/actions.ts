@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { isSuperAdmin } from '@/modules/admin/permissions';
+import { assertAdmin } from '@/lib/auth/assert-role';
 import {
   MembershipPricing,
   MembershipPaymentItem,
@@ -269,6 +270,11 @@ export async function getTreasuryPaymentsList(
 }> {
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      const { data: pricing } = await getClubMembershipPricing(year);
+      return { data: [], pricing, error: auth.error || 'Accès refusé.' };
+    }
 
     let query = supabase
       .from('membership_payments')
@@ -464,30 +470,19 @@ export async function getMemberClubLockCode(): Promise<{ lockCode: string | null
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { lockCode: null, error: 'Non authentifié' };
 
-    const { data: member, error: memberErr } = await supabase
-      .from('sbc_members')
-      .select('payment_status, role, email')
-      .eq('id', user.id)
-      .single();
+    const { data: lockCode, error: rpcError } = await supabase.rpc('get_club_lock_code');
+    if (rpcError) {
+      return { lockCode: null, error: rpcError.message };
+    }
 
-    if (memberErr || !member) return { lockCode: null, error: 'Membre introuvable' };
-
-    const isPaid = member.payment_status === 'paid';
-    const isAdmin = member.role === 'admin' || isSuperAdmin(member.email);
-
-    if (!isPaid && !isAdmin) {
+    if (!lockCode) {
       return { lockCode: null, error: 'Cotisation non acquittée' };
     }
 
-    const { data: config } = await supabase
-      .from('sbc_club_config')
-      .select('lock_code')
-      .limit(1)
-      .maybeSingle();
-
-    return { lockCode: config?.lock_code || '4000', error: null };
-  } catch {
-    return { lockCode: '4000', error: null };
+    return { lockCode: lockCode as string, error: null };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erreur récupération code cadenas';
+    return { lockCode: null, error: message };
   }
 }
 

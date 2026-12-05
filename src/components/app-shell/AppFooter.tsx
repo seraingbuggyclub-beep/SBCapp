@@ -207,7 +207,7 @@ export default function AppFooter() {
                     2. Durée de Conservation & Sécurité
                   </h4>
                   <p>
-                    Les données administratives sont conservées pendant la durée de l'adhésion augmentée des délais légaux de prescription comptable et d'assurance (5 ans). La base de données est hébergée sur des infrastructures sécurisées chiffrées (Supabase / PostgreSQL) avec contrôle d'accès strict (RLS).
+                    Les données administratives, d&apos;adhésion et de comptabilité ASBL sont conservées pendant la durée de l&apos;adhésion augmentée du délai légal belge de <strong>7 ans</strong> (Code des sociétés et des associations). Les journaux de présence piste (FBA) et les transactions buvette sont conservés <strong>3 ans</strong>. La base de données est hébergée sur des infrastructures sécurisées chiffrées (Supabase / PostgreSQL) avec contrôle d&apos;accès strict (RLS).
                   </p>
 
                   <h4 className="font-bold text-white uppercase font-mono text-[11px] border-b border-[#282828] pb-1">

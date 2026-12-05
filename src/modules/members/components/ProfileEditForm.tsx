@@ -3,6 +3,8 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { User, CheckCircle2, AlertTriangle, Phone, Save, Radio, ShieldCheck, Hash, RefreshCw } from 'lucide-react';
 import { MemberProfile, MemberProfileUpdateInput, getErrorMessage } from '@/types/models';
+import { isMinorAge } from '../utils/age';
+import MinorGuardianSection from './MinorGuardianSection';
 import { updateMemberProfile } from '@/modules/members/actions';
 import { syncMyFbaLicense } from '@/modules/members/fba-sync';
 import { formatDate } from '@/lib/utils/formatters';
@@ -26,6 +28,9 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
   const [transponderNumber, setTransponderNumber] = useState('');
   const [roiAccepted, setRoiAccepted] = useState(false);
   const [insuranceAck, setInsuranceAck] = useState(false);
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianEmail, setGuardianEmail] = useState('');
+  const [guardianConsent, setGuardianConsent] = useState(false);
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -53,6 +58,9 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
       setTransponderNumber(member.transponder_number || '');
       setRoiAccepted(Boolean(member.roi_accepted));
       setInsuranceAck(Boolean(member.insurance_ack));
+      setGuardianName(member.guardian_name || '');
+      setGuardianEmail(member.guardian_email || '');
+      setGuardianConsent(Boolean(member.guardian_consent_at));
     }
   }, [member]);
 
@@ -73,6 +81,12 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
         throw new Error("Vous devez accepter le Règlement d'Ordre Intérieur (ROI).");
       }
 
+      const minor = isMinorAge(birthDate);
+      if (minor && (!guardianName.trim() || !guardianEmail.trim() || !guardianConsent)) {
+        throw new Error("L'autorisation et les coordonnées d'un représentant légal sont obligatoires pour un pilote mineur.");
+      }
+
+      const nowIso = new Date().toISOString();
       const payload: MemberProfileUpdateInput = {
         id: member.id,
         first_name: firstName.trim(),
@@ -85,7 +99,12 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
         city: city.trim() || null,
         transponder_number: transponderNumber.trim() || null,
         roi_accepted: roiAccepted,
+        roi_accepted_at: roiAccepted ? (member.roi_accepted_at || nowIso) : null,
         insurance_ack: insuranceAck,
+        insurance_ack_at: insuranceAck ? (member.insurance_ack_at || nowIso) : null,
+        guardian_name: minor ? guardianName.trim() : null,
+        guardian_email: minor ? guardianEmail.trim() : null,
+        guardian_consent_at: minor && guardianConsent ? (member.guardian_consent_at || nowIso) : null,
       };
 
       const { error } = await updateMemberProfile(payload);
@@ -254,6 +273,16 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               />
             </div>
           </div>
+
+          <MinorGuardianSection
+            birthDate={birthDate}
+            guardianName={guardianName}
+            guardianEmail={guardianEmail}
+            guardianConsent={guardianConsent}
+            onGuardianNameChange={setGuardianName}
+            onGuardianEmailChange={setGuardianEmail}
+            onGuardianConsentChange={setGuardianConsent}
+          />
         </div>
 
         {/* Section 2 : Adresse postale */}
@@ -301,6 +330,16 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               />
             </div>
           </div>
+
+          <MinorGuardianSection
+            birthDate={birthDate}
+            guardianName={guardianName}
+            guardianEmail={guardianEmail}
+            guardianConsent={guardianConsent}
+            onGuardianNameChange={setGuardianName}
+            onGuardianEmailChange={setGuardianEmail}
+            onGuardianConsentChange={setGuardianConsent}
+          />
         </div>
 
         {/* Section 3 : Paramètres Piste & Licences */}
@@ -394,6 +433,16 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               </p>
             </div>
           </div>
+
+          <MinorGuardianSection
+            birthDate={birthDate}
+            guardianName={guardianName}
+            guardianEmail={guardianEmail}
+            guardianConsent={guardianConsent}
+            onGuardianNameChange={setGuardianName}
+            onGuardianEmailChange={setGuardianEmail}
+            onGuardianConsentChange={setGuardianConsent}
+          />
         </div>
 
         {/* Section 4 : Consentements & Règlement (Ultra-visible si non cochés) */}

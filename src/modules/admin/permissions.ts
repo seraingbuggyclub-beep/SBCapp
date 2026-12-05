@@ -1,10 +1,13 @@
 import { ModulePermissionsMap, UserRole } from '@/types/models';
 
+const SUPER_ADMIN_EMAILS = ['stefga1@gmail.com', 'elipic1@hotmail.com'];
+
 /**
- * Vérifie si l'adresse e-mail correspond au Super-Administrateur de SBC (Stéphane).
+ * Vérifie si l'adresse e-mail correspond à un Super-Administrateur de SBC (Secrétaire ou Président).
  */
 export function isSuperAdmin(email: string | undefined | null): boolean {
-  return email === 'stefga1@gmail.com';
+  if (!email) return false;
+  return SUPER_ADMIN_EMAILS.includes(email.trim().toLowerCase());
 }
 
 /**
@@ -33,13 +36,14 @@ export function hasPermission(
     return false;
   }
 
-  if (!permissions) {
-    return false;
+  // Par défaut, un administrateur dispose de tous les droits sauf restriction explicite
+  if (!permissions || Object.keys(permissions).length === 0) {
+    return true;
   }
 
   const modulePermissions = permissions[moduleId];
-  if (!modulePermissions) {
-    return false;
+  if (modulePermissions === undefined || modulePermissions === null) {
+    return true;
   }
 
   // Supporte à la fois les structures JSONB sous forme de tableaux: { config: ['view', 'edit'] }

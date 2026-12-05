@@ -31,7 +31,7 @@ import Link from 'next/link';
 
 export default function AdminGdprPage() {
   const { user, profile } = useAuth();
-  const permissions = usePermissions(profile);
+  const permissions = usePermissions(user, profile);
 
   const [activeTab, setActiveTab] = useState<'register' | 'email_shield' | 'stats'>('register');
   const [activities, setActivities] = useState<GdprProcessingActivity[]>([]);

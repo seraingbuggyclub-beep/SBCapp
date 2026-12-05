@@ -11,7 +11,7 @@ import Link from 'next/link';
 
 export default function AdminAsblPage() {
   const { user, profile } = useAuth();
-  const permissions = usePermissions(profile);
+  const permissions = usePermissions(user, profile);
 
   // Strictement réservé aux Administrateurs ASBL
   if (!user || (!permissions.isAdmin && !permissions.isSuperAdmin)) {

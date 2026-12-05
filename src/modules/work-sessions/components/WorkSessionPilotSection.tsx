@@ -27,7 +27,7 @@ import WorkSessionAdminModal from './WorkSessionAdminModal';
 
 export default function WorkSessionPilotSection() {
   const { user, profile } = useAuth();
-  const permissions = usePermissions(profile);
+  const permissions = usePermissions(user, profile);
 
   const [sessions, setSessions] = useState<WorkSession[]>([]);
   const [loading, setLoading] = useState(true);

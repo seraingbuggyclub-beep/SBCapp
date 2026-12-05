@@ -209,7 +209,7 @@ export async function updateMemberRoleAndPermissions(
     return { success: false, error: 'Non authentifié.' };
   }
 
-  // Seul le Super-Admin (email === 'stefga1@gmail.com') a le droit de promouvoir ou modifier les permissions
+  // Seuls les Super-Admins peuvent promouvoir ou modifier les rôles et permissions
   if (!isSuperAdmin(user.email)) {
     return { success: false, error: 'Accès refusé. Seul le Super-Administrateur peut modifier les rôles et permissions.' };
   }

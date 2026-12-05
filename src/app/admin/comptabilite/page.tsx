@@ -33,7 +33,7 @@ import Link from 'next/link';
 
 export default function AdminComptabilitePage() {
   const { user, profile } = useAuth();
-  const permissions = usePermissions(profile);
+  const permissions = usePermissions(user, profile);
 
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);

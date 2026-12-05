@@ -9,6 +9,7 @@ import {
   CreateTransactionInput,
 } from '@/types/models';
 import { isSuperAdmin } from '@/modules/admin/permissions';
+import { assertAdmin } from '@/lib/auth/assert-role';
 
 /**
  * Récupère le grand livre des écritures comptables avec filtres
@@ -21,6 +22,10 @@ export async function getAccountingLedger(
 }> {
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { data: [], error: auth.error || 'Accès refusé.' };
+    }
     const currentYear = filters.year || new Date().getFullYear();
 
     let query = supabase
@@ -109,6 +114,10 @@ export async function getAccountingMetrics(
 
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { metrics: defaultMetrics, error: auth.error || 'Accès refusé.' };
+    }
 
     // Récupérer toutes les transactions de l'année
     const { data: transactions, error } = await supabase

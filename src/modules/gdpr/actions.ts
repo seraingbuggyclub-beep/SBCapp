@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { assertAdmin } from '@/lib/auth/assert-role';
 import {
   ConsentUpdateInput,
   GdprProcessingActivity,
@@ -280,6 +281,10 @@ export async function getGdprProcessingRegister(): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { data: [], error: auth.error || 'Accès refusé.' };
+    }
 
     const { data, error } = await supabase
       .from('gdpr_processing_register')
@@ -346,6 +351,10 @@ export async function getConsentsSummaryStats(): Promise<{
 
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { stats: defaultStats, error: auth.error || 'Accès refusé.' };
+    }
 
     const { data: members, error } = await supabase
       .from('sbc_members')
@@ -494,6 +503,10 @@ export async function getEmailLogs(): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { data: [], error: auth.error || 'Accès refusé.' };
+    }
 
     const { data, error } = await supabase
       .from('email_logs')

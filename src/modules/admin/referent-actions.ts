@@ -53,16 +53,19 @@ export async function updateMemberRoleAndPermissions(
       return { success: false, error: 'Non authentifié.' };
     }
 
-    // Vérifier les droits du demandeur (Admin ou Super-Admin)
+    // Vérifier les droits du demandeur (réservé aux Super-Admins pour modifier un rôle)
     const { data: caller } = await supabase
       .from('sbc_members')
       .select('role, email')
       .eq('id', user.id)
       .single();
 
-    const isSuper = isSuperAdmin(caller?.email || user.email);
-    if (!isSuper && caller?.role !== 'admin') {
-      return { success: false, error: 'Action réservée aux administrateurs.' };
+    if (!isSuperAdmin(caller?.email || user.email)) {
+      return { success: false, error: 'Accès refusé. Seul un Super-Administrateur peut modifier les rôles et permissions.' };
+    }
+
+    if (user.id === memberId && role !== 'admin') {
+      return { success: false, error: 'Opération interdite. Vous ne pouvez pas rétrograder votre propre compte Super-Admin.' };
     }
 
     const payload: {

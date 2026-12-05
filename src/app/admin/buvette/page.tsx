@@ -25,7 +25,7 @@ type BuvetteTab = 'stocks' | 'accounts' | 'volunteers';
 
 export default function AdminBuvettePage() {
   const { user, profile } = useAuth();
-  const permissions = usePermissions(profile);
+  const permissions = usePermissions(user, profile);
   const [activeTab, setActiveTab] = useState<BuvetteTab>('stocks');
   const [openCashModalOpen, setOpenCashModalOpen] = useState(false);
 

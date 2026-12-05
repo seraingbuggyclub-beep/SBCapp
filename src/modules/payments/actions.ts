@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { isSuperAdmin } from '@/modules/admin/permissions';
 import {
   MembershipPricing,
   MembershipPaymentItem,
@@ -472,7 +473,7 @@ export async function getMemberClubLockCode(): Promise<{ lockCode: string | null
     if (memberErr || !member) return { lockCode: null, error: 'Membre introuvable' };
 
     const isPaid = member.payment_status === 'paid';
-    const isAdmin = member.role === 'admin' || member.email === 'stefga1@gmail.com';
+    const isAdmin = member.role === 'admin' || isSuperAdmin(member.email);
 
     if (!isPaid && !isAdmin) {
       return { lockCode: null, error: 'Cotisation non acquittée' };

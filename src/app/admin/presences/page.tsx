@@ -31,7 +31,7 @@ import Link from 'next/link';
 
 export default function AdminPresencesPage() {
   const { user, profile } = useAuth();
-  const permissions = usePermissions(profile);
+  const permissions = usePermissions(user, profile);
 
   const [activeTab, setActiveTab] = useState<'register' | 'analytics'>('register');
   const [datePreset, setDatePreset] = useState<'today' | 'week' | 'month' | 'all'>('month');

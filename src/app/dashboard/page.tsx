@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import { getMemberRegistrations, getActiveEvents } from '@/modules/events/actions';
-import { getMemberClubLockCode, getMemberMembershipPayment, getClubMembershipPricing } from '@/modules/payments/actions';
+import { getMemberClubLockCode, getMemberMembershipPayment, getClubMembershipPricing, getActivePublicMembershipPricing } from '@/modules/payments/actions';
 import AuthForm from '@/modules/members/components/AuthForm';
 import PilotPassCard from '@/modules/members/components/PilotPassCard';
 import PilotAttendanceWidget from '@/modules/attendance/components/PilotAttendanceWidget';
@@ -74,6 +74,7 @@ export default function DashboardPage() {
   const [activeDocModal, setActiveDocModal] = useState<'roi' | 'charte' | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [paymentTargetYear, setPaymentTargetYear] = useState<number>(new Date().getFullYear());
+  const [activePublicYear, setActivePublicYear] = useState<number>(new Date().getFullYear());
   const [rechargeModalOpen, setRechargeModalOpen] = useState(false);
   const [memberPayment, setMemberPayment] = useState<MembershipPaymentItem | null>(null);
   const [nextYearPayment, setNextYearPayment] = useState<MembershipPaymentItem | null>(null);
@@ -138,11 +139,14 @@ export default function DashboardPage() {
       getMemberMembershipPayment(activeUserId, currentYear),
       getMemberMembershipPayment(activeUserId, currentYear + 1),
       getClubMembershipPricing(currentYear + 1),
-    ]).then(([curRes, nextRes, nextPricingRes]) => {
+      getActivePublicMembershipPricing(),
+    ]).then(([curRes, nextRes, nextPricingRes, activePublicRes]) => {
       if (!isMountedRef.current) return;
       setMemberPayment(curRes.data);
       setNextYearPayment(nextRes.data);
       setNextYearPricing(nextPricingRes.data);
+      const targetActiveYear = activePublicRes.data?.year || currentYear;
+      setActivePublicYear(targetActiveYear);
 
       // Ouverture automatique via ?renew=N+1
       if (hasRenewParam && !autoOpenedPaymentRef.current) {
@@ -155,13 +159,14 @@ export default function DashboardPage() {
       // Ouverture automatique à la première connexion d'un membre pending sans paiement enregistré
       if (
         !curRes.data &&
+        !nextRes.data &&
         !simulatedProfile &&
         effectiveProfile?.payment_status === 'pending' &&
         effectiveProfile?.membership_choice !== 'visitor' &&
         !autoOpenedPaymentRef.current
       ) {
         autoOpenedPaymentRef.current = true;
-        setPaymentTargetYear(currentYear);
+        setPaymentTargetYear(targetActiveYear);
         setPaymentModalOpen(true);
       }
     });
@@ -260,7 +265,10 @@ export default function DashboardPage() {
               </div>
             </div>
             <button
-              onClick={() => setPaymentModalOpen(true)}
+              onClick={() => {
+                setPaymentTargetYear(memberPayment ? new Date().getFullYear() : activePublicYear);
+                setPaymentModalOpen(true);
+              }}
               className="px-4 py-2.5 rounded-lg bg-primary text-black font-anybody font-black uppercase text-xs tracking-wider border border-black hover:bg-secondary hover:text-white transition-all sport-skew shadow-[3px_3px_0px_#000] cursor-pointer shrink-0 self-start sm:self-center"
             >
               <span className="transform skew-x-8">Régler ma cotisation</span>

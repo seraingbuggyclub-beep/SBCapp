@@ -6,12 +6,14 @@ interface MembershipPromoBannerProps {
   year: number;
   priceWithFba: number;
   priceWithoutFba: number;
+  isPreregistration?: boolean;
 }
 
 export default function MembershipPromoBanner({
   year,
   priceWithFba,
   priceWithoutFba,
+  isPreregistration = false,
 }: MembershipPromoBannerProps) {
   return (
     <section className="premium-card p-6 sm:p-8 rounded-2xl border border-primary/40 relative overflow-hidden">
@@ -19,7 +21,7 @@ export default function MembershipPromoBanner({
         <div className="space-y-3 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary/15 border border-primary/30 text-primary font-mono text-[11px] uppercase font-bold">
             <Flame className="w-3.5 h-3.5" />
-            Saison {year} ouverte
+            {isPreregistration ? `Saison ${year} — Préinscriptions ouvertes` : `Saison ${year} ouverte`}
           </div>
           <h2 className="font-anybody font-black text-2xl sm:text-3xl uppercase tracking-tight sport-skew text-white">
             Devenir membre du <span className="text-primary">Seraing Buggy Club</span>

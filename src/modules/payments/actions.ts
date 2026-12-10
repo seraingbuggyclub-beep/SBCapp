@@ -88,6 +88,31 @@ export async function getClubMembershipPricing(
 }
 
 /**
+ * Retourne la grille tarifaire active côté public / nouvel inscrit :
+ * bascule automatiquement sur N+1 dès que preregistration_start_date <= today.
+ */
+export async function getActivePublicMembershipPricing(): Promise<{
+  data: MembershipPricing;
+  isPreregistration: boolean;
+  error: string | null;
+}> {
+  const currentYear = new Date().getFullYear();
+  const [curRes, nextRes] = await Promise.all([
+    getClubMembershipPricing(currentYear),
+    getClubMembershipPricing(currentYear + 1),
+  ]);
+
+  const today = new Date().toISOString().split('T')[0];
+  const preregDate = nextRes.data?.preregistration_start_date;
+
+  if (preregDate && today >= preregDate) {
+    return { data: nextRes.data, isPreregistration: true, error: null };
+  }
+
+  return { data: curRes.data, isPreregistration: false, error: curRes.error };
+}
+
+/**
  * Met à jour la tarification du club (Admin uniquement)
  */
 export async function updateClubMembershipPricing(

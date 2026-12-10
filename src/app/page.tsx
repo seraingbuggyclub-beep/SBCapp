@@ -7,7 +7,7 @@ import PresenceList from '@/modules/presence/components/PresenceList';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
 import { Trophy, Shield, MapPin, Key, Radio, Navigation, UserCheck, LockOpen } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { getMemberClubLockCode, getClubMembershipPricing, getMemberMembershipPayment } from '@/modules/payments/actions';
+import { getMemberClubLockCode, getActivePublicMembershipPricing, getClubMembershipPricing, getMemberMembershipPayment } from '@/modules/payments/actions';
 import LockCodeWidget from '@/modules/admin/components/LockCodeWidget';
 import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
@@ -19,11 +19,11 @@ export const revalidate = 0; // Force SSR
 export default async function LandingPage() {
   const supabase = await createClient();
 
-  const [{ data: activePresences }, { data: pinnedAnnouncement }, { data: { user } }, { data: pricing }] = await Promise.all([
+  const [{ data: activePresences }, { data: pinnedAnnouncement }, { data: { user } }, { data: pricing, isPreregistration }] = await Promise.all([
     getPublicActivePresences(),
     getPinnedAnnouncement(),
     supabase.auth.getUser(),
-    getClubMembershipPricing(),
+    getActivePublicMembershipPricing(),
   ]);
 
   const currentYear = new Date().getFullYear();
@@ -141,6 +141,7 @@ export default async function LandingPage() {
             year={pricing.year}
             priceWithFba={pricing.price_with_fba}
             priceWithoutFba={pricing.price_without_fba}
+            isPreregistration={isPreregistration}
           />
         )}
 

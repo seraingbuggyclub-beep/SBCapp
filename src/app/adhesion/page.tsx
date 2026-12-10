@@ -1,15 +1,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { UserPlus, ArrowRight, ShieldCheck } from 'lucide-react';
-import { getClubMembershipPricing } from '@/modules/payments/actions';
+import { getActivePublicMembershipPricing } from '@/modules/payments/actions';
 import PublicPricingGrid from '@/modules/payments/components/PublicPricingGrid';
 import FbaRuleExplainer from '@/modules/payments/components/FbaRuleExplainer';
 
 export const revalidate = 0;
 
 export default async function AdhesionPage() {
-  const currentYear = new Date().getFullYear();
-  const { data: pricing } = await getClubMembershipPricing(currentYear);
+  const { data: pricing, isPreregistration } = await getActivePublicMembershipPricing();
   const supplementAmount = Math.max(0, pricing.price_with_fba - pricing.price_without_fba);
 
   return (
@@ -19,7 +18,7 @@ export default async function AdhesionPage() {
         <header className="text-center space-y-4">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-primary/15 border border-primary/30 text-primary font-mono text-xs uppercase font-bold">
             <ShieldCheck className="w-4 h-4" />
-            Saison {pricing.year} • Seraing Buggy Club ASBL
+            Saison {pricing.year} {isPreregistration ? '— Préinscriptions ouvertes ' : ''}• Seraing Buggy Club ASBL
           </span>
           <h1 className="font-anybody font-black text-3xl sm:text-5xl uppercase tracking-tight sport-skew text-white">
             Adhésion &amp; <span className="text-primary">Tarifs Officiels</span>

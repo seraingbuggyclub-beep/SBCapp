@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { createMemberProfile } from '../actions';
 import { checkBlacklistStatus } from '@/modules/admin/blacklist-actions';
@@ -60,6 +60,18 @@ export default function AuthForm() {
 
   const supabase = createClient();
   const router = useRouter();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'signup') {
+      setIsSignUp(true);
+    }
+    const typeParam = params.get('type');
+    if (typeParam === 'member' || typeParam === 'visitor') {
+      setRegType(typeParam);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

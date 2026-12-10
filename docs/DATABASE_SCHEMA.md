@@ -94,3 +94,26 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Stocke les photos et logos personnalisés des articles (`bar_items.image_url`).
    - **Lecture (`SELECT`) :** Publique sur `bucket_id = 'bar-images'`.
    - **Écriture / Suppression (`INSERT`, `UPDATE`, `DELETE`) :** Réservée aux administrateurs (`public.is_sbc_admin()`) et aux référents ayant `referent_permissions->>'can_manage_bar' = true`.
+
+---
+
+## 8. Parcours Public d'Adhésion & Contrôle FBA (`supabase/migration_membership_public_flow.sql`)
+
+1. **`public.sbc_membership_pricing` :**
+   - Policy `SELECT` explicite pour `anon` et `authenticated` (`USING (true)`), permettant aux visiteurs non connectés de consulter la grille tarifaire officielle sur `/adhesion` et `/`.
+2. **`public.membership_payments` :**
+   - Nouvelles colonnes :
+     - `fba_verification_status` (`text`, défaut `'not_applicable'`, `CHECK IN ('not_applicable', 'verified', 'unverified_pending_review', 'rejected_supplement_due')`).
+     - `fba_waiver_accepted` (`boolean`, défaut `false`).
+     - `fba_waiver_accepted_at` (`timestamptz`, nullable).
+     - `supplement_amount` (`numeric(10,2)`, défaut `0.00`).
+   - Index `idx_membership_payments_fba_status` sur `(year, fba_verification_status)`.
+3. **`public.gdpr_consent_logs` :**
+   - Journalisation de la décharge légale FBA (`consent_type = 'fba_waiver'`, `source = 'membership_payment'`).
+
+---
+
+## 9. Préinscriptions Saison N+1 (`supabase/migration_preregistration.sql`)
+
+1. **`public.sbc_membership_pricing` :**
+   - Nouvelle colonne `preregistration_start_date` (`date`, nullable) définissant la date d'ouverture des préinscriptions / prolongations pour la saison concernée (notamment `N+1`).

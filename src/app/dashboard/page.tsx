@@ -5,12 +5,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import { getMemberRegistrations, getActiveEvents } from '@/modules/events/actions';
-import { getMemberClubLockCode } from '@/modules/payments/actions';
+import { getMemberClubLockCode, getMemberMembershipPayment, getClubMembershipPricing } from '@/modules/payments/actions';
 import AuthForm from '@/modules/members/components/AuthForm';
-import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
+import PilotPassCard from '@/modules/members/components/PilotPassCard';
 import PilotAttendanceWidget from '@/modules/attendance/components/PilotAttendanceWidget';
 import MemberPrivacyCenter from '@/modules/gdpr/components/MemberPrivacyCenter';
 import MembershipPaymentModal from '@/modules/payments/components/MembershipPaymentModal';
+import SupplementDueBanner from '@/modules/payments/components/SupplementDueBanner';
 import ReferentContractSignatureModal from '@/modules/members/components/ReferentContractSignatureModal';
 import MemberKeysAndContractWidget from '@/modules/members/components/MemberKeysAndContractWidget';
 import FeedbackIdeasWidget from '@/modules/feedback/components/widgets/FeedbackIdeasWidget';
@@ -39,7 +40,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import Link from 'next/link';
-import { ClubEvent, getErrorMessage } from '@/types/models';
+import { ClubEvent, MembershipPaymentItem, MembershipPricing, getErrorMessage } from '@/types/models';
 import { formatCurrency, formatDate } from '@/lib/utils/formatters';
 
 interface MemberRegistrationItem {
@@ -72,9 +73,14 @@ export default function DashboardPage() {
   // Modale de lecture des documents officiels (ROI / Charte)
   const [activeDocModal, setActiveDocModal] = useState<'roi' | 'charte' | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentTargetYear, setPaymentTargetYear] = useState<number>(new Date().getFullYear());
   const [rechargeModalOpen, setRechargeModalOpen] = useState(false);
+  const [memberPayment, setMemberPayment] = useState<MembershipPaymentItem | null>(null);
+  const [nextYearPayment, setNextYearPayment] = useState<MembershipPaymentItem | null>(null);
+  const [nextYearPricing, setNextYearPricing] = useState<MembershipPricing | null>(null);
 
   const isMountedRef = useRef(true);
+  const autoOpenedPaymentRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -111,6 +117,55 @@ export default function DashboardPage() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const activeUserId = user?.id || simulatedProfile?.id;
+    if (!activeUserId) {
+      setMemberPayment(null);
+      setNextYearPayment(null);
+      setNextYearPricing(null);
+      return;
+    }
+
+    const currentYear = new Date().getFullYear();
+    const renewParam =
+      typeof window !== 'undefined'
+        ? Number(new URLSearchParams(window.location.search).get('renew'))
+        : NaN;
+    const hasRenewParam = Number.isInteger(renewParam) && renewParam >= currentYear;
+
+    Promise.all([
+      getMemberMembershipPayment(activeUserId, currentYear),
+      getMemberMembershipPayment(activeUserId, currentYear + 1),
+      getClubMembershipPricing(currentYear + 1),
+    ]).then(([curRes, nextRes, nextPricingRes]) => {
+      if (!isMountedRef.current) return;
+      setMemberPayment(curRes.data);
+      setNextYearPayment(nextRes.data);
+      setNextYearPricing(nextPricingRes.data);
+
+      // Ouverture automatique via ?renew=N+1
+      if (hasRenewParam && !autoOpenedPaymentRef.current) {
+        autoOpenedPaymentRef.current = true;
+        setPaymentTargetYear(renewParam);
+        setPaymentModalOpen(true);
+        return;
+      }
+
+      // Ouverture automatique à la première connexion d'un membre pending sans paiement enregistré
+      if (
+        !curRes.data &&
+        !simulatedProfile &&
+        effectiveProfile?.payment_status === 'pending' &&
+        effectiveProfile?.membership_choice !== 'visitor' &&
+        !autoOpenedPaymentRef.current
+      ) {
+        autoOpenedPaymentRef.current = true;
+        setPaymentTargetYear(currentYear);
+        setPaymentModalOpen(true);
+      }
+    });
+  }, [user?.id, simulatedProfile, effectiveProfile?.payment_status, effectiveProfile?.membership_choice]);
 
   useEffect(() => {
     const activeUserId = user?.id || simulatedProfile?.id;
@@ -179,27 +234,39 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Bannière de relance de cotisation si non acquittée */}
-      {!isPaid && (
-        <div className="p-4 md:p-5 rounded-xl border-2 border-yellow-500/40 bg-yellow-500/10 text-white font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_30px_rgba(234,179,8,0.15)] animate-fade-in">
-          <div className="flex items-start sm:items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5 sm:mt-0" />
-            <div>
-              <strong className="text-yellow-400 font-bold block text-sm font-sans uppercase">
-                Cotisation Annuelle en Attente
-              </strong>
-              <span className="text-foreground/85 text-xs">
-                Réglez votre cotisation pour déverrouiller le code cadenas du portail, activer votre assurance FBA et obtenir votre Pass Pilote actif (QR Code Blanc).
-              </span>
+      {/* Bannière dédiée si complément d'assurance FBA réclamé par le comité */}
+      {memberPayment?.fba_verification_status === 'rejected_supplement_due' ? (
+        <SupplementDueBanner
+          supplementAmount={
+            memberPayment.validated_at
+              ? Number(memberPayment.supplement_amount || 10)
+              : Number(memberPayment.amount || 0) + Number(memberPayment.supplement_amount || 10)
+          }
+          onOpenModal={() => setPaymentModalOpen(true)}
+        />
+      ) : (
+        /* Bannière de relance de cotisation si non acquittée */
+        !isPaid && (
+          <div className="p-4 md:p-5 rounded-xl border-2 border-yellow-500/40 bg-yellow-500/10 text-white font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_30px_rgba(234,179,8,0.15)] animate-fade-in">
+            <div className="flex items-start sm:items-center gap-3">
+              <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5 sm:mt-0" />
+              <div>
+                <strong className="text-yellow-400 font-bold block text-sm font-sans uppercase">
+                  Cotisation Annuelle en Attente
+                </strong>
+                <span className="text-foreground/85 text-xs">
+                  Réglez votre cotisation pour déverrouiller le code cadenas du portail, activer votre assurance FBA et obtenir votre Pass Pilote actif (QR Code Blanc).
+                </span>
+              </div>
             </div>
+            <button
+              onClick={() => setPaymentModalOpen(true)}
+              className="px-4 py-2.5 rounded-lg bg-primary text-black font-anybody font-black uppercase text-xs tracking-wider border border-black hover:bg-secondary hover:text-white transition-all sport-skew shadow-[3px_3px_0px_#000] cursor-pointer shrink-0 self-start sm:self-center"
+            >
+              <span className="transform skew-x-8">Régler ma cotisation</span>
+            </button>
           </div>
-          <button
-            onClick={() => setPaymentModalOpen(true)}
-            className="px-4 py-2.5 rounded-lg bg-primary text-black font-anybody font-black uppercase text-xs tracking-wider border border-black hover:bg-secondary hover:text-white transition-all sport-skew shadow-[3px_3px_0px_#000] cursor-pointer shrink-0 self-start sm:self-center"
-          >
-            <span className="transform skew-x-8">Régler ma cotisation</span>
-          </button>
-        </div>
+        )
       )}
 
       {/* 1. Header Cockpit Pilote avec Boutons d'Action Rapide */}
@@ -260,9 +327,19 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Pass Pilote Officiel avec QR Code Dynamique */}
+      {/* Pass Pilote Officiel enrichi avec QR Code & Prolongation N+1 */}
       <section className="w-full">
-        <MemberQrCodeCard member={effectiveProfile} />
+        <PilotPassCard
+          member={effectiveProfile}
+          currentYear={new Date().getFullYear()}
+          currentYearPayment={memberPayment}
+          nextYearPayment={nextYearPayment}
+          nextYearPricing={nextYearPricing}
+          onRenewNextYear={() => {
+            setPaymentTargetYear(new Date().getFullYear() + 1);
+            setPaymentModalOpen(true);
+          }}
+        />
       </section>
 
       {/* Pointage Officiel FBA en direct */}
@@ -591,7 +668,11 @@ export default function DashboardPage() {
         <MembershipPaymentModal
           member={effectiveProfile}
           isOpen={paymentModalOpen}
-          onClose={() => setPaymentModalOpen(false)}
+          targetYear={paymentTargetYear}
+          onClose={() => {
+            setPaymentModalOpen(false);
+            setPaymentTargetYear(new Date().getFullYear());
+          }}
           onPaymentUpdated={refreshAuth}
         />
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   X,
@@ -29,12 +30,14 @@ import {
   submitMembershipPaymentChoice,
 } from '../actions';
 import { generateSepaQrPayload, SBC_BANK_DETAILS } from '../utils/sepa-qr';
+import FbaWithoutSection from './FbaWithoutSection';
 
 interface MembershipPaymentModalProps {
   member: MemberProfile | null;
   isOpen: boolean;
   onClose: () => void;
   onPaymentUpdated?: () => void;
+  targetYear?: number;
 }
 
 export default function MembershipPaymentModal({
@@ -42,8 +45,9 @@ export default function MembershipPaymentModal({
   isOpen,
   onClose,
   onPaymentUpdated,
+  targetYear,
 }: MembershipPaymentModalProps) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = targetYear ?? new Date().getFullYear();
 
   const [pricing, setPricing] = useState<MembershipPricing | null>(null);
   const [existingPayment, setExistingPayment] = useState<MembershipPaymentItem | null>(null);
@@ -53,12 +57,18 @@ export default function MembershipPaymentModal({
   const [formula, setFormula] = useState<'with_fba' | 'without_fba' | 'special'>('with_fba');
   const [specialRateId, setSpecialRateId] = useState<string>('');
   const [licenseNumber, setLicenseNumber] = useState<string>('');
+  const [waiverAccepted, setWaiverAccepted] = useState<boolean>(false);
   const [includesChampionship, setIncludesChampionship] = useState<boolean>(false);
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [savingChoice, setSavingChoice] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Initialisation des données
   useEffect(() => {
@@ -83,9 +93,11 @@ export default function MembershipPaymentModal({
         setFormula(p.formula);
         setSpecialRateId(p.special_rate_id || '');
         setLicenseNumber(p.license_number || member.license_number || '');
+        setWaiverAccepted(Boolean(p.fba_waiver_accepted));
         setIncludesChampionship(p.includes_belgian_championship);
       } else {
         setLicenseNumber(member.license_number || '');
+        setWaiverAccepted(false);
       }
 
       setLoading(false);
@@ -127,23 +139,36 @@ export default function MembershipPaymentModal({
     return { base, championship, discount, total, isDiscountActive };
   }, [pricing, formula, specialRateId, includesChampionship]);
 
+  const isSupplementDue = Boolean(
+    existingPayment?.fba_verification_status === 'rejected_supplement_due' &&
+      Number(existingPayment?.supplement_amount || 0) > 0
+  );
+  const supplementAmount = Number(existingPayment?.supplement_amount || 0);
+  const baseAlreadyPaid = Boolean(existingPayment?.validated_at);
+  const payableAmount = isSupplementDue
+    ? baseAlreadyPaid
+      ? supplementAmount
+      : Number(existingPayment?.amount || 0) + supplementAmount
+    : calculation.total;
+
   // Communication générée automatiquement
   const communication = useMemo(() => {
     if (!member) return `Cotisation SBC ${currentYear}`;
     const cleanLast = (member.last_name || '').toUpperCase().trim();
     const cleanFirst = (member.first_name || '').trim();
-    return `${cleanLast} ${cleanFirst} Cotisation ${currentYear}`.trim();
-  }, [member, currentYear]);
+    const suffix = isSupplementDue ? `Complement FBA ${currentYear}` : `Cotisation ${currentYear}`;
+    return `${cleanLast} ${cleanFirst} ${suffix}`.trim();
+  }, [member, currentYear, isSupplementDue]);
 
   // QR Code EPC SEPA
   const sepaQrPayload = useMemo(() => {
     return generateSepaQrPayload({
       beneficiaryName: SBC_BANK_DETAILS.beneficiaryName,
       iban: SBC_BANK_DETAILS.ibanRaw,
-      amount: calculation.total,
+      amount: payableAmount,
       communication: communication,
     });
-  }, [calculation.total, communication]);
+  }, [payableAmount, communication]);
 
   const handleCopy = (text: string, fieldName: string) => {
     navigator.clipboard.writeText(text);
@@ -160,6 +185,10 @@ export default function MembershipPaymentModal({
       setErrorMsg('Veuillez renseigner obligatoirement votre numéro de licence FBA pour la formule sans assurance club.');
       return;
     }
+    if (formula === 'without_fba' && !waiverAccepted) {
+      setErrorMsg('Veuillez accepter la décharge de responsabilité FBA avant de continuer.');
+      return;
+    }
 
     setSavingChoice(true);
     const res = await submitMembershipPaymentChoice({
@@ -169,28 +198,38 @@ export default function MembershipPaymentModal({
       special_rate_id: formula === 'special' ? specialRateId : null,
       license_number: licenseNumber.trim(),
       includes_belgian_championship: includesChampionship,
+      fba_waiver_accepted: formula === 'without_fba' ? waiverAccepted : false,
     });
     setSavingChoice(false);
 
     if (res.success) {
-      setSuccessMsg('Choix de cotisation enregistré. Vous pouvez maintenant effectuer le virement bancaire ci-dessous.');
+      if (res.data) {
+        setExistingPayment(res.data);
+      }
+      if (res.data?.fba_verification_status === 'unverified_pending_review') {
+        setSuccessMsg(
+          'Choix enregistré. Licence non trouvée automatiquement : votre dossier sera vérifié par le comité. Vous pouvez effectuer le virement ci-dessous.'
+        );
+      } else {
+        setSuccessMsg('Choix de cotisation enregistré. Vous pouvez maintenant effectuer le virement bancaire ci-dessous.');
+      }
       if (onPaymentUpdated) onPaymentUpdated();
     } else {
       setErrorMsg(res.error || 'Erreur lors de l\'enregistrement.');
     }
   };
 
-  if (!isOpen || !member) return null;
+  if (!isOpen || !member || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/85 backdrop-blur-md animate-fade-in">
       {/* Click outside backdrop */}
-      <div className="absolute inset-0" onClick={onClose} />
+      <div className="fixed inset-0" onClick={onClose} />
 
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-2xl bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative z-10 w-full max-w-2xl bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90vh] my-auto">
         {/* Header */}
-        <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
+        <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center text-primary">
               <CreditCard className="w-4 h-4" />
@@ -373,24 +412,15 @@ export default function MembershipPaymentModal({
                   </div>
                 )}
 
-                {/* Saisie OBLIGATOIRE du numéro de licence si SANS FBA */}
+                {/* Saisie OBLIGATOIRE du numéro de licence et décharge si SANS FBA */}
                 {formula === 'without_fba' && (
-                  <div className="p-4 rounded-xl bg-secondary/10 border border-secondary/40 space-y-2 animate-fade-in">
-                    <label className="block text-xs font-mono font-bold text-white uppercase">
-                      Numéro de licence FBA en cours de validité (Obligatoire) *
-                    </label>
-                    <input
-                      type="text"
-                      value={licenseNumber}
-                      onChange={(e) => setLicenseNumber(e.target.value)}
-                      placeholder="Ex: FBA-2026-987654"
-                      className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary uppercase"
-                      required
-                    />
-                    <p className="text-[10px] font-mono text-foreground/60">
-                      Sans licence FBA valide, vous ne serez pas couvert sur la piste du Seraing Buggy Club.
-                    </p>
-                  </div>
+                  <FbaWithoutSection
+                    licenseNumber={licenseNumber}
+                    onLicenseNumberChange={setLicenseNumber}
+                    waiverAccepted={waiverAccepted}
+                    onWaiverAcceptedChange={setWaiverAccepted}
+                    verificationStatus={existingPayment?.fba_verification_status}
+                  />
                 )}
 
                 {/* Option Championnat de Belgique */}
@@ -425,45 +455,63 @@ export default function MembershipPaymentModal({
 
               {/* Récapitulatif Tarifaire */}
               <div className="p-4 rounded-xl bg-surface-dim border border-[#353535] space-y-2 font-mono text-xs">
-                <div className="flex justify-between text-foreground/70">
-                  <span>Tarif de base ({formula === 'with_fba' ? 'Avec FBA' : formula === 'without_fba' ? 'Sans FBA' : 'Spécial'}) :</span>
-                  <span className="text-white font-bold">{calculation.base.toFixed(2)} €</span>
-                </div>
+                {isSupplementDue ? (
+                  <>
+                    <div className="p-3 rounded-lg bg-secondary/15 border border-secondary/40 text-secondary text-xs">
+                      <strong>Régularisation Assurance FBA :</strong> Licence FBA non validée par le comité. Un complément d&apos;assurance club est requis.
+                    </div>
+                    <div className="pt-2 border-t border-[#353535] flex justify-between items-center text-sm font-sans">
+                      <strong className="text-white uppercase font-anybody">Complément à régler :</strong>
+                      <span className="font-anybody font-black text-2xl text-secondary sport-skew">
+                        {payableAmount.toFixed(2)} €
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between text-foreground/70">
+                      <span>Tarif de base ({formula === 'with_fba' ? 'Avec FBA' : formula === 'without_fba' ? 'Sans FBA' : 'Spécial'}) :</span>
+                      <span className="text-white font-bold">{calculation.base.toFixed(2)} €</span>
+                    </div>
 
-                {includesChampionship && (
-                  <div className="flex justify-between text-yellow-400">
-                    <span>Supplément Championnat de Belgique :</span>
-                    <span className="font-bold">+{calculation.championship.toFixed(2)} €</span>
-                  </div>
+                    {includesChampionship && (
+                      <div className="flex justify-between text-yellow-400">
+                        <span>Supplément Championnat de Belgique :</span>
+                        <span className="font-bold">+{calculation.championship.toFixed(2)} €</span>
+                      </div>
+                    )}
+
+                    {calculation.isDiscountActive && (
+                      <div className="flex justify-between text-primary">
+                        <span>{pricing?.discount_label} :</span>
+                        <span className="font-bold">-{calculation.discount.toFixed(2)} €</span>
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-[#353535] flex justify-between items-center text-sm font-sans">
+                      <strong className="text-white uppercase font-anybody">Montant total à régler :</strong>
+                      <span className="font-anybody font-black text-2xl text-primary sport-skew">
+                        {payableAmount.toFixed(2)} €
+                      </span>
+                    </div>
+                  </>
                 )}
-
-                {calculation.isDiscountActive && (
-                  <div className="flex justify-between text-primary">
-                    <span>{pricing?.discount_label} :</span>
-                    <span className="font-bold">-{calculation.discount.toFixed(2)} €</span>
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-[#353535] flex justify-between items-center text-sm font-sans">
-                  <strong className="text-white uppercase font-anybody">Montant total à régler :</strong>
-                  <span className="font-anybody font-black text-2xl text-primary sport-skew">
-                    {calculation.total.toFixed(2)} €
-                  </span>
-                </div>
               </div>
 
-              {/* Bouton de confirmation du choix */}
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleSaveChoice}
-                  disabled={savingChoice}
-                  className="px-4 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-xs font-mono text-white flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-                >
-                  <FileText className="w-3.5 h-3.5 text-primary" />
-                  <span>{savingChoice ? 'Enregistrement...' : 'Enregistrer mon choix de formule'}</span>
-                </button>
-              </div>
+              {/* Bouton de confirmation du choix (masqué en mode régularisation complément) */}
+              {!isSupplementDue && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSaveChoice}
+                    disabled={savingChoice}
+                    className="px-4 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-xs font-mono text-white flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-primary" />
+                    <span>{savingChoice ? 'Enregistrement...' : 'Enregistrer mon choix de formule'}</span>
+                  </button>
+                </div>
+              )}
 
               {/* 2. Coordonnées Bancaires & QR Code EPC SEPA */}
               <div className="space-y-3 pt-4 border-t border-[#292929]">
@@ -556,6 +604,7 @@ export default function MembershipPaymentModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

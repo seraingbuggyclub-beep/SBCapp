@@ -7,33 +7,44 @@ import PresenceList from '@/modules/presence/components/PresenceList';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
 import { Trophy, Shield, MapPin, Key, Radio, Navigation, UserCheck, LockOpen } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { getMemberClubLockCode } from '@/modules/payments/actions';
+import { getMemberClubLockCode, getClubMembershipPricing, getMemberMembershipPayment } from '@/modules/payments/actions';
 import LockCodeWidget from '@/modules/admin/components/LockCodeWidget';
 import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
 import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
+import MembershipPromoBanner from '@/modules/payments/components/MembershipPromoBanner';
 
 export const revalidate = 0; // Force SSR
 
 export default async function LandingPage() {
   const supabase = await createClient();
 
-  const [{ data: activePresences }, { data: pinnedAnnouncement }, { data: { user } }] = await Promise.all([
+  const [{ data: activePresences }, { data: pinnedAnnouncement }, { data: { user } }, { data: pricing }] = await Promise.all([
     getPublicActivePresences(),
     getPinnedAnnouncement(),
     supabase.auth.getUser(),
+    getClubMembershipPricing(),
   ]);
+
+  const currentYear = new Date().getFullYear();
+  const nextYear = currentYear + 1;
 
   let profile = null;
   let resolvedLockCode: string | null = null;
+  let nextYearPricing = null;
+  let nextYearPayment = null;
 
   if (user) {
-    const [profileRes, lockRes] = await Promise.all([
+    const [profileRes, lockRes, nextPricingRes, nextPaymentRes] = await Promise.all([
       supabase.from('sbc_members').select('*').eq('id', user.id).single(),
       getMemberClubLockCode(),
+      getClubMembershipPricing(nextYear),
+      getMemberMembershipPayment(user.id, nextYear),
     ]);
 
     profile = profileRes.data;
+    nextYearPricing = nextPricingRes.data;
+    nextYearPayment = nextPaymentRes.data;
     if (profile?.payment_status === 'paid' || profile?.role === 'admin' || profile?.role === 'referent') {
       resolvedLockCode = lockRes.lockCode;
     }
@@ -124,10 +135,24 @@ export default async function LandingPage() {
           <TracksLiveStatus />
         </section>
 
+        {/* Encart Devenir Membre (visiteurs ou membres en attente) */}
+        {(!profile || profile.payment_status !== 'paid') && (
+          <MembershipPromoBanner
+            year={pricing.year}
+            priceWithFba={pricing.price_with_fba}
+            priceWithoutFba={pricing.price_without_fba}
+          />
+        )}
+
         {/* Pilote Pass & Pilotes en Piste (Grille 50/50) */}
         <section className={profile ? "grid grid-cols-1 lg:grid-cols-2 gap-6 items-start" : "max-w-3xl mx-auto"}>
           {profile && (
-            <MemberQrCodeCard member={profile} />
+            <MemberQrCodeCard
+              member={profile}
+              nextYear={nextYear}
+              nextYearPricing={nextYearPricing}
+              nextYearPayment={nextYearPayment}
+            />
           )}
           <PresenceList presences={activePresences || []} />
         </section>

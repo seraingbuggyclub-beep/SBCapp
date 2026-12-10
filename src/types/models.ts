@@ -315,8 +315,15 @@ export interface MembershipPricing {
   discount_label: string;
   discount_start_date: string | null;
   discount_end_date: string | null;
+  preregistration_start_date?: string | null;
   updated_at?: string | null;
 }
+
+export type FbaVerificationStatus =
+  | 'not_applicable'
+  | 'verified'
+  | 'unverified_pending_review'
+  | 'rejected_supplement_due';
 
 export type MembershipPaymentRow = Tables<'membership_payments'>;
 export interface MembershipPaymentItem {
@@ -334,6 +341,10 @@ export interface MembershipPaymentItem {
   payment_method?: 'virement' | 'cash' | 'autre' | string | null;
   validated_by?: string | null;
   validated_at?: string | null;
+  fba_verification_status?: FbaVerificationStatus;
+  fba_waiver_accepted?: boolean;
+  fba_waiver_accepted_at?: string | null;
+  supplement_amount?: number;
   created_at?: string | null;
   updated_at?: string | null;
   sbc_members?: {
@@ -352,6 +363,7 @@ export interface MembershipChoiceInput {
   special_rate_id?: string | null;
   license_number?: string | null;
   includes_belgian_championship: boolean;
+  fba_waiver_accepted?: boolean;
 }
 
 // ==========================================

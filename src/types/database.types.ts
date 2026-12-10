@@ -422,6 +422,7 @@ export interface Database {
           discount_label: string | null
           discount_start_date: string | null
           discount_end_date: string | null
+          preregistration_start_date: string | null
           updated_at: string | null
         }
         Insert: {
@@ -436,6 +437,7 @@ export interface Database {
           discount_label?: string | null
           discount_start_date?: string | null
           discount_end_date?: string | null
+          preregistration_start_date?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -450,6 +452,7 @@ export interface Database {
           discount_label?: string | null
           discount_start_date?: string | null
           discount_end_date?: string | null
+          preregistration_start_date?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -470,6 +473,10 @@ export interface Database {
           payment_method: string | null
           validated_by: string | null
           validated_at: string | null
+          fba_verification_status: string
+          fba_waiver_accepted: boolean
+          fba_waiver_accepted_at: string | null
+          supplement_amount: number
           created_at: string | null
           updated_at: string | null
         }
@@ -488,6 +495,10 @@ export interface Database {
           payment_method?: string | null
           validated_by?: string | null
           validated_at?: string | null
+          fba_verification_status?: string
+          fba_waiver_accepted?: boolean
+          fba_waiver_accepted_at?: string | null
+          supplement_amount?: number
           created_at?: string | null
           updated_at?: string | null
         }
@@ -506,6 +517,10 @@ export interface Database {
           payment_method?: string | null
           validated_by?: string | null
           validated_at?: string | null
+          fba_verification_status?: string
+          fba_waiver_accepted?: boolean
+          fba_waiver_accepted_at?: string | null
+          supplement_amount?: number
           created_at?: string | null
           updated_at?: string | null
         }

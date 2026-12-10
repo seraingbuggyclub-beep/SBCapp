@@ -10,6 +10,8 @@ import {
   MembershipChoiceInput,
   SpecialRateItem,
 } from '@/types/models';
+import { submitMembershipChoiceSchema, updatePricingSchema } from './schemas/membership.schema';
+import { verifyFbaLicenseCandidate } from '@/modules/members/fba-verify';
 
 const DEFAULT_PRICING: Omit<MembershipPricing, 'id'> = {
   year: new Date().getFullYear(),
@@ -26,6 +28,7 @@ const DEFAULT_PRICING: Omit<MembershipPricing, 'id'> = {
   discount_label: 'Remise Spéciale Mi-Saison',
   discount_start_date: null,
   discount_end_date: null,
+  preregistration_start_date: null,
 };
 
 /**
@@ -70,6 +73,7 @@ export async function getClubMembershipPricing(
         discount_label: data.discount_label || 'Remise',
         discount_start_date: data.discount_start_date,
         discount_end_date: data.discount_end_date,
+        preregistration_start_date: data.preregistration_start_date ?? null,
         updated_at: data.updated_at,
       },
       error: null,
@@ -90,18 +94,18 @@ export async function updateClubMembershipPricing(
   pricing: Partial<MembershipPricing> & { year: number }
 ): Promise<{ success: boolean; error: string | null }> {
   try {
+    const parsedPricing = updatePricingSchema.safeParse(pricing);
+    if (!parsedPricing.success) {
+      return {
+        success: false,
+        error: parsedPricing.error.issues[0]?.message || 'Configuration tarifaire invalide.',
+      };
+    }
+
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Non authentifié' };
-
-    const { data: profile } = await supabase
-      .from('sbc_members')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    if (profile?.role !== 'admin') {
-      return { success: false, error: 'Action réservée aux administrateurs.' };
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized || !auth.user) {
+      return { success: false, error: auth.error || 'Action réservée aux administrateurs.' };
     }
 
     const now = new Date().toISOString();
@@ -116,6 +120,7 @@ export async function updateClubMembershipPricing(
       discount_label: pricing.discount_label ?? 'Remise',
       discount_start_date: pricing.discount_start_date ?? null,
       discount_end_date: pricing.discount_end_date ?? null,
+      preregistration_start_date: pricing.preregistration_start_date ?? null,
       updated_at: now,
     };
 
@@ -168,37 +173,69 @@ export async function submitMembershipPaymentChoice(
   input: MembershipChoiceInput
 ): Promise<{ success: boolean; error: string | null; data?: MembershipPaymentItem }> {
   try {
+    const parsedResult = submitMembershipChoiceSchema.safeParse(input);
+    if (!parsedResult.success) {
+      return {
+        success: false,
+        error: parsedResult.error.issues[0]?.message || 'Données de cotisation invalides.',
+      };
+    }
+    const parsed = parsedResult.data;
+
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { success: false, error: 'Non authentifié' };
 
-    // 1. Récupération des tarifs de l'année
-    const { data: pricing } = await getClubMembershipPricing(input.year);
+    if (parsed.user_id !== user.id) {
+      const auth = await assertAdmin(supabase);
+      if (!auth.authorized) {
+        return { success: false, error: 'Action non autorisée pour ce compte.' };
+      }
+    }
 
-    // 2. Validation stricte : si sans assurance FBA, numéro de licence FBA obligatoire !
-    if (input.formula === 'without_fba' && (!input.license_number || !input.license_number.trim())) {
-      return {
-        success: false,
-        error: 'Le numéro de licence FBA valide est obligatoire pour la formule sans assurance club.',
-      };
+    // 1. Récupération des tarifs de l'année
+    const { data: pricing } = await getClubMembershipPricing(parsed.year);
+
+    // 2. Vérification FBA & Décharge légale si formule sans assurance club
+    let fbaVerificationStatus: 'not_applicable' | 'verified' | 'unverified_pending_review' = 'not_applicable';
+    let fbaWaiverAccepted = false;
+    let fbaWaiverAcceptedAt: string | null = null;
+    const nowIso = new Date().toISOString();
+
+    if (parsed.formula === 'without_fba') {
+      fbaWaiverAccepted = true;
+      fbaWaiverAcceptedAt = nowIso;
+
+      const { data: memberRow } = await supabase
+        .from('sbc_members')
+        .select('first_name, last_name')
+        .eq('id', parsed.user_id)
+        .maybeSingle();
+
+      const verifyRes = await verifyFbaLicenseCandidate({
+        licenseNumber: parsed.license_number,
+        firstName: memberRow?.first_name,
+        lastName: memberRow?.last_name,
+      });
+      fbaVerificationStatus = verifyRes.status;
     }
 
     // 3. Calcul du montant de base
     let baseAmount = pricing.price_with_fba;
     let includesFba = true;
 
-    if (input.formula === 'without_fba') {
+    if (parsed.formula === 'without_fba') {
       baseAmount = pricing.price_without_fba;
       includesFba = false;
-    } else if (input.formula === 'special' && input.special_rate_id) {
-      const specialRate = pricing.special_rates.find((r) => r.id === input.special_rate_id);
+    } else if (parsed.formula === 'special' && parsed.special_rate_id) {
+      const specialRate = pricing.special_rates.find((r) => r.id === parsed.special_rate_id);
       if (specialRate) {
         baseAmount = specialRate.amount;
       }
     }
 
     // 4. Supplément Championnat de Belgique
-    if (input.includes_belgian_championship) {
+    if (parsed.includes_belgian_championship) {
       baseAmount += pricing.belgian_championship_fee;
     }
 
@@ -217,17 +254,21 @@ export async function submitMembershipPaymentChoice(
     }
 
     const payload = {
-      user_id: input.user_id,
-      year: input.year,
-      formula: input.formula,
-      special_rate_id: input.special_rate_id || null,
+      user_id: parsed.user_id,
+      year: parsed.year,
+      formula: parsed.formula,
+      special_rate_id: parsed.special_rate_id || null,
       includes_fba: includesFba,
-      license_number: input.license_number?.trim() || null,
-      includes_belgian_championship: input.includes_belgian_championship,
+      license_number: parsed.license_number?.trim() || null,
+      includes_belgian_championship: parsed.includes_belgian_championship,
       applied_discount: appliedDiscount,
       amount: Number(baseAmount.toFixed(2)),
       status: 'pending',
-      updated_at: new Date().toISOString(),
+      fba_verification_status: fbaVerificationStatus,
+      fba_waiver_accepted: fbaWaiverAccepted,
+      fba_waiver_accepted_at: fbaWaiverAcceptedAt,
+      supplement_amount: 0,
+      updated_at: nowIso,
     };
 
     // Upsert dans membership_payments
@@ -239,12 +280,22 @@ export async function submitMembershipPaymentChoice(
 
     if (error) throw error;
 
+    // Journalisation RGPD de la décharge légale FBA
+    if (fbaWaiverAccepted) {
+      await supabase.from('gdpr_consent_logs').insert({
+        member_id: parsed.user_id,
+        consent_type: 'fba_waiver',
+        granted: true,
+        source: 'membership_payment',
+      });
+    }
+
     // Si un numéro de licence a été fourni, mettre également à jour le profil membre
-    if (input.license_number?.trim()) {
+    if (parsed.license_number?.trim()) {
       await supabase
         .from('sbc_members')
-        .update({ license_number: input.license_number.trim() })
-        .eq('id', input.user_id);
+        .update({ license_number: parsed.license_number.trim() })
+        .eq('id', parsed.user_id);
     }
 
     revalidatePath('/dashboard');
@@ -321,29 +372,48 @@ export async function validateMembershipPayment(
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Non authentifié' };
-
-    const { data: adminProfile } = await supabase
-      .from('sbc_members')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    if (adminProfile?.role !== 'admin') {
-      return { success: false, error: 'Action réservée aux administrateurs.' };
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized || !auth.user) {
+      return { success: false, error: auth.error || 'Action réservée aux administrateurs.' };
     }
 
     const now = new Date().toISOString();
+
+    // 1. Lire l'état actuel du paiement pour détecter une régularisation de complément FBA
+    const { data: existing, error: fetchErr } = await supabase
+      .from('membership_payments')
+      .select('user_id, amount, year, license_number, fba_verification_status, supplement_amount, validated_at')
+      .eq('id', paymentId)
+      .single();
+
+    if (fetchErr || !existing) throw fetchErr || new Error('Paiement introuvable.');
+
+    const isSupplementDue =
+      existing.fba_verification_status === 'rejected_supplement_due' &&
+      Number(existing.supplement_amount || 0) > 0;
+
+    const supplementAmt = Number(existing.supplement_amount || 0);
+    const baseAlreadyPaid = Boolean(existing.validated_at);
+    const updatedTotalAmount = isSupplementDue
+      ? Number((Number(existing.amount || 0) + supplementAmt).toFixed(2))
+      : Number(existing.amount || 0);
 
     const { data: payment, error: updateErr } = await supabase
       .from('membership_payments')
       .update({
         status: 'paid',
         payment_method,
-        validated_by: user.id,
+        validated_by: auth.user.id,
         validated_at: now,
         updated_at: now,
+        ...(isSupplementDue
+          ? {
+              amount: updatedTotalAmount,
+              includes_fba: true,
+              fba_verification_status: 'not_applicable',
+              supplement_amount: 0,
+            }
+          : {}),
       })
       .eq('id', paymentId)
       .select('user_id, amount, year, license_number')
@@ -367,19 +437,26 @@ export async function validateMembershipPayment(
       .single();
 
     // 3. Synchronisation Comptable Automatique dans accounting_transactions
+    // Si la cotisation de base (80€) était déjà validée, n'enregistrer que le complément (10€).
     const accountingMethod = payment_method === 'cash' ? 'ESPECES' : 'BANQUE';
     const memberName = memberData ? `${memberData.last_name.toUpperCase()} ${memberData.first_name}` : 'Membre';
+    const accountingAmount =
+      isSupplementDue && baseAlreadyPaid ? supplementAmt : Number(payment.amount || 0);
+    const accountingDescription =
+      isSupplementDue && baseAlreadyPaid
+        ? `Complément Assurance FBA ${payment.year} - ${memberName}`
+        : `Cotisation ${payment.year} - ${memberName}`;
 
     await supabase.from('accounting_transactions').insert({
       date: now.split('T')[0],
       type: 'RECETTE',
       category: 'COTISATION',
       payment_method: accountingMethod,
-      amount: Number(payment.amount || 0),
-      description: `Cotisation ${payment.year} - ${memberName}`,
+      amount: accountingAmount,
+      description: accountingDescription,
       source_type: 'MEMBERSHIP',
       source_id: paymentId,
-      author_id: user.id,
+      author_id: auth.user.id,
     });
 
     revalidatePath('/');
@@ -403,17 +480,9 @@ export async function revertMembershipPayment(
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Non authentifié' };
-
-    const { data: adminProfile } = await supabase
-      .from('sbc_members')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    if (adminProfile?.role !== 'admin') {
-      return { success: false, error: 'Action réservée aux administrateurs.' };
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized || !auth.user) {
+      return { success: false, error: auth.error || 'Action réservée aux administrateurs.' };
     }
 
     const now = new Date().toISOString();
@@ -428,18 +497,20 @@ export async function revertMembershipPayment(
         updated_at: now,
       })
       .eq('id', paymentId)
-      .select('user_id')
+      .select('user_id, year')
       .single();
 
     if (updateErr || !payment) throw updateErr;
 
-    // 2. Remettre le statut membre en pending
-    const { error: memberErr } = await supabase
-      .from('sbc_members')
-      .update({ payment_status: 'pending' })
-      .eq('id', payment.user_id);
+    // 2. Remettre le statut membre en pending uniquement s'il s'agit de l'année en cours (ou antérieure)
+    if (payment.year <= new Date().getFullYear()) {
+      const { error: memberErr } = await supabase
+        .from('sbc_members')
+        .update({ payment_status: 'pending' })
+        .eq('id', payment.user_id);
 
-    if (memberErr) throw memberErr;
+      if (memberErr) throw memberErr;
+    }
 
     // 3. Supprimer l'écriture comptable liée
     await supabase

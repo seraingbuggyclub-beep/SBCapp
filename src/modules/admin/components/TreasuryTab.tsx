@@ -8,10 +8,17 @@ import {
 } from '@/types/models';
 import {
   getTreasuryPaymentsList,
+  getClubMembershipPricing,
   updateClubMembershipPricing,
   validateMembershipPayment,
   revertMembershipPayment,
 } from '@/modules/payments/actions';
+import { rejectFbaLicenseAndClaimSupplement } from '@/modules/payments/fba-supplement-actions';
+import {
+  TreasuryFbaPendingBanner,
+  TreasuryFbaStatusBadge,
+} from './TreasuryFbaAlertBadge';
+import TreasuryPricingSection from './TreasuryPricingSection';
 import {
   Coins,
   CheckCircle2,
@@ -66,31 +73,50 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
   const [discountLabel, setDiscountLabel] = useState<string>('Réduction mi-saison');
   const [discountStartDate, setDiscountStartDate] = useState<string>('');
   const [discountEndDate, setDiscountEndDate] = useState<string>('');
+  const [nextPriceWithFba, setNextPriceWithFba] = useState<number>(85);
+  const [nextPriceWithoutFba, setNextPriceWithoutFba] = useState<number>(55);
+  const [nextBelgianChampionshipFee, setNextBelgianChampionshipFee] = useState<number>(20);
+  const [nextPreregistrationStartDate, setNextPreregistrationStartDate] = useState<string>('');
   const [savingPricing, setSavingPricing] = useState<boolean>(false);
 
   // Chargement des données
   const fetchTreasuryData = useCallback(async () => {
     setLoading(true);
-    const res = await getTreasuryPaymentsList(selectedYear, statusFilter);
+    const [res, curPricingRes, nextPricingRes] = await Promise.all([
+      getTreasuryPaymentsList(selectedYear, statusFilter),
+      getClubMembershipPricing(currentYear),
+      getClubMembershipPricing(currentYear + 1),
+    ]);
+
     if (res.error) {
       setMsg({ text: `Erreur : ${res.error}`, type: 'error' });
     } else {
       setPayments(res.data || []);
-      if (res.pricing) {
-        setPricing(res.pricing);
-        setPriceWithFba(res.pricing.price_with_fba);
-        setPriceWithoutFba(res.pricing.price_without_fba);
-        setBelgianChampionshipFee(res.pricing.belgian_championship_fee);
-        setSpecialRates(res.pricing.special_rates || []);
-        setDiscountEnabled(res.pricing.discount_enabled);
-        setDiscountAmount(res.pricing.discount_amount);
-        setDiscountLabel(res.pricing.discount_label);
-        setDiscountStartDate(res.pricing.discount_start_date || '');
-        setDiscountEndDate(res.pricing.discount_end_date || '');
-      }
+      setPricing(res.pricing || curPricingRes.data);
+    }
+
+    if (curPricingRes.data) {
+      const cp = curPricingRes.data;
+      setPriceWithFba(cp.price_with_fba);
+      setPriceWithoutFba(cp.price_without_fba);
+      setBelgianChampionshipFee(cp.belgian_championship_fee);
+      setSpecialRates(cp.special_rates || []);
+      setDiscountEnabled(cp.discount_enabled);
+      setDiscountAmount(cp.discount_amount);
+      setDiscountLabel(cp.discount_label);
+      setDiscountStartDate(cp.discount_start_date || '');
+      setDiscountEndDate(cp.discount_end_date || '');
+    }
+
+    if (nextPricingRes.data) {
+      const np = nextPricingRes.data;
+      setNextPriceWithFba(np.price_with_fba);
+      setNextPriceWithoutFba(np.price_without_fba);
+      setNextBelgianChampionshipFee(np.belgian_championship_fee);
+      setNextPreregistrationStartDate(np.preregistration_start_date || '');
     }
     setLoading(false);
-  }, [selectedYear, statusFilter]);
+  }, [selectedYear, statusFilter, currentYear]);
 
   useEffect(() => {
     fetchTreasuryData();
@@ -111,6 +137,31 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
 
     if (res.success) {
       setMsg({ text: 'Paiement validé avec succès. Statut du membre basculé en ordre (QR Blanc).', type: 'success' });
+      fetchTreasuryData();
+    } else {
+      setMsg({ text: `Erreur : ${res.error}`, type: 'error' });
+    }
+    setTimeout(() => setMsg(null), 4000);
+  };
+
+  // Rejet licence FBA par le comité -> réclame le complément d'assurance
+  const handleRejectFbaLicense = async (paymentId: string) => {
+    if (isSimulated) {
+      setMsg({ text: 'Simulation active : action bloquée.', type: 'error' });
+      setTimeout(() => setMsg(null), 3000);
+      return;
+    }
+    if (!canEdit) return;
+
+    setActionLoadingId(paymentId);
+    const res = await rejectFbaLicenseAndClaimSupplement(paymentId);
+    setActionLoadingId(null);
+
+    if (res.success) {
+      setMsg({
+        text: `Licence FBA invalidée. Complément d'assurance de ${Number(res.supplementAmount || 10).toFixed(2)} € réclamé au pilote.`,
+        type: 'success',
+      });
       fetchTreasuryData();
     } else {
       setMsg({ text: `Erreur : ${res.error}`, type: 'error' });
@@ -140,7 +191,7 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
     setTimeout(() => setMsg(null), 4000);
   };
 
-  // Sauvegarde des tarifs
+  // Sauvegarde unifiée des tarifs N et N+1
   const handleSavePricing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSimulated) {
@@ -151,25 +202,44 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
     if (!canEdit) return;
 
     setSavingPricing(true);
-    const res = await updateClubMembershipPricing({
-      year: selectedYear,
-      price_with_fba: Number(priceWithFba),
-      price_without_fba: Number(priceWithoutFba),
-      belgian_championship_fee: Number(belgianChampionshipFee),
-      special_rates: specialRates,
-      discount_enabled: discountEnabled,
-      discount_amount: Number(discountAmount),
-      discount_label: discountLabel,
-      discount_start_date: discountStartDate || null,
-      discount_end_date: discountEndDate || null,
-    });
+    const [resCur, resNext] = await Promise.all([
+      updateClubMembershipPricing({
+        year: currentYear,
+        price_with_fba: Number(priceWithFba),
+        price_without_fba: Number(priceWithoutFba),
+        belgian_championship_fee: Number(belgianChampionshipFee),
+        special_rates: specialRates,
+        discount_enabled: discountEnabled,
+        discount_amount: Number(discountAmount),
+        discount_label: discountLabel,
+        discount_start_date: discountStartDate || null,
+        discount_end_date: discountEndDate || null,
+        preregistration_start_date: null,
+      }),
+      updateClubMembershipPricing({
+        year: currentYear + 1,
+        price_with_fba: Number(nextPriceWithFba),
+        price_without_fba: Number(nextPriceWithoutFba),
+        belgian_championship_fee: Number(nextBelgianChampionshipFee),
+        special_rates: specialRates,
+        discount_enabled: discountEnabled,
+        discount_amount: Number(discountAmount),
+        discount_label: discountLabel,
+        discount_start_date: discountStartDate || null,
+        discount_end_date: discountEndDate || null,
+        preregistration_start_date: nextPreregistrationStartDate || null,
+      }),
+    ]);
     setSavingPricing(false);
 
-    if (res.success) {
-      setMsg({ text: 'Grille tarifaire et réductions enregistrées avec succès.', type: 'success' });
+    if (resCur.success && resNext.success) {
+      setMsg({
+        text: `Grilles tarifaires ${currentYear} et ${currentYear + 1} enregistrées avec succès.`,
+        type: 'success',
+      });
       fetchTreasuryData();
     } else {
-      setMsg({ text: `Erreur : ${res.error}`, type: 'error' });
+      setMsg({ text: `Erreur : ${resCur.error || resNext.error}`, type: 'error' });
     }
     setTimeout(() => setMsg(null), 4000);
   };
@@ -288,6 +358,9 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
       {/* SUBTAB 1 : LIVRE DE RECETTES */}
       {activeSubTab === 'ledger' && (
         <div className="space-y-6">
+          <TreasuryFbaPendingBanner
+            count={payments.filter((p) => p.fba_verification_status === 'unverified_pending_review').length}
+          />
           {/* KPIs Financiers */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Total Encaissé */}
@@ -440,6 +513,10 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
                                     -{p.applied_discount} € Remise
                                   </span>
                                 )}
+                                <TreasuryFbaStatusBadge
+                                  status={p.fba_verification_status}
+                                  supplementAmount={p.supplement_amount}
+                                />
                               </div>
                             </div>
                           </td>
@@ -449,6 +526,12 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
                             <span className="font-anybody font-black text-base text-primary">
                               {Number(p.amount || 0).toFixed(2)} €
                             </span>
+                            {p.fba_verification_status === 'rejected_supplement_due' &&
+                              Number(p.supplement_amount || 0) > 0 && (
+                                <span className="block text-[10px] text-secondary font-bold">
+                                  + {Number(p.supplement_amount).toFixed(2)} € FBA
+                                </span>
+                              )}
                           </td>
 
                           {/* Statut */}
@@ -473,37 +556,51 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
 
                           {/* Action */}
                           <td className="px-4 py-3 text-right">
-                            {isPaid ? (
-                              <button
-                                onClick={() => handleRevertPayment(p.id)}
-                                disabled={isLoadingThis}
-                                className="p-1.5 px-2.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] font-mono text-foreground/60 hover:text-secondary transition-colors cursor-pointer disabled:opacity-40"
-                                title="Annuler et remettre en attente"
-                              >
-                                {isLoadingThis ? '...' : 'Remettre en attente'}
-                              </button>
-                            ) : (
-                              <div className="flex items-center justify-end gap-1.5">
+                            <div className="flex flex-col items-end gap-1.5">
+                              {isPaid ? (
                                 <button
-                                  onClick={() => handleValidatePayment(p.id, 'virement')}
+                                  onClick={() => handleRevertPayment(p.id)}
                                   disabled={isLoadingThis}
-                                  className="px-2.5 py-1 rounded bg-green-500/20 hover:bg-green-500/30 border border-green-500/40 text-green-400 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer hover:scale-105 shadow-sm disabled:opacity-40"
-                                  title="Valider la réception du virement"
+                                  className="p-1.5 px-2.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] font-mono text-foreground/60 hover:text-secondary transition-colors cursor-pointer disabled:opacity-40"
+                                  title="Annuler et remettre en attente"
                                 >
-                                  <Check className="w-3 h-3" />
-                                  <span>{isLoadingThis ? 'Validation...' : 'Valider Virement'}</span>
+                                  {isLoadingThis ? '...' : 'Remettre en attente'}
                                 </button>
+                              ) : (
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <button
+                                    onClick={() => handleValidatePayment(p.id, 'virement')}
+                                    disabled={isLoadingThis}
+                                    className="px-2.5 py-1 rounded bg-green-500/20 hover:bg-green-500/30 border border-green-500/40 text-green-400 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer hover:scale-105 shadow-sm disabled:opacity-40"
+                                    title="Valider la réception du virement"
+                                  >
+                                    <Check className="w-3 h-3" />
+                                    <span>{isLoadingThis ? 'Validation...' : 'Valider Virement'}</span>
+                                  </button>
 
-                                <button
-                                  onClick={() => handleValidatePayment(p.id, 'cash')}
-                                  disabled={isLoadingThis}
-                                  className="px-2 py-1 rounded bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white text-[10px] font-mono transition-colors cursor-pointer"
-                                  title="Valider en Espèces / Cash"
-                                >
-                                  Cash
-                                </button>
-                              </div>
-                            )}
+                                  <button
+                                    onClick={() => handleValidatePayment(p.id, 'cash')}
+                                    disabled={isLoadingThis}
+                                    className="px-2 py-1 rounded bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white text-[10px] font-mono transition-colors cursor-pointer"
+                                    title="Valider en Espèces / Cash"
+                                  >
+                                    Cash
+                                  </button>
+                                </div>
+                              )}
+
+                              {p.formula === 'without_fba' &&
+                                p.fba_verification_status !== 'rejected_supplement_due' && (
+                                  <button
+                                    onClick={() => handleRejectFbaLicense(p.id)}
+                                    disabled={isLoadingThis}
+                                    className="px-2 py-1 rounded bg-secondary/15 hover:bg-secondary/25 border border-secondary/40 text-secondary text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-40"
+                                    title="Invalider la licence FBA et réclamer le différentiel d'assurance"
+                                  >
+                                    Licence FBA invalide — Réclamer l&apos;assurance (+{Math.max(0, (pricing?.price_with_fba ?? 90) - (pricing?.price_without_fba ?? 80)).toFixed(0)}€)
+                                  </button>
+                                )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -519,65 +616,31 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
       {/* SUBTAB 2 : TARIFS & RÉDUCTIONS */}
       {activeSubTab === 'pricing' && (
         <form onSubmit={handleSavePricing} className="space-y-6">
-          {/* Tarifs Principaux */}
-          <div className="p-5 rounded-xl bg-surface border border-[#353535] space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#353535] pb-3">
-              <Tag className="w-4 h-4 text-primary" />
-              <h3 className="font-anybody font-bold text-sm uppercase text-white tracking-wider">
-                Grille des Tarifs Officiels ({selectedYear})
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-              {/* Avec FBA */}
-              <div className="space-y-1.5">
-                <label className="text-foreground/70 block">
-                  Cotisation + Assurance FBA (€) :
-                </label>
-                <input
-                  type="number"
-                  step="0.50"
-                  value={priceWithFba}
-                  onChange={(e) => setPriceWithFba(Number(e.target.value))}
-                  className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary font-bold"
-                  required
-                />
-                <span className="text-[10px] text-foreground/45">Tarif standard comprenant la couverture FBA du club</span>
-              </div>
-
-              {/* Sans FBA */}
-              <div className="space-y-1.5">
-                <label className="text-foreground/70 block">
-                  Cotisation Seule / Sans FBA (€) :
-                </label>
-                <input
-                  type="number"
-                  step="0.50"
-                  value={priceWithoutFba}
-                  onChange={(e) => setPriceWithoutFba(Number(e.target.value))}
-                  className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary font-bold"
-                  required
-                />
-                <span className="text-[10px] text-foreground/45">Obligation pour le pilote de renseigner sa licence FBA valide</span>
-              </div>
-
-              {/* Championnat Belgique */}
-              <div className="space-y-1.5">
-                <label className="text-foreground/70 block">
-                  Supplément Championnat Belgique (€) :
-                </label>
-                <input
-                  type="number"
-                  step="0.50"
-                  value={belgianChampionshipFee}
-                  onChange={(e) => setBelgianChampionshipFee(Number(e.target.value))}
-                  className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary font-bold"
-                  required
-                />
-                <span className="text-[10px] text-foreground/45">Option supplémentaire inscription classement national</span>
-              </div>
-            </div>
-          </div>
+          <TreasuryPricingSection
+            currentYear={currentYear}
+            currentRates={{
+              priceWithFba,
+              priceWithoutFba,
+              belgianChampionshipFee,
+            }}
+            onChangeCurrentRates={(r) => {
+              setPriceWithFba(r.priceWithFba);
+              setPriceWithoutFba(r.priceWithoutFba);
+              setBelgianChampionshipFee(r.belgianChampionshipFee);
+            }}
+            nextRates={{
+              priceWithFba: nextPriceWithFba,
+              priceWithoutFba: nextPriceWithoutFba,
+              belgianChampionshipFee: nextBelgianChampionshipFee,
+            }}
+            onChangeNextRates={(r) => {
+              setNextPriceWithFba(r.priceWithFba);
+              setNextPriceWithoutFba(r.priceWithoutFba);
+              setNextBelgianChampionshipFee(r.belgianChampionshipFee);
+            }}
+            nextPreregistrationStartDate={nextPreregistrationStartDate}
+            onChangeNextPreregistrationDate={setNextPreregistrationStartDate}
+          />
 
           {/* Tarifs Spéciaux Personnalisables */}
           <div className="p-5 rounded-xl bg-surface border border-[#353535] space-y-4">

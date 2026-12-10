@@ -1,24 +1,47 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
-import { MemberProfile } from '@/types/models';
+import { MemberProfile, MembershipPaymentItem, MembershipPricing } from '@/types/models';
 import { getMemberQrPayload, getMemberQrTheme } from '../utils/qrcode';
 import QrCodeModal from './QrCodeModal';
-import { Maximize2, Shield, CheckCircle2, AlertTriangle, Sparkles, Hash } from 'lucide-react';
+import { Maximize2, Shield, CheckCircle2, AlertTriangle, Sparkles, Hash, ArrowRight } from 'lucide-react';
 
 interface MemberQrCodeCardProps {
   member: MemberProfile | null;
   className?: string;
+  nextYear?: number;
+  nextYearPricing?: MembershipPricing | null;
+  nextYearPayment?: MembershipPaymentItem | null;
 }
 
-export default function MemberQrCodeCard({ member, className = '' }: MemberQrCodeCardProps) {
+function isPromoActive(pricing?: MembershipPricing | null): boolean {
+  if (!pricing?.discount_enabled || pricing.discount_amount <= 0) return false;
+  const today = new Date().toISOString().split('T')[0];
+  return (!pricing.discount_start_date || today >= pricing.discount_start_date) &&
+    (!pricing.discount_end_date || today <= pricing.discount_end_date);
+}
+
+export default function MemberQrCodeCard({
+  member,
+  className = '',
+  nextYear = new Date().getFullYear() + 1,
+  nextYearPricing = null,
+  nextYearPayment = null,
+}: MemberQrCodeCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
 
   if (!member) return null;
 
   const payload = getMemberQrPayload(member.id);
   const theme = getMemberQrTheme(member.payment_status);
+
+  const today = new Date().toISOString().split('T')[0];
+  const preregDate = nextYearPricing?.preregistration_start_date || null;
+  const isPreregOpen = Boolean(preregDate && today >= preregDate);
+  const isNextYearPaid = nextYearPayment?.status === 'paid';
+  const promoActive = isPromoActive(nextYearPricing);
 
   return (
     <>
@@ -117,6 +140,37 @@ export default function MemberQrCodeCard({ member, className = '' }: MemberQrCod
             ID: {member.id.substring(0, 8)}...
           </span>
         </div>
+
+        {/* Bandeau compact réinscription N+1 */}
+        {isPreregOpen && (
+          <div className="pt-2 border-t border-[#353535] relative z-10 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+            {isNextYearPaid ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-green-500/15 border border-green-500/40 text-green-400 font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                Réinscrit Saison {nextYear}
+              </span>
+            ) : (
+              <>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-white font-bold">Réinscriptions {nextYear} ouvertes</span>
+                  {promoActive && nextYearPricing && (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/20 border border-primary/40 text-primary text-[9px] font-bold">
+                      <Sparkles className="w-2.5 h-2.5" />
+                      -{nextYearPricing.discount_amount.toFixed(0)}€
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href={`/dashboard?renew=${nextYear}`}
+                  className="px-2.5 py-1 rounded-lg bg-primary text-black font-anybody font-black uppercase text-[10px] tracking-wider border border-black hover:bg-secondary hover:text-white transition-all flex items-center gap-1 shrink-0"
+                >
+                  <span>Me réinscrire {nextYear}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Fullscreen Sun Mode Modal */}

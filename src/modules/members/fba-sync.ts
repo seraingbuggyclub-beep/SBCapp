@@ -156,7 +156,7 @@ export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
       widget_settings: {
         lisitng_id: '567',
         columns: '1',
-        posts_num: 50,
+        posts_num: 500,
         custom_query: 'yes',
         custom_query_id: '3',
         _element_id: 'leden',
@@ -197,6 +197,7 @@ export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       },
       body: formData,
+      signal: AbortSignal.timeout(4500),
       next: { revalidate: 3600 }, // Cache serveur 1h
     });
 

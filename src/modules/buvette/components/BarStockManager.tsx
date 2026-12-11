@@ -14,6 +14,7 @@ import {
   deleteBarItem,
 } from '../actions';
 import BarImageUploader from './BarImageUploader';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   Package,
   ShoppingCart,
@@ -750,11 +751,10 @@ export default function BarStockManager() {
 
       {/* MODAL NOUVEL / ÉDITION ARTICLE */}
       {editModalOpen && editingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="absolute inset-0" onClick={() => setEditModalOpen(false)} />
+        <ModalPortal onClose={() => setEditModalOpen(false)} overlayClassName="bg-black/85 backdrop-blur-md">
           <form
             onSubmit={handleSaveItem}
-            className="relative z-10 w-full max-w-md bg-[#0f0f0f] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] font-mono text-xs"
+            className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#0f0f0f] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] font-mono text-xs"
           >
             <div className="flex items-center justify-between border-b border-[#292929] pb-3">
               <h3 className="font-anybody font-bold text-sm uppercase text-white">
@@ -961,7 +961,7 @@ export default function BarStockManager() {
               </div>
             </div>
           </form>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

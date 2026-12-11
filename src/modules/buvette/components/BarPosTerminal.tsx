@@ -23,6 +23,7 @@ const BarQrScannerModal = dynamic(() => import('./BarQrScannerModal'), {
 });
 import BarCashRegisterCloseModal from './BarCashRegisterCloseModal';
 import BarCashRegisterOpenModal from './BarCashRegisterOpenModal';
+import ModalPortal from '@/components/ui/ModalPortal';
 import BarProductCard from './BarProductCard';
 import { sortBarItems } from '../utils/beverage-branding';
 import CashCounterGrid from './CashCounterGrid';
@@ -663,9 +664,8 @@ export default function BarPosTerminal() {
 
       {/* MODALE CALCULATEUR RENDU DE MONNAIE (CASH) */}
       {cashModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="absolute inset-0" onClick={() => setCashModalOpen(false)} />
-          <div className="relative z-10 w-full max-w-sm bg-[#0f0f0f] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] font-mono text-xs">
+        <ModalPortal onClose={() => setCashModalOpen(false)} overlayClassName="bg-black/85 backdrop-blur-md">
+          <div className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto bg-[#0f0f0f] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] font-mono text-xs">
             <div className="flex items-center justify-between border-b border-[#292929] pb-3">
               <div className="flex items-center gap-2 text-green-400">
                 <Banknote className="w-5 h-5" />
@@ -735,14 +735,13 @@ export default function BarPosTerminal() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* MODALE PAYCONIQ / QR BANCAIRE */}
       {payconiqModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="absolute inset-0" onClick={() => setPayconiqModalOpen(false)} />
-          <div className="relative z-10 w-full max-w-sm bg-[#0f0f0f] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] text-center">
+        <ModalPortal onClose={() => setPayconiqModalOpen(false)} overlayClassName="bg-black/85 backdrop-blur-md">
+          <div className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto bg-[#0f0f0f] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] text-center">
             <div className="flex items-center justify-between border-b border-[#292929] pb-3 text-left">
               <div className="flex items-center gap-2 text-pink-400">
                 <QrCode className="w-5 h-5" />
@@ -790,7 +789,7 @@ export default function BarPosTerminal() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* SCANNER MODAL */}

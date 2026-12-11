@@ -9,6 +9,7 @@ import {
   getErrorMessage,
 } from '@/types/models';
 import { saveGeneralAssembly } from '../actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   X,
   Plus,
@@ -214,7 +215,7 @@ export default function AsblAgFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in font-mono">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-sm font-mono">
       <div className="w-full max-w-3xl bg-[#111] p-6 rounded-2xl border border-primary/40 shadow-2xl relative space-y-4 max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#2c2c2c] pb-3">
@@ -516,6 +517,6 @@ export default function AsblAgFormModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

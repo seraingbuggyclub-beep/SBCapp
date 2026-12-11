@@ -16,6 +16,7 @@ import {
 } from '@/types/models';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import { assertAdmin } from '@/lib/auth/assert-role';
+import { registerForEventSchema } from './schemas/registration.schema';
 
 export type { RaceCategoryItem, MealOptionItem, EventType, EventFormData, SelectedCategoryItem, SelectedMealItem };
 
@@ -200,7 +201,7 @@ export async function deleteEventAdmin(eventId: string): Promise<{ success: bool
   return { success: true, error: null };
 }
 
-// 6. Inscrire un pilote à un événement (avec support des catégories multiples et repas)
+// 6. Inscrire un pilote à un événement (recalcul serveur strict des tarifs)
 export async function registerForEvent(registration: {
   event_id: string;
   member_id: string;
@@ -210,46 +211,60 @@ export async function registerForEvent(registration: {
   total_paid: number;
   race_category?: string;
 }) {
+  const parsed = registerForEventSchema.safeParse(registration);
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.issues[0]?.message || 'Données inscription invalides.' };
+  }
+
   const supabase = await createClient();
+  const { data: eventRow } = await supabase
+    .from('sbc_events')
+    .select('categories, meal_options, registration_fee')
+    .eq('id', parsed.data.event_id)
+    .single();
 
-  const activeCategories = registration.selected_categories || [];
-  const raceCategoryText = registration.race_category || activeCategories.map((c) => c.name).join(', ');
+  const eventCats = Array.isArray(eventRow?.categories) ? (eventRow.categories as unknown as RaceCategoryItem[]) : [];
+  const eventMeals = Array.isArray(eventRow?.meal_options) ? (eventRow.meal_options as unknown as MealOptionItem[]) : [];
 
-  const activeMeals = (registration.selected_meals || []).filter((m) => (m.quantity || 0) > 0);
+  const activeCategories = parsed.data.selected_categories.map((sel) => {
+    const dbCat = eventCats.find((c) => c.name === sel.name);
+    const fee = dbCat ? Number(dbCat.fee || 0) : Number(sel.fee || eventRow?.registration_fee || 0);
+    return { ...sel, fee };
+  });
+  const raceCategoryText = parsed.data.race_category || activeCategories.map((c) => c.name).join(', ');
+
+  const activeMeals = (parsed.data.selected_meals || [])
+    .filter((m) => (m.quantity || 0) > 0)
+    .map((sel) => {
+      const dbMeal = eventMeals.find((m) => m.name === sel.name);
+      const unit_price = dbMeal ? Number(dbMeal.price || 0) : Number(sel.unit_price || 0);
+      return { ...sel, unit_price };
+    });
   const food_options_text = activeMeals.map((m) => `${m.name} x${m.quantity}`);
 
-  let { data, error } = await supabase
+  const serverAmountDue = Number(
+    (
+      activeCategories.reduce((acc, c) => acc + c.fee, 0) +
+      activeMeals.reduce((acc, m) => acc + m.quantity * m.unit_price, 0)
+    ).toFixed(2)
+  );
+
+  const { data, error } = await supabase
     .from('sbc_event_registrations')
     .insert({
-      event_id: registration.event_id,
-      member_id: registration.member_id,
+      event_id: parsed.data.event_id,
+      member_id: parsed.data.member_id,
       race_category: raceCategoryText,
       food_options: food_options_text,
       selected_meals: activeMeals as unknown as Json,
       selected_categories: activeCategories as unknown as Json,
-      transponder_id: registration.transponder_id || null,
-      total_paid: registration.total_paid,
+      transponder_id: parsed.data.transponder_id || null,
+      amount_due: serverAmountDue,
+      total_paid: 0,
+      payment_status: 'pending',
     })
     .select()
     .single();
-
-  // Fallback si la colonne selected_categories ou selected_meals n'existe pas encore
-  if (error && (error.message.includes('selected_categories') || error.message.includes('selected_meals'))) {
-    const fallback = await supabase
-      .from('sbc_event_registrations')
-      .insert({
-        event_id: registration.event_id,
-        member_id: registration.member_id,
-        race_category: raceCategoryText,
-        food_options: food_options_text,
-        transponder_id: registration.transponder_id || null,
-        total_paid: registration.total_paid,
-      })
-      .select()
-      .single();
-    data = fallback.data;
-    error = fallback.error;
-  }
 
   if (error) {
     return { data: null, error: error.message };
@@ -379,7 +394,11 @@ export async function getMemberRegistrations(memberId: string) {
       selected_meals,
       selected_categories,
       transponder_id,
+      amount_due,
       total_paid,
+      payment_status,
+      payment_method,
+      validated_at,
       created_at,
       sbc_events (
         id,
@@ -415,7 +434,11 @@ export async function getEventRegistrationsAdmin(eventId: string) {
       selected_meals,
       selected_categories,
       transponder_id,
+      amount_due,
       total_paid,
+      payment_status,
+      payment_method,
+      validated_at,
       created_at,
       sbc_members (
         id,

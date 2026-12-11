@@ -33,6 +33,7 @@ import {
   submitFeedback,
   toggleIdeaVote,
 } from '@/modules/feedback/feedback-actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 import { MemberProfile } from '@/types/models';
 
 interface FeedbackIdeasWidgetProps {
@@ -762,9 +763,8 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
       {/* ========================================================================= */}
       {/* MODALE : PROPOSER UNE IDÉE */}
       {/* ========================================================================= */}
-      {ideaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="premium-card w-full max-w-lg p-6 rounded-lg border border-[#353535] space-y-5 relative">
+      <ModalPortal isOpen={ideaModalOpen} onClose={() => setIdeaModalOpen(false)}>
+          <div className="premium-card w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 rounded-lg border border-[#353535] space-y-5 relative">
             <button
               onClick={() => setIdeaModalOpen(false)}
               className="absolute top-4 right-4 text-foreground/40 hover:text-white cursor-pointer"
@@ -865,8 +865,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
               </div>
             </form>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

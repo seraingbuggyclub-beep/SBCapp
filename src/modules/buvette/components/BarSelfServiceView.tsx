@@ -29,24 +29,32 @@ import Link from 'next/link';
 import BarRechargeModal from './BarRechargeModal';
 import BarProductCard from './BarProductCard';
 import { sortBarItems } from '../utils/beverage-branding';
+import { getProfileAccess } from '@/modules/members/utils/profile-access';
 
 interface BarSelfServiceViewProps {
   member: MemberProfile | null;
+  isSimulated?: boolean;
 }
 
-export default function BarSelfServiceView({ member: initialMember }: BarSelfServiceViewProps) {
+export default function BarSelfServiceView({ member: initialMember, isSimulated = false }: BarSelfServiceViewProps) {
   const [memberData, setMemberData] = useState<{
     id: string;
     first_name: string;
     last_name: string;
     wallet_balance: number;
     email: string;
+    role?: string;
+    payment_status?: string;
+    buvette_status?: string;
   } | null>(initialMember ? {
     id: initialMember.id,
     first_name: initialMember.first_name,
     last_name: initialMember.last_name,
     wallet_balance: Number(initialMember.wallet_balance || 0),
     email: initialMember.email,
+    role: initialMember.role,
+    payment_status: initialMember.payment_status,
+    buvette_status: initialMember.buvette_status,
   } : null);
 
   const [categories, setCategories] = useState<BarCategory[]>([]);
@@ -57,13 +65,30 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
   const [rechargeModalOpen, setRechargeModalOpen] = useState(false);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+  // Synchroniser avec initialMember en mode simulation
+  useEffect(() => {
+    if (isSimulated && initialMember) {
+      setMemberData({
+        id: initialMember.id,
+        first_name: initialMember.first_name,
+        last_name: initialMember.last_name,
+        wallet_balance: Number(initialMember.wallet_balance || 0),
+        email: initialMember.email,
+        role: initialMember.role,
+        payment_status: initialMember.payment_status,
+        buvette_status: initialMember.buvette_status,
+      });
+    }
+  }, [isSimulated, initialMember]);
+
   // Recharger le catalogue et le profil
   const refreshMember = useCallback(async () => {
+    if (isSimulated) return;
     const res = await getMemberSelfServiceData();
     if (res.data) {
       setMemberData(res.data);
     }
-  }, []);
+  }, [isSimulated]);
 
   const loadCatalogue = useCallback(async () => {
     setLoading(true);
@@ -185,6 +210,25 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
 
   const isDebt = memberData.wallet_balance < 0;
   const isZero = memberData.wallet_balance === 0;
+  const access = getProfileAccess(memberData as unknown as MemberProfile);
+  const isZeroOverdraftInsufficient = !access.canUseTabOverdraft && cartTotal > memberData.wallet_balance;
+
+  if (!access.canUseBuvetteSelfService) {
+    return (
+      <div className="max-w-md mx-auto my-8 p-6 bg-surface border border-yellow-500/30 rounded-2xl text-center space-y-4 font-mono text-xs shadow-2xl">
+        <AlertCircle className="w-12 h-12 text-yellow-400 mx-auto" />
+        <h2 className="font-anybody font-black text-xl uppercase text-white tracking-tight sport-skew">
+          Compte Buvette en Attente
+        </h2>
+        <p className="text-foreground/70 leading-relaxed">
+          Compte buvette en attente de validation par un responsable du club. Vous pourrez commander dès activation de votre accès.
+        </p>
+        <Link href="/dashboard" className="inline-block premium-btn text-xs px-6 py-3 sport-skew">
+          <span className="transform skew-x-8">Retour à mon espace</span>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 animate-fade-in pb-32">
@@ -369,16 +413,32 @@ export default function BarSelfServiceView({ member: initialMember }: BarSelfSer
 
               <button
                 type="button"
-                disabled={checkoutLoading}
+                disabled={checkoutLoading || isZeroOverdraftInsufficient}
                 onClick={handleCheckout}
                 className="flex-1 sm:flex-initial premium-btn text-xs sm:text-sm px-6 py-3.5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 sport-skew shadow-[0_0_25px_rgba(255,110,0,0.4)]"
               >
                 <Coffee className="w-4 h-4 shrink-0" />
                 <span className="transform skew-x-8 font-black uppercase tracking-wider">
-                  {checkoutLoading ? 'Enregistrement...' : 'Valider ma consommation'}
+                  {checkoutLoading
+                    ? 'Enregistrement...'
+                    : isZeroOverdraftInsufficient
+                    ? 'Solde insuffisant'
+                    : 'Valider ma consommation'}
                 </span>
               </button>
             </div>
+            {isZeroOverdraftInsufficient && (
+              <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] flex items-center justify-between gap-2">
+                <span>Solde insuffisant (zéro découvert pour ce profil).</span>
+                <button
+                  type="button"
+                  onClick={() => setRechargeModalOpen(true)}
+                  className="underline font-bold text-white cursor-pointer shrink-0"
+                >
+                  Recharger
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

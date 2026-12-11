@@ -446,10 +446,27 @@ export async function validateMembershipPayment(
 
     if (updateErr || !payment) throw updateErr;
 
-    // 2. Mettre à jour le statut du membre
-    const memberUpdate: { payment_status: string; license_number?: string } = {
+    // 2. Mettre à jour le statut du membre (et finaliser le passage au rôle 'member' si visitor/daily_member)
+    const { data: currentMember } = await supabase
+      .from('sbc_members')
+      .select('role')
+      .eq('id', payment.user_id)
+      .maybeSingle();
+
+    const memberUpdate: {
+      payment_status: string;
+      buvette_status: string;
+      membership_choice: string;
+      role?: string;
+      license_number?: string;
+    } = {
       payment_status: 'paid',
+      buvette_status: 'active',
+      membership_choice: 'annual',
     };
+    if (!currentMember?.role || currentMember.role === 'visitor' || currentMember.role === 'daily_member') {
+      memberUpdate.role = 'member';
+    }
     if (payment.license_number) {
       memberUpdate.license_number = payment.license_number;
     }
@@ -579,46 +596,6 @@ export async function getMemberClubLockCode(): Promise<{ lockCode: string | null
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur récupération code cadenas';
     return { lockCode: null, error: message };
-  }
-}
-
-/**
- * Vérification directe du cadenas par un membre
- */
-export async function verifyAndUnlockAccess(
-  userId: string,
-  code: string
-): Promise<{ success: boolean; error: string | null }> {
-  try {
-    const supabase = await createClient();
-
-    const { data: isValid, error: rpcError } = await supabase.rpc('sbc_verify_lock_code', {
-      input_code: code,
-    });
-
-    if (rpcError) {
-      return { success: false, error: rpcError.message };
-    }
-
-    if (!isValid) {
-      return { success: false, error: "Code cadenas incorrect. Veuillez contacter l'administrateur." };
-    }
-
-    const { error: updateError } = await supabase
-      .from('sbc_members')
-      .update({ payment_status: 'paid' })
-      .eq('id', userId);
-
-    if (updateError) {
-      return { success: false, error: updateError.message };
-    }
-
-    revalidatePath('/dashboard');
-    revalidatePath('/check-in');
-    return { success: true, error: null };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Erreur inattendue';
-    return { success: false, error: message };
   }
 }
 

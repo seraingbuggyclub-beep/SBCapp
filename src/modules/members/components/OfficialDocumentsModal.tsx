@@ -3,6 +3,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { CLUB_CONFIG } from '@/config/club';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface OfficialDocumentsModalProps {
   activeDoc: 'roi' | 'charte' | null;
@@ -13,7 +14,7 @@ export default function OfficialDocumentsModal({ activeDoc, onClose }: OfficialD
   if (!activeDoc) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+    <ModalPortal isOpen={Boolean(activeDoc)} onClose={onClose}>
       <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto premium-card p-6 md:p-8 rounded-lg border border-[#353535] relative shadow-2xl space-y-5">
         <button
           onClick={onClose}
@@ -67,6 +68,6 @@ export default function OfficialDocumentsModal({ activeDoc, onClose }: OfficialD
           </button>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

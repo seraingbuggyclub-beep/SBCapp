@@ -44,9 +44,10 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   const getRoleLabel = (role: string) => {
     switch (role) {
       case 'admin': return 'Admin';
-      case 'daily_member': return 'Membre d\'un jour';
-      case 'member': return 'Membre';
-      case 'visitor': return 'Visiteur';
+      case 'referent': return 'Référent';
+      case 'daily_member': return 'One Day';
+      case 'member': return 'Membre Annuel';
+      case 'visitor': return 'Visiteur Buvette';
       default: return role;
     }
   };

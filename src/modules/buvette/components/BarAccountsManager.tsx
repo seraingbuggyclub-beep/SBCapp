@@ -6,6 +6,7 @@ import {
   getMembersBalancesList,
   topUpMemberWallet,
 } from '../actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   Wallet,
   FileText,
@@ -371,14 +372,10 @@ export default function BarAccountsManager() {
 
       {/* 4. MODAL ACTION ADMIN : CRÉDITER COMPTE (VIREMENT OU CASH) */}
       {selectedMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div
-            className="absolute inset-0"
-            onClick={() => setSelectedMember(null)}
-          />
+        <ModalPortal onClose={() => setSelectedMember(null)} overlayClassName="bg-black/85 backdrop-blur-md">
           <form
             onSubmit={handleExecuteCredit}
-            className="relative z-10 w-full max-w-sm bg-[#121212] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] font-mono text-xs"
+            className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto bg-[#121212] border border-[#353535] rounded-2xl p-5 space-y-4 shadow-[0_0_50px_rgba(0,0,0,0.9)] font-mono text-xs"
           >
             <div className="flex items-center justify-between border-b border-[#353535] pb-3">
               <h3 className="font-anybody font-bold text-sm uppercase text-white tracking-tight sport-skew">
@@ -469,7 +466,7 @@ export default function BarAccountsManager() {
               </button>
             </div>
           </form>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

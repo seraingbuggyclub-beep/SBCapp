@@ -19,6 +19,9 @@ import ProfileEditForm from '@/modules/members/components/ProfileEditForm';
 import OfficialDocumentsModal from '@/modules/members/components/OfficialDocumentsModal';
 import BarRechargeModal from '@/modules/buvette/components/BarRechargeModal';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
+import VisitorBuvetteHome from '@/modules/buvette/components/VisitorBuvetteHome';
+import UpgradeToAnnualModal from '@/modules/members/components/UpgradeToAnnualModal';
+import { getProfileAccess } from '@/modules/members/utils/profile-access';
 import {
   AlertTriangle,
   Calendar,
@@ -62,7 +65,8 @@ export default function DashboardPage() {
   const effectiveProfile = simulatedProfile || profile;
   const isSuper = isSuperAdmin(simulatedProfile ? simulatedProfile.email : (user ? user.email : null));
   const isAdminUser = Boolean(isSuper || effectiveProfile?.role === 'admin');
-  const isPaid = Boolean(effectiveProfile?.payment_status === 'paid' || isAdminUser);
+  const access = getProfileAccess(effectiveProfile);
+  const isPaid = Boolean((effectiveProfile?.role === 'member' && effectiveProfile?.payment_status === 'paid') || isAdminUser || effectiveProfile?.role === 'referent');
   const hasAgreements = Boolean(effectiveProfile?.roi_accepted && effectiveProfile?.insurance_ack);
 
   const [registrations, setRegistrations] = useState<MemberRegistrationItem[]>([]);
@@ -76,6 +80,7 @@ export default function DashboardPage() {
   const [paymentTargetYear, setPaymentTargetYear] = useState<number>(new Date().getFullYear());
   const [activePublicYear, setActivePublicYear] = useState<number>(new Date().getFullYear());
   const [rechargeModalOpen, setRechargeModalOpen] = useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [memberPayment, setMemberPayment] = useState<MembershipPaymentItem | null>(null);
   const [nextYearPayment, setNextYearPayment] = useState<MembershipPaymentItem | null>(null);
   const [nextYearPricing, setNextYearPricing] = useState<MembershipPricing | null>(null);
@@ -93,12 +98,12 @@ export default function DashboardPage() {
   const loadMemberData = useCallback(async (userId: string) => {
     setDataLoading(true);
     try {
-      // Parallélisation des requêtes (suppression des waterfalls)
-      const [{ data: regsData }, { data: eventsData }, { lockCode: code }] = await Promise.all([
+      const [{ data: regsData }, { data: eventsData }, lockRes] = await Promise.all([
         getMemberRegistrations(userId),
         getActiveEvents(),
-        getMemberClubLockCode(),
+        access.canSeeLockCode ? getMemberClubLockCode() : Promise.resolve({ lockCode: null, error: null }),
       ]);
+      const code = lockRes.lockCode;
 
       if (isMountedRef.current) {
         setRegistrations((regsData || []) as unknown as MemberRegistrationItem[]);
@@ -162,7 +167,7 @@ export default function DashboardPage() {
         !nextRes.data &&
         !simulatedProfile &&
         effectiveProfile?.payment_status === 'pending' &&
-        effectiveProfile?.membership_choice !== 'visitor' &&
+        effectiveProfile?.role === 'member' &&
         !autoOpenedPaymentRef.current
       ) {
         autoOpenedPaymentRef.current = true;
@@ -213,6 +218,51 @@ export default function DashboardPage() {
   }
 
   const walletBalance = Number(effectiveProfile?.wallet_balance || 0);
+
+  if (effectiveProfile && (access.isVisitor || access.isDailyMember)) {
+    return (
+      <>
+        <VisitorBuvetteHome
+          member={effectiveProfile}
+          isDailyMember={access.isDailyMember}
+          onOpenRecharge={() => setRechargeModalOpen(true)}
+          onOpenUpgrade={() => setUpgradeModalOpen(true)}
+          onProfileUpdated={refreshAuth}
+        />
+        <UpgradeToAnnualModal
+          member={effectiveProfile}
+          isOpen={upgradeModalOpen}
+          onClose={() => setUpgradeModalOpen(false)}
+          onReadyForPayment={() => {
+            setPaymentTargetYear(activePublicYear);
+            setPaymentModalOpen(true);
+          }}
+        />
+        {paymentModalOpen && (
+          <MembershipPaymentModal
+            member={effectiveProfile}
+            isOpen={paymentModalOpen}
+            targetYear={paymentTargetYear}
+            onClose={() => {
+              setPaymentModalOpen(false);
+              setPaymentTargetYear(new Date().getFullYear());
+            }}
+            onPaymentUpdated={refreshAuth}
+          />
+        )}
+        {rechargeModalOpen && (
+          <BarRechargeModal
+            member={effectiveProfile}
+            isOpen={rechargeModalOpen}
+            onClose={() => {
+              setRechargeModalOpen(false);
+              refreshAuth();
+            }}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-in">

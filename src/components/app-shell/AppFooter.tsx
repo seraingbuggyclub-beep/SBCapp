@@ -12,6 +12,7 @@ import {
   Scale,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '@/config/club';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 type LegalDocType = 'cgu_roi' | 'privacy_rgpd' | 'legal_notices' | null;
 
@@ -116,11 +117,8 @@ export default function AppFooter() {
       </footer>
 
       {/* Modale d'Affichage des Documents Légaux */}
-      {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in font-mono">
-          <div className="absolute inset-0" onClick={() => setActiveModal(null)} />
-
-          <div className="relative z-10 w-full max-w-2xl bg-[#121212] border border-[#353535] rounded-2xl p-6 md:p-8 text-foreground/80 space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <ModalPortal isOpen={Boolean(activeModal)} onClose={() => setActiveModal(null)} overlayClassName="bg-black/85 backdrop-blur-md font-mono">
+          <div className="relative w-full max-w-2xl bg-[#121212] border border-[#353535] rounded-2xl p-6 md:p-8 text-foreground/80 space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#2c2c2c] pb-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center text-primary">
@@ -264,8 +262,7 @@ export default function AppFooter() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </>
   );
 }

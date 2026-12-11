@@ -1,0 +1,148 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { Coffee, Wallet, CreditCard, Trophy, ArrowUpCircle, ShieldAlert, CheckCircle2, Clock } from 'lucide-react';
+import { MemberProfile } from '@/types/models';
+import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
+import MemberPrivacyCenter from '@/modules/gdpr/components/MemberPrivacyCenter';
+import { formatCurrency } from '@/lib/utils/formatters';
+
+interface VisitorBuvetteHomeProps {
+  member: MemberProfile;
+  isDailyMember: boolean;
+  onOpenRecharge: () => void;
+  onOpenUpgrade: () => void;
+  onProfileUpdated: () => void | Promise<void>;
+}
+
+export default function VisitorBuvetteHome({
+  member,
+  isDailyMember,
+  onOpenRecharge,
+  onOpenUpgrade,
+  onProfileUpdated,
+}: VisitorBuvetteHomeProps) {
+  const isBuvetteActive = member.buvette_status === 'active';
+  const balance = Number(member.wallet_balance || 0);
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#353535] pb-5">
+        <div>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-primary font-bold">
+            {isDailyMember ? 'Compte Pilote One Day' : 'Compte Visiteur Buvette'}
+          </span>
+          <h1 className="font-anybody font-black text-2xl sm:text-3xl uppercase tracking-tight sport-skew text-white">
+            {member.first_name} <span className="text-primary">{member.last_name}</span>
+          </h1>
+          <p className="text-xs font-mono text-foreground/50 mt-0.5">{member.email}</p>
+        </div>
+
+        <div
+          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono font-bold ${
+            isBuvetteActive
+              ? 'bg-success/15 border-success/30 text-success'
+              : 'bg-yellow-500/15 border-yellow-500/30 text-yellow-300'
+          }`}
+        >
+          {isBuvetteActive ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+          <span>{isBuvetteActive ? 'Compte Buvette actif' : 'En attente de validation bureau'}</span>
+        </div>
+      </div>
+
+      {!isBuvetteActive && (
+        <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-200 text-xs font-mono flex items-start gap-3">
+          <ShieldAlert className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            Votre compte est en attente de validation par un responsable du club. Une fois activé, vous pourrez utiliser le Frigo Libre-Service après rechargement de votre solde (zéro découvert).
+          </p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <MemberQrCodeCard member={member} />
+
+        <div className="premium-card p-5 rounded-2xl border border-[#353535] flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Wallet className="w-5 h-5 text-primary" />
+              <h2 className="font-anybody font-black text-base uppercase sport-skew text-white">
+                Portefeuille Buvette
+              </h2>
+            </div>
+            <span className="text-lg font-anybody font-black text-white">
+              {formatCurrency(balance)}
+            </span>
+          </div>
+
+          <p className="text-xs font-mono text-foreground/60 leading-relaxed">
+            Solde positif obligatoire pour commander au Frigo Libre-Service. Aucun découvert automatique autorisé.
+          </p>
+
+          <div className="flex flex-wrap gap-2.5 pt-2">
+            <Link
+              href="/buvette/self-service"
+              className="flex-1 min-w-[140px] premium-btn text-xs py-2.5 flex items-center justify-center gap-2"
+            >
+              <span className="transform skew-x-8 flex items-center gap-2">
+                <Coffee className="w-4 h-4" />
+                <span>Frigo Libre-Service</span>
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={onOpenRecharge}
+              className="px-4 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-xs font-mono font-bold text-white flex items-center gap-1.5 cursor-pointer"
+            >
+              <CreditCard className="w-4 h-4 text-primary" />
+              <span>Recharger</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {isDailyMember && (
+        <div className="premium-card p-5 rounded-2xl border border-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-anybody font-black text-base uppercase text-white sport-skew flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-primary" />
+              <span>Courses &amp; Événements SBC</span>
+            </h2>
+            <p className="text-xs font-mono text-foreground/60">
+              Inscrivez-vous à une course ponctuelle et suivez la validation de votre engagement.
+            </p>
+          </div>
+          <Link href="/events" className="premium-btn text-xs px-5 py-2.5 shrink-0 flex items-center gap-2">
+            <span className="transform skew-x-8 flex items-center gap-2">
+              <Trophy className="w-4 h-4" />
+              <span>Accéder aux Courses</span>
+            </span>
+          </Link>
+        </div>
+      )}
+
+      <div className="p-5 rounded-2xl bg-surface-dim border border-[#353535] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="font-anybody font-black text-base uppercase text-white sport-skew flex items-center gap-2">
+            <ArrowUpCircle className="w-4 h-4 text-primary" />
+            <span>Passer Membre Annuel</span>
+          </h2>
+          <p className="text-xs font-mono text-foreground/60">
+            Accédez à la piste toute l&apos;année, au code cadenas et aux avantages membres en réglant votre cotisation annuelle.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenUpgrade}
+          className="px-4 py-2.5 rounded-lg bg-primary text-black font-anybody font-black uppercase text-xs tracking-wider border border-black hover:bg-secondary hover:text-white transition-all sport-skew cursor-pointer shrink-0"
+        >
+          <span className="transform skew-x-8">Devenir Membre Annuel</span>
+        </button>
+      </div>
+
+      <MemberPrivacyCenter member={member} onUpdate={onProfileUpdated} />
+    </div>
+  );
+}

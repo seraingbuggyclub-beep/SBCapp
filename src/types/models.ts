@@ -13,6 +13,8 @@ export type Json =
 // ==========================================
 export type UserRole = 'visitor' | 'member' | 'daily_member' | 'referent' | 'admin';
 export type PaymentStatus = 'pending' | 'paid' | 'expired' | 'exempt';
+export type BuvetteStatus = 'pending' | 'active' | 'suspended';
+export type EventRegistrationPaymentStatus = 'pending' | 'paid' | 'cancelled';
 export type CheckInType = 'manual' | 'auto';
 export type EventType = 'sbc_race' | 'belgian_championship' | 'holiday' | 'club_meeting' | 'work_session';
 export type EventStatus = 'open' | 'closed' | 'ongoing' | 'completed' | 'cancelled' | 'draft';
@@ -53,6 +55,7 @@ export type MemberUpdate = TablesUpdate<'sbc_members'>;
 
 export interface MemberProfile extends MemberRow {
   role?: UserRole;
+  buvette_status: BuvetteStatus;
   permissions?: ModulePermissionsMap | null;
   referent_permissions?: ReferentPermissions | null;
 }
@@ -88,6 +91,7 @@ export interface MemberProfileCreateInput {
   email: string;
   first_name: string;
   last_name: string;
+  role?: 'member' | 'daily_member' | 'visitor';
   phone?: string | null;
   license_number?: string | null;
   street_number?: string | null;

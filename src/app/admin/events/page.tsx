@@ -445,6 +445,7 @@ export default function AdminEventsPage() {
         registrations={registrations}
         loading={loadingRegs}
         onClose={() => setSelectedEventForRegs(null)}
+        onRefresh={() => selectedEventForRegs ? handleOpenRegistrations(selectedEventForRegs) : undefined}
       />
     </div>
   );

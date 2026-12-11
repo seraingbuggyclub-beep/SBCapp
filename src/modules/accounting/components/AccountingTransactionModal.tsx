@@ -12,6 +12,7 @@ import {
   createAccountingTransaction,
   updateAccountingTransaction,
 } from '../actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   X,
   Plus,
@@ -123,10 +124,8 @@ export default function AccountingTransactionModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative z-10 w-full max-w-lg bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[92vh]">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md">
+      <div className="relative w-full max-w-lg bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
           <div className="flex items-center gap-2.5">
@@ -372,6 +371,6 @@ export default function AccountingTransactionModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

@@ -6,6 +6,7 @@ import { X, Camera, Search, User, AlertCircle, RefreshCw, Check } from 'lucide-r
 import { MemberBalanceItem } from '@/types/models';
 import { getMemberBarDetails } from '../actions';
 import { extractMemberIdFromQr } from '@/modules/members/utils/qrcode';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface BarQrScannerModalProps {
   isOpen: boolean;
@@ -147,10 +148,8 @@ export default function BarQrScannerModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 animate-fade-in">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative z-10 w-full max-w-md bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85">
+      <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col">
         {/* Header */}
         <div className="p-4 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
           <div className="flex items-center gap-2">
@@ -227,6 +226,6 @@ export default function BarQrScannerModal({
           </form>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

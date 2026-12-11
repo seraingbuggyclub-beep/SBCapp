@@ -16,6 +16,7 @@ import {
 import { BarSession } from '@/types/models';
 import { openBarSession } from '../actions';
 import CashCounterGrid, { calculateCashTotal } from './CashCounterGrid';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface BarCashRegisterOpenModalProps {
   isOpen: boolean;
@@ -130,10 +131,8 @@ export default function BarCashRegisterOpenModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in overflow-y-auto">
-      <div className="fixed inset-0" onClick={onClose} />
-
-      <div className="relative z-10 w-full max-w-2xl bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col my-6">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md">
+      <div className="relative w-full max-w-2xl max-h-[90vh] bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
           <div className="flex items-center gap-3">
@@ -328,6 +327,6 @@ export default function BarCashRegisterOpenModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

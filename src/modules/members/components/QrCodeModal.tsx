@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { X, Sun, Moon, Shield, CheckCircle2, AlertTriangle, Maximize2 } from 'lucide-react';
 import { getMemberQrPayload, getMemberQrTheme } from '../utils/qrcode';
 import { MemberProfile } from '@/types/models';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface QrCodeModalProps {
   member: MemberProfile | null;
@@ -37,13 +38,9 @@ export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProp
   const theme = getMemberQrTheme(member.payment_status);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 animate-fade-in">
-      {/* Click outside backdrop */}
-      <div className="absolute inset-0" onClick={onClose} />
-
-      {/* Modal Content */}
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85">
       <div
-        className={`relative z-10 w-full max-w-sm rounded-2xl border transition-all duration-300 overflow-hidden shadow-[8px_8px_0px_#000] ${
+        className={`relative w-full max-w-sm rounded-2xl border transition-all duration-300 overflow-hidden shadow-[8px_8px_0px_#000] ${
           sunMode
             ? 'bg-white text-black border-zinc-300'
             : `bg-[#0e0e0e] text-white ${theme.containerBorder} ${theme.glowClass}`
@@ -147,6 +144,6 @@ export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProp
           </p>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

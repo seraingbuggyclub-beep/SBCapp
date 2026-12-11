@@ -11,6 +11,7 @@ import {
 } from '@/types/models';
 import { createEventAdmin } from '@/modules/events/actions';
 import CategoryMealFields from './CategoryMealFields';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 const DEFAULT_CATEGORIES: RaceCategoryItem[] = [
   { name: 'Buggy 1/10 2WD', fee: 10, type: 'Electric' },
@@ -143,7 +144,7 @@ export default function QuickEventCreateModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <ModalPortal isOpen={isOpen} onClose={onClose}>
       <div className="premium-card rounded-lg max-w-2xl w-full border border-primary/40 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header Modale */}
         <div className="p-5 bg-surface-dim border-b border-[#353535] flex items-center justify-between">
@@ -351,6 +352,6 @@ export default function QuickEventCreateModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

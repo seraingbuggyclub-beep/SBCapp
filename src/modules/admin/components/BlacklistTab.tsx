@@ -18,6 +18,7 @@ import {
   Eye,
   Info,
 } from 'lucide-react';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   getBlacklistEntries,
   addToBlacklist,
@@ -343,8 +344,8 @@ export default function BlacklistTab() {
 
       {/* Modale d'Ajout / Modification */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg premium-card p-6 rounded-lg border border-secondary/50 shadow-2xl relative space-y-4">
+        <ModalPortal onClose={() => setModalOpen(false)}>
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto premium-card p-6 rounded-lg border border-secondary/50 shadow-2xl relative space-y-4">
             <div className="flex items-center justify-between border-b border-[#353535] pb-3">
               <div className="flex items-center gap-2 text-secondary">
                 <ShieldAlert className="w-5 h-5" />
@@ -456,13 +457,13 @@ export default function BlacklistTab() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modale de Détails Complète */}
       {detailEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md premium-card p-6 rounded-lg border border-[#353535] shadow-2xl relative space-y-4 font-mono text-xs">
+        <ModalPortal onClose={() => setDetailEntry(null)}>
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto premium-card p-6 rounded-lg border border-[#353535] shadow-2xl relative space-y-4 font-mono text-xs">
             <div className="flex items-center justify-between border-b border-[#353535] pb-3">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-secondary" />
@@ -527,13 +528,13 @@ export default function BlacklistTab() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modale de Confirmation Réhabilitation */}
       {rehabEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm premium-card p-6 rounded-lg border border-success/40 shadow-2xl relative space-y-4 text-center font-mono text-xs">
+        <ModalPortal onClose={() => setRehabEntry(null)}>
+          <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto premium-card p-6 rounded-lg border border-success/40 shadow-2xl relative space-y-4 text-center font-mono text-xs">
             <div className="w-12 h-12 rounded-full bg-success/20 border border-success/40 flex items-center justify-center text-success mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
@@ -572,7 +573,7 @@ export default function BlacklistTab() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

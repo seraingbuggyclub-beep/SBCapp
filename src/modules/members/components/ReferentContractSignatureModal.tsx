@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { MemberProfile, CURRENT_REFERENT_CONTRACT_VERSION, getErrorMessage } from '@/types/models';
 import { signReferentContract } from '@/modules/admin/contract-actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface ReferentContractSignatureModalProps {
   member: MemberProfile | null;
@@ -65,7 +66,7 @@ export default function ReferentContractSignatureModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fade-in">
+    <ModalPortal isOpen={isOpen} overlayClassName="bg-black/90 backdrop-blur-md">
       <div className="w-full max-w-2xl max-h-[92vh] flex flex-col premium-card p-6 md:p-8 rounded-2xl border-2 border-cyan-500/50 relative shadow-[0_0_60px_rgba(6,182,212,0.25)] space-y-4">
         {/* En-tête officiel */}
         <div className="border-b border-[#353535] pb-4 shrink-0">
@@ -205,6 +206,6 @@ export default function ReferentContractSignatureModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

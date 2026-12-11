@@ -10,9 +10,9 @@ Ce document décrit l'architecture des rôles, les tables principales d'administ
 | :--- | :--- | :--- |
 | `admin` | Administrateur ASBL (Secrétaire, Président, administrateurs délégués) | Accès complet à `/admin/*`, gestion des membres, cotisations, comptabilité, AG, RGPD, buvette, pistes et code cadenas. Droits granulaires optionnels via `permissions` (JSONB). |
 | `referent` | Référent piste / buvette / présences | Accès délégué et ciblé selon la matrice `referent_permissions` (JSONB) : ouverture/fermeture de pistes assignées, présences FBA, POS buvette, annonces Pit-Lane. |
-| `member` | Membre / Pilote inscrit | Espace personnel (`/dashboard`), check-in site, inscriptions événements, consentements RGPD personnels. |
-| `daily_member` | Pilote journalier | Accès limité à la journée / inscription ponctuelle. |
-| `visitor` | Visiteur non inscrit | Vues publiques uniquement (vitrine, calendrier public, état des pistes). |
+| `member` | Membre / Pilote inscrit annuel | Espace personnel (`/dashboard`), code cadenas (si `paid`), check-in site (hors restriction jour de course), inscriptions événements, buvette (ardoise autorisée). |
+| `daily_member` | Pilote journalier (One Day) | Inscriptions courses (`/events`), check-in piste uniquement les jours de course s'il est inscrit à l'événement du jour, QR Code & Buvette (si `buvette_status = 'active'`, zéro découvert en self-service). Aucun accès au code cadenas. |
+| `visitor` | Visiteur (Accompagnant / Buvette) | QR Code & Buvette uniquement (si `buvette_status = 'active'`, zéro découvert en self-service). Aucun accès aux courses, au check-in piste ni au code cadenas. |
 
 > **Super-Admins applicatifs :** Les comptes `stefga1@gmail.com` et `elipic1@hotmail.com` sont reconnus côté application par `isSuperAdmin()` pour la gestion des rôles et permissions (`updateMemberRoleAndPermissions`, `updateMemberRoleAndReferentPermissions`). En base de données, les droits reposent exclusivement sur `role = 'admin'` via `public.is_sbc_admin()`, sans email codé en dur.
 
@@ -36,6 +36,7 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
 - `permissions` (`jsonb`) — droits modulaires des administrateurs
 - `referent_permissions` (`jsonb`) — matrice 1:1 des prérogatives des référents
 - `payment_status` (`text` : `'pending' | 'paid' | 'expired'`)
+- `buvette_status` (`text` : `'pending' | 'active' | 'suspended'`) — validation humaine de l'accès buvette self-service pour `daily_member` et `visitor`
 
 ### Politiques RLS & Trigger de protection
 1. **Lecture (`SELECT`) :**
@@ -48,7 +49,8 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
    - Les administrateurs (`public.is_sbc_admin()`) peuvent modifier toutes les fiches.
 4. **Verrouillage des colonnes sensibles (`trg_sbc_protect_sensitive_member_columns`) :**
    - Trigger `BEFORE INSERT OR UPDATE` en `SECURITY DEFINER`.
-   - Bloque toute tentative d'un utilisateur non-admin authentifié (`auth.uid() IS NOT NULL AND NOT public.is_sbc_admin()`) de modifier `role`, `permissions`, `referent_permissions`, `payment_status`, `wallet_balance` ou `tab_balance`, ou de s'auto-attribuer le rôle `admin` / `referent` à l'inscription.
+   - En `INSERT` (non-admin) : autorise uniquement `role IN ('member', 'daily_member', 'visitor')` et force côté base `payment_status = 'pending'`, `buvette_status = 'pending'`, `wallet_balance = 0`, `tab_balance = 0`, `permissions = NULL`.
+   - En `UPDATE` (non-admin) : bloque toute modification de `role`, `permissions`, `referent_permissions`, `payment_status`, `buvette_status`, `wallet_balance` ou `tab_balance`.
 
 ---
 
@@ -59,7 +61,7 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
 ### Politiques RLS & RPC
 1. **Lecture (`SELECT`) :** Réservée aux administrateurs authentifiés (`public.is_sbc_admin()`).
 2. **Écriture (`ALL`) :** Réservée aux administrateurs authentifiés via `public.is_sbc_admin()` (`USING` et `WITH CHECK`).
-3. **Accès au code cadenas (`public.get_club_lock_code()`) :** RPC `SECURITY DEFINER` réservée aux utilisateurs authentifiés ayant `payment_status = 'paid'` ou `role IN ('admin', 'referent')` (renvoie `NULL` sinon).
+3. **Accès au code cadenas (`public.get_club_lock_code()`) :** RPC `SECURITY DEFINER` réservée aux utilisateurs authentifiés ayant `role IN ('admin', 'referent')` ou (`role = 'member'` AND `payment_status = 'paid'`). Exclut `daily_member` et `visitor` (renvoie `NULL`).
 
 ---
 
@@ -117,3 +119,21 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
 
 1. **`public.sbc_membership_pricing` :**
    - Nouvelle colonne `preregistration_start_date` (`date`, nullable) définissant la date d'ouverture des préinscriptions / prolongations pour la saison concernée (notamment `N+1`).
+
+---
+
+## 10. Cloisonnement des Rôles, Courses & RPC Buvette (`supabase/migration_auth_profiles_cloisonnement.sql`)
+
+1. **`public.sbc_members` (`buvette_status`) :**
+   - Nouvelle colonne `buvette_status` (`text`, défaut `'pending'`, `CHECK IN ('pending', 'active', 'suspended')`).
+   - Assainissement : révocation de `payment_status = 'paid'` pour les comptes `visitor` / `daily_member` sans cotisation annuelle `'paid'`.
+2. **`public.sbc_event_registrations` :**
+   - Nouvelles colonnes de suivi paiement & validation : `amount_due` (`numeric(10,2)`), `payment_status` (`'pending' | 'paid' | 'cancelled'`), `payment_method` (`'virement' | 'cash' | 'autre'`), `validated_by` (`uuid`), `validated_at` (`timestamptz`).
+   - Policy `INSERT` : autorise `admin`, `referent`, `daily_member` et `member` (`paid`), en forçant `payment_status = 'pending'` pour les non-admins. Interdit aux `visitor`.
+3. **`public.sbc_presence` (Règle piste jour de course) :**
+   - Policy `INSERT` : les jours de course (`sbc_events` avec `status = 'open'`, `event_type IN ('sbc_race', 'belgian_championship')`, `event_date = CURRENT_DATE`), seuls les pilotes (`member` / `daily_member`) inscrits à cet événement du jour (plus `admin` / `referent`) peuvent pointer leur présence. Hors jour de course, réservé aux `member` (`paid`) et `admin` / `referent`.
+4. **RPC atomique `public.submit_bar_self_service_order(p_items jsonb)` :**
+   - `SECURITY DEFINER`, `SET search_path = public`, accessible à `authenticated`.
+   - Vérifie l'éligibilité (`admin`/`referent`, `member` `paid`, ou `daily_member`/`visitor` avec `buvette_status = 'active'`).
+   - Applique la règle **zéro découvert** (`wallet_balance >= total`) pour `daily_member` et `visitor`.
+   - Exécute de façon atomique la mise à jour de `wallet_balance`, l'insertion de `bar_orders` / `bar_order_items` et la décrémentation des stocks (`bar_items` + `bar_stock_movements`).

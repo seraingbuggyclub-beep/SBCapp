@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { WorkSession, WorkSessionVolunteer } from '@/types/models';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   getWorkSessions,
   registerToWorkSession,
@@ -350,8 +351,8 @@ export default function WorkSessionPilotSection() {
 
       {/* Modal Choix du Repas & Inscription Pilote */}
       {selectedSessionForReg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-surface border border-primary/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl p-6 space-y-4">
+        <ModalPortal onClose={() => setSelectedSessionForReg(null)}>
+          <div className="bg-surface border border-primary/40 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-4">
             <div className="space-y-1">
               <span className="text-[10px] font-mono text-primary font-bold uppercase">
                 Inscription Bénévole
@@ -412,7 +413,7 @@ export default function WorkSessionPilotSection() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modal Admin Création de Session */}

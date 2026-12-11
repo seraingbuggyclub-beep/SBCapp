@@ -46,7 +46,10 @@ export default function PilotPassCard({
   if (!member) return null;
 
   const payload = getMemberQrPayload(member.id);
-  const theme = getMemberQrTheme(member.payment_status);
+  const theme = getMemberQrTheme(member.payment_status, {
+    role: member.role,
+    buvetteStatus: member.buvette_status,
+  });
   const isPaidCurrent = member.payment_status === 'paid' || member.role === 'admin';
   const fbaInfo = getFbaLabel(isPaidCurrent, currentYearPayment);
 

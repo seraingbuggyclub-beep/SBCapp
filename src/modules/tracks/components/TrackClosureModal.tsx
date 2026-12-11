@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { TrackItem, TrackClosureType } from '@/types/models';
 import { AlertTriangle, Clock, Wrench, X, Check, Calendar, CloudRain } from 'lucide-react';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface TrackClosureModalProps {
   track: TrackItem | null;
@@ -100,9 +101,9 @@ export default function TrackClosureModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fade-in">
+    <ModalPortal isOpen={isOpen && Boolean(track)} onClose={onClose}>
       <div 
-        className="relative w-full max-w-lg bg-surface border border-red-500/40 rounded-2xl shadow-[0_0_35px_rgba(239,68,68,0.2)] overflow-hidden"
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface border border-red-500/40 rounded-2xl shadow-[0_0_35px_rgba(239,68,68,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
@@ -279,6 +280,6 @@ export default function TrackClosureModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

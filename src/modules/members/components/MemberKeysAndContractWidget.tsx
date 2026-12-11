@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { MemberProfile, MemberAssignedKey, CURRENT_REFERENT_CONTRACT_VERSION, getErrorMessage } from '@/types/models';
 import { getMyAssignedKeys } from '@/modules/admin/keys-actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface MemberKeysAndContractWidgetProps {
   member: MemberProfile | null;
@@ -245,8 +246,7 @@ export default function MemberKeysAndContractWidget({
       </div>
 
       {/* Modale de Consultation de la Convention Signée */}
-      {showContractModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+      <ModalPortal isOpen={showContractModal} onClose={() => setShowContractModal(false)}>
           <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto premium-card p-6 md:p-8 rounded-2xl border border-cyan-500/40 relative shadow-2xl space-y-4 font-mono text-xs">
             <button
               onClick={() => setShowContractModal(false)}
@@ -299,8 +299,7 @@ export default function MemberKeysAndContractWidget({
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

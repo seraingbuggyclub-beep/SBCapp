@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   Ban,
   RefreshCw,
+  Coffee,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { MemberProfile, UserRole, ModulePermissionsMap, getErrorMessage } from '@/types/models';
@@ -28,11 +29,13 @@ import { PermissionsMatrix } from './PermissionsMatrix';
 import { getMemberQrPayload, getMemberQrTheme } from '@/modules/members/utils/qrcode';
 import { blacklistAndRevokeMember } from '../blacklist-actions';
 import { syncAllMembersFbaLicenses, syncMyFbaLicense } from '@/modules/members/fba-sync';
+import { updateMemberBuvetteStatus } from '../buvette-status-actions';
 import BlacklistReasonSelector, {
   getSavedRejectionMessage,
   saveRejectionMessage,
 } from './BlacklistReasonSelector';
 import QrCodeModal from '@/modules/members/components/QrCodeModal';
+import ModalPortal from '@/components/ui/ModalPortal';
 import ReferentPermissionsModal from './ReferentPermissionsModal';
 import MemberKeysManager from './MemberKeysManager';
 
@@ -83,6 +86,22 @@ export default function MembersManagementTab({
 
   const [syncingAllFba, setSyncingAllFba] = useState<boolean>(false);
   const [syncingMemberId, setSyncingMemberId] = useState<string | null>(null);
+  const [buvetteLoadingId, setBuvetteLoadingId] = useState<string | null>(null);
+
+  const handleBuvetteStatusChange = async (memberId: string, nextStatus: 'active' | 'suspended') => {
+    setBuvetteLoadingId(memberId);
+    setActionError('');
+    setActionSuccess('');
+    const res = await updateMemberBuvetteStatus(memberId, nextStatus);
+    setBuvetteLoadingId(null);
+    if (!res.success) {
+      setActionError(res.error || 'Erreur mise à jour buvette.');
+      return;
+    }
+    setActionSuccess(nextStatus === 'active' ? 'Accès Buvette activé.' : 'Accès Buvette suspendu.');
+    if (onRefreshMembers) onRefreshMembers();
+    setTimeout(() => setActionSuccess(''), 3500);
+  };
 
   const handleSyncAllFba = async () => {
     setSyncingAllFba(true);
@@ -140,6 +159,9 @@ export default function MembersManagementTab({
 
       if (!matchSearch) return false;
       if (roleFilter === 'all') return true;
+      if (roleFilter === 'pending_validation') {
+        return m.buvette_status === 'pending' || m.payment_status === 'pending';
+      }
       return m.role === roleFilter;
     });
   }, [members, searchQuery, roleFilter]);
@@ -293,11 +315,12 @@ export default function MembersManagementTab({
               className="bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-primary"
             >
               <option value="all">Tous ({members.length})</option>
-              <option value="admin">Admins</option>
+              <option value="pending_validation">À valider</option>
+              <option value="member">Membres annuels</option>
+              <option value="daily_member">One Day</option>
+              <option value="visitor">Visiteurs Buvette</option>
               <option value="referent">Référents</option>
-              <option value="member">Membres</option>
-              <option value="daily_member">Journée</option>
-              <option value="visitor">Visiteurs</option>
+              <option value="admin">Admins</option>
             </select>
           </div>
 
@@ -376,8 +399,8 @@ export default function MembersManagementTab({
                       )}
                     </td>
 
-                    {/* Statut de Cotisation (Badge cliquable pour switcher) */}
-                    <td className="px-5 py-3.5">
+                    {/* Statut de Cotisation & Buvette */}
+                    <td className="px-5 py-3.5 space-y-1.5">
                       <button
                         onClick={() => onUpdateStatus(member.id, member.payment_status || 'pending')}
                         disabled={!canEditMembers}
@@ -407,6 +430,45 @@ export default function MembersManagementTab({
                           </>
                         )}
                       </button>
+
+                      {(member.role === 'visitor' || member.role === 'daily_member' || member.buvette_status !== 'active') && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                            member.buvette_status === 'active'
+                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                              : member.buvette_status === 'suspended'
+                              ? 'bg-secondary/15 text-secondary border-secondary/30'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          }`}>
+                            <Coffee className="w-2.5 h-2.5" />
+                            {member.buvette_status === 'active'
+                              ? 'Buvette active'
+                              : member.buvette_status === 'suspended'
+                              ? 'Buvette suspendue'
+                              : 'Buvette en attente'}
+                          </span>
+                          {canEditMembers && member.buvette_status !== 'active' && (
+                            <button
+                              type="button"
+                              disabled={buvetteLoadingId === member.id}
+                              onClick={() => handleBuvetteStatusChange(member.id, 'active')}
+                              className="px-2 py-0.5 rounded bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                            >
+                              {buvetteLoadingId === member.id ? '...' : 'Activer Buvette'}
+                            </button>
+                          )}
+                          {canEditMembers && member.buvette_status === 'active' && (member.role === 'visitor' || member.role === 'daily_member') && (
+                            <button
+                              type="button"
+                              disabled={buvetteLoadingId === member.id}
+                              onClick={() => handleBuvetteStatusChange(member.id, 'suspended')}
+                              className="px-2 py-0.5 rounded bg-surface hover:bg-secondary/20 border border-[#353535] text-foreground/60 hover:text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                            >
+                              Suspendre
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </td>
 
                     {/* Rôle & Switcher de Rôle */}
@@ -533,7 +595,7 @@ export default function MembersManagementTab({
 
       {/* Modale Détails Pilote avec QR Code & Gestion des Clés */}
       {selectedMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <ModalPortal onClose={() => setSelectedMember(null)}>
           <div className="w-full max-w-2xl premium-card p-6 md:p-7 rounded-2xl border border-[#353535] relative shadow-[0_0_50px_rgba(0,0,0,0.8)] max-h-[90vh] overflow-y-auto space-y-6">
             <button
               onClick={() => setSelectedMember(null)}
@@ -695,13 +757,13 @@ export default function MembersManagementTab({
               </div>
             )}
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modale de Révocation et Mise sur Liste Noire */}
       {blacklistModalMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg premium-card p-6 rounded-lg border border-secondary/50 shadow-2xl relative space-y-4">
+        <ModalPortal onClose={() => setBlacklistModalMember(null)}>
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto premium-card p-6 rounded-lg border border-secondary/50 shadow-2xl relative space-y-4">
             <div className="flex items-center justify-between border-b border-[#353535] pb-3">
               <div className="flex items-center gap-2 text-secondary">
                 <ShieldAlert className="w-5 h-5" />
@@ -759,7 +821,7 @@ export default function MembersManagementTab({
               </div>
             </form>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modale Plein Écran QR Code */}

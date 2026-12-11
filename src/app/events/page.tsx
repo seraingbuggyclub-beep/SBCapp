@@ -2,12 +2,13 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import {
   getActiveEvents,
   getMemberRegistrations,
 } from '@/modules/events/actions';
 import { useEventRegistration } from '@/modules/events/hooks/useEventRegistration';
-import CadenasLock from '@/modules/payments/components/CadenasLock';
+import { getProfileAccess } from '@/modules/members/utils/profile-access';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
 import {
   Trophy,
@@ -49,6 +50,9 @@ interface RegistrationWithEvent extends EventRegistration {
 
 export default function EventsPage() {
   const { user, profile, loading: authLoading, refresh: refreshAuth } = useAuth();
+  const { simulatedProfile } = useSimulation();
+  const effectiveProfile = simulatedProfile || profile;
+  const access = getProfileAccess(effectiveProfile);
   const [events, setEvents] = useState<ClubEvent[]>([]);
   const [registrations, setRegistrations] = useState<RegistrationWithEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
@@ -280,9 +284,31 @@ export default function EventsPage() {
     );
   }
 
+  // Visiteur buvette uniquement -> Accès interdit aux courses
+  if (effectiveProfile && access.isVisitor) {
+    return (
+      <div className="max-w-md mx-auto py-10 space-y-6 text-center">
+        <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535]">
+          <div className="w-12 h-12 rounded-full bg-surface flex items-center justify-center mx-auto mb-4 border border-[#353535] text-secondary">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h3 className="font-anybody font-black text-lg uppercase tracking-tight sport-skew text-white mb-2">
+            Espace Courses Réservé aux Pilotes
+          </h3>
+          <p className="text-xs text-foreground/60 leading-relaxed mb-6 font-mono">
+            Votre compte Visiteur est dédié à la buvette. Passez en compte Membre Annuel depuis votre espace pour participer aux courses du club.
+          </p>
+          <Link href="/dashboard" className="premium-btn text-xs w-full flex items-center justify-center">
+            <span className="transform skew-x-8">Retour à mon espace</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   // Engagements ROI / Assurance non acceptés -> Blocage
-  const hasAgreements = Boolean(profile?.roi_accepted && profile?.insurance_ack);
-  if (user && !hasAgreements) {
+  const hasAgreements = Boolean(effectiveProfile?.roi_accepted && effectiveProfile?.insurance_ack);
+  if ((user || simulatedProfile) && !hasAgreements) {
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
         <div className="premium-card p-6 md:p-8 rounded-lg border-2 border-secondary bg-secondary/10 shadow-[0_0_30px_rgba(255,50,0,0.2)]">
@@ -308,8 +334,8 @@ export default function EventsPage() {
     );
   }
 
-  // Cotisation non payée
-  if (profile && profile.payment_status !== 'paid') {
+  // Cotisation annuelle non payée (pour les membres annuels)
+  if (effectiveProfile && !access.canAccessEvents) {
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
         <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535]">
@@ -343,7 +369,7 @@ export default function EventsPage() {
             Calendrier & <span className="text-primary">Inscriptions</span>
           </h1>
           <p className="text-xs text-foreground/50 font-mono mt-1">
-            Pilote : {profile?.first_name} {profile?.last_name} ({profile?.license_number || 'Licence FBA'})
+            Pilote : {effectiveProfile?.first_name} {effectiveProfile?.last_name} ({effectiveProfile?.license_number || 'Licence FBA'})
           </p>
         </div>
 
@@ -364,20 +390,22 @@ export default function EventsPage() {
             <span className="transform skew-x-8">Courses & Compétitions</span>
           </button>
 
-          <button
-            onClick={() => {
-              setActiveMainTab('work_sessions');
-              resetRegistration();
-            }}
-            className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
-              activeMainTab === 'work_sessions'
-                ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
-                : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
-            }`}
-          >
-            <Wrench className="w-4 h-4" />
-            <span className="transform skew-x-8">Sessions Travaux & Bénévoles</span>
-          </button>
+          {!access.isDailyMember && (
+            <button
+              onClick={() => {
+                setActiveMainTab('work_sessions');
+                resetRegistration();
+              }}
+              className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+                activeMainTab === 'work_sessions'
+                  ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+                  : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
+              }`}
+            >
+              <Wrench className="w-4 h-4" />
+              <span className="transform skew-x-8">Sessions Travaux & Bénévoles</span>
+            </button>
+          )}
         </div>
       </div>
 

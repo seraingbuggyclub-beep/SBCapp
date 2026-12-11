@@ -8,6 +8,7 @@ import {
   requestAccountDeletion,
 } from '../actions';
 import { CLUB_CONFIG } from '@/config/club';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   ShieldCheck,
   Download,
@@ -276,8 +277,7 @@ export default function MemberPrivacyCenter({
       </div>
 
       {/* Modale de Confirmation de Suppression */}
-      {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+      <ModalPortal isOpen={deleteModalOpen} onClose={() => setDeleteModalOpen(false)} overlayClassName="bg-black/85 backdrop-blur-md">
           <div className="w-full max-w-md bg-[#0f0f0f] border border-secondary/40 rounded-2xl p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-secondary">
               <AlertCircle className="w-6 h-6" />
@@ -305,8 +305,7 @@ export default function MemberPrivacyCenter({
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

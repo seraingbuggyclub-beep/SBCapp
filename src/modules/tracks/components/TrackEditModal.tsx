@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { TrackItem, TrackClosureType } from '@/types/models';
 import { createTrack, updateTrack } from '../actions';
 import { Flag, X, Check, Loader2, AlertTriangle, Clock, Wrench, CloudRain, Hash } from 'lucide-react';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface TrackEditModalProps {
   isOpen: boolean;
@@ -109,8 +110,8 @@ export default function TrackEditModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-surface border border-[#353535] rounded-xl w-full max-w-lg overflow-hidden shadow-2xl animate-scale-up">
+    <ModalPortal isOpen={isOpen} onClose={onClose}>
+      <div className="bg-surface border border-[#353535] rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-up">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[#353535] bg-surface-high">
           <div className="flex items-center gap-2.5">
@@ -311,6 +312,6 @@ export default function TrackEditModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

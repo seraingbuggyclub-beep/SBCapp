@@ -11,6 +11,7 @@ import {
   Info,
 } from 'lucide-react';
 import { generateSepaQrPayload, SBC_BANK_DETAILS } from '@/modules/payments/utils/sepa-qr';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface BarRechargeModalProps {
   member: { id: string; first_name: string; last_name: string; wallet_balance?: number } | null;
@@ -42,9 +43,8 @@ export default function BarRechargeModal({ member, isOpen, onClose }: BarRecharg
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg bg-[#121212] border border-[#353535] rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.9)]">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md">
+      <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#121212] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)]">
         {/* Header */}
         <div className="p-5 border-b border-[#353535] bg-surface flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -213,6 +213,6 @@ export default function BarRechargeModal({ member, isOpen, onClose }: BarRecharg
           </button>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

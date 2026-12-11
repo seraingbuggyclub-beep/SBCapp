@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { TrackItem, VisitorAttendanceInput } from '@/types/models';
 import { registerVisitorAttendance } from '../actions';
 import { X, UserPlus, Save, AlertCircle, ShieldCheck } from 'lucide-react';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface VisitorAttendanceModalProps {
   isOpen: boolean;
@@ -56,10 +57,8 @@ export default function VisitorAttendanceModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative z-10 w-full max-w-md bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md">
+      <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col">
         {/* Header */}
         <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
           <div className="flex items-center gap-2.5">
@@ -164,6 +163,6 @@ export default function VisitorAttendanceModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

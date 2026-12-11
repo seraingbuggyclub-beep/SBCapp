@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Wrench, Calendar, Clock, Users, Coffee, Utensils, Plus, Trash2, Loader2 } from 'lucide-react';
 import { CreateWorkSessionInput } from '@/types/models';
 import { createWorkSession } from '../work-actions';
+import ModalPortal from '@/components/ui/ModalPortal';
 
 interface WorkSessionAdminModalProps {
   isOpen: boolean;
@@ -81,7 +82,7 @@ export default function WorkSessionAdminModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+    <ModalPortal isOpen={isOpen} onClose={onClose}>
       <div className="bg-surface border border-primary/30 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         {/* En-tête */}
         <div className="px-6 py-4 bg-surface-high border-b border-[#353535] flex items-center justify-between">
@@ -267,6 +268,6 @@ export default function WorkSessionAdminModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

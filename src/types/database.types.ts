@@ -65,6 +65,8 @@ export interface Database {
           referent_contract_version?: string | null
           wallet_balance: number
           tab_balance: number
+          buvette_status: string
+          role?: string
           consent_email_club_news: boolean
           consent_email_events: boolean
           consent_image_rights: boolean
@@ -102,6 +104,8 @@ export interface Database {
           referent_contract_version?: string | null
           wallet_balance?: number
           tab_balance?: number
+          buvette_status?: string
+          role?: string
           consent_email_club_news?: boolean
           consent_email_events?: boolean
           consent_image_rights?: boolean
@@ -139,6 +143,8 @@ export interface Database {
           referent_contract_version?: string | null
           wallet_balance?: number
           tab_balance?: number
+          buvette_status?: string
+          role?: string
           consent_email_club_news?: boolean
           consent_email_events?: boolean
           consent_image_rights?: boolean
@@ -327,6 +333,11 @@ export interface Database {
           selected_categories: Json | null
           transponder_id: string | null
           total_paid: number
+          amount_due: number
+          payment_status: string
+          payment_method: string | null
+          validated_by: string | null
+          validated_at: string | null
           created_at: string | null
         }
         Insert: {
@@ -339,6 +350,11 @@ export interface Database {
           selected_categories?: Json | null
           transponder_id?: string | null
           total_paid?: number
+          amount_due?: number
+          payment_status?: string
+          payment_method?: string | null
+          validated_by?: string | null
+          validated_at?: string | null
           created_at?: string | null
         }
         Update: {
@@ -351,6 +367,11 @@ export interface Database {
           selected_categories?: Json | null
           transponder_id?: string | null
           total_paid?: number
+          amount_due?: number
+          payment_status?: string
+          payment_method?: string | null
+          validated_by?: string | null
+          validated_at?: string | null
           created_at?: string | null
         }
         Relationships: [
@@ -971,6 +992,16 @@ export interface Database {
           input_code: string
         }
         Returns: boolean
+      }
+      get_club_lock_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string | null
+      }
+      submit_bar_self_service_order: {
+        Args: {
+          p_items: Json
+        }
+        Returns: Json
       }
     }
     Enums: {

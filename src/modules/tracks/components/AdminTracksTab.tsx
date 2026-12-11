@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import { useAuth } from '@/hooks/useAuth';
+import ModalPortal from '@/components/ui/ModalPortal';
 import TrackClosureModal from './TrackClosureModal';
 import TrackEditModal from './TrackEditModal';
 
@@ -471,8 +472,8 @@ export default function AdminTracksTab({ canEdit = true, isSimulated = false }: 
 
       {/* Dialogue de confirmation de suppression */}
       {deletingTrack && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-surface border border-red-500/30 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-scale-up">
+        <ModalPortal onClose={() => setDeletingTrack(null)}>
+          <div className="bg-surface border border-red-500/30 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl animate-scale-up">
             <div className="flex items-center gap-3 text-red-400">
               <div className="p-2.5 rounded-lg bg-red-500/15 border border-red-500/30">
                 <AlertTriangle className="w-6 h-6" />
@@ -508,7 +509,7 @@ export default function AdminTracksTab({ canEdit = true, isSimulated = false }: 
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

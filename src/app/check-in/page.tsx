@@ -2,7 +2,10 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import { getMemberActivePresence } from '@/modules/presence/actions';
+import { getActiveEvents, getMemberRegistrations } from '@/modules/events/actions';
+import { getProfileAccess } from '@/modules/members/utils/profile-access';
 import CheckInToggle from '@/modules/presence/components/CheckInToggle';
 import AutoScanBanner from '@/modules/presence/components/AutoScanBanner';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
@@ -12,33 +15,75 @@ import { PresenceSession } from '@/types/models';
 
 export default function CheckInPage() {
   const { user, profile, loading: authLoading } = useAuth();
+  const { simulatedProfile } = useSimulation();
+  const effectiveProfile = simulatedProfile || profile;
+  const activeUserId = simulatedProfile?.id || user?.id;
+  const access = getProfileAccess(effectiveProfile);
   const [activePresence, setActivePresence] = useState<PresenceSession | null>(null);
   const [presenceLoading, setPresenceLoading] = useState(true);
+  const [raceDayLockReason, setRaceDayLockReason] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
 
-    async function fetchPresence() {
-      if (user && profile?.payment_status === 'paid') {
+    async function fetchPresenceAndRaceRule() {
+      if (activeUserId && access.canAccessCheckIn) {
         setPresenceLoading(true);
-        const { data } = await getMemberActivePresence(user.id);
-        if (isMounted) {
-          setActivePresence((data as PresenceSession) || null);
-          setPresenceLoading(false);
+        const today = new Date().toISOString().split('T')[0];
+        const [{ data: presData }, { data: eventsData }, { data: regsData }] = await Promise.all([
+          simulatedProfile ? Promise.resolve({ data: null }) : getMemberActivePresence(activeUserId),
+          getActiveEvents(),
+          getMemberRegistrations(activeUserId),
+        ]);
+
+        if (!isMounted) return;
+        setActivePresence((presData as PresenceSession) || null);
+
+        const todayRaces = (eventsData || []).filter(
+          (e) =>
+            e.event_date === today &&
+            e.status === 'open' &&
+            (e.event_type === 'sbc_race' || e.event_type === 'belgian_championship')
+        );
+
+        if (!access.isStaff) {
+          if (todayRaces.length > 0) {
+            const raceIds = new Set(todayRaces.map((r) => r.id));
+            const hasTodayReg = (regsData || []).some(
+              (reg: { event_id: string; payment_status?: string }) =>
+                raceIds.has(reg.event_id) && reg.payment_status !== 'cancelled'
+            );
+            setRaceDayLockReason(
+              hasTodayReg
+                ? null
+                : "Une course officielle a lieu aujourd'hui. L'accès piste est réservé aux pilotes inscrits à l'événement du jour."
+            );
+          } else if (access.isDailyMember) {
+            setRaceDayLockReason(
+              "Le check-in piste libre est réservé aux membres annuels. Votre compte One Day donne accès uniquement les jours de course sur inscription."
+            );
+          } else {
+            setRaceDayLockReason(null);
+          }
+        } else {
+          setRaceDayLockReason(null);
         }
+
+        setPresenceLoading(false);
       } else {
         if (isMounted) {
           setActivePresence(null);
+          setRaceDayLockReason(null);
           setPresenceLoading(false);
         }
       }
     }
 
-    fetchPresence();
+    fetchPresenceAndRaceRule();
     return () => { isMounted = false; };
-  }, [user, profile?.payment_status]);
+  }, [activeUserId, simulatedProfile, access.canAccessCheckIn, access.isStaff, access.isDailyMember]);
 
-  if (authLoading || (user && profile?.payment_status === 'paid' && presenceLoading)) {
+  if (authLoading || (activeUserId && access.canAccessCheckIn && presenceLoading)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-100 gap-2 font-mono text-xs">
         <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
@@ -48,7 +93,7 @@ export default function CheckInPage() {
   }
 
   // Non connecté
-  if (!user) {
+  if (!user && !simulatedProfile) {
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
         <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535]">
@@ -70,8 +115,30 @@ export default function CheckInPage() {
     );
   }
 
-  // Engagements ROI / Assurance non acceptés → Blocage strict
-  const hasAgreements = Boolean(profile?.roi_accepted && profile?.insurance_ack);
+  // Visiteur buvette uniquement -> Blocage strict
+  if (effectiveProfile && access.isVisitor) {
+    return (
+      <div className="max-w-md mx-auto py-10 space-y-6 text-center">
+        <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535]">
+          <div className="w-12 h-12 rounded-full bg-surface flex items-center justify-center mx-auto mb-4 border border-[#353535] text-secondary">
+            <KeyRound className="w-6 h-6" />
+          </div>
+          <h3 className="font-anybody font-black text-lg uppercase tracking-tight sport-skew text-white mb-2">
+            Accès Piste Réservé aux Pilotes
+          </h3>
+          <p className="text-xs text-foreground/60 leading-relaxed mb-6 font-mono">
+            Votre compte Visiteur est dédié à la buvette et ne permet pas l&apos;enregistrement sur site.
+          </p>
+          <Link href="/dashboard" className="premium-btn text-xs w-full flex items-center justify-center">
+            <span className="transform skew-x-8">Retour à mon espace</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Engagements ROI / Assurance non acceptés -> Blocage strict
+  const hasAgreements = Boolean(effectiveProfile?.roi_accepted && effectiveProfile?.insurance_ack);
   if (!hasAgreements) {
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
@@ -94,8 +161,8 @@ export default function CheckInPage() {
     );
   }
 
-  // Cotisation non en règle
-  if (profile?.payment_status !== 'paid') {
+  // Cotisation non en règle (membre annuel non payé)
+  if (!access.canAccessCheckIn) {
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
         <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535]">
@@ -117,7 +184,30 @@ export default function CheckInPage() {
     );
   }
 
-  // En ordre → Afficher le module de présence complet
+  // Règle jour de course / One Day hors course
+  if (raceDayLockReason) {
+    return (
+      <div className="max-w-md mx-auto py-10 space-y-6 text-center">
+        <div className="premium-card p-6 md:p-8 rounded-lg border border-primary/40">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 border border-primary/30 text-primary">
+            <KeyRound className="w-6 h-6" />
+          </div>
+          <h3 className="font-anybody font-black text-lg uppercase tracking-tight sport-skew text-white mb-2">
+            Accès Piste Restreint
+          </h3>
+          <p className="text-xs text-foreground/75 leading-relaxed mb-6 font-mono">
+            {raceDayLockReason}
+          </p>
+          <Link href="/events" className="premium-btn text-xs w-full flex items-center justify-center">
+            <span className="transform skew-x-8">Voir les courses du club</span>
+          </Link>
+        </div>
+        <FbaDisclaimer />
+      </div>
+    );
+  }
+
+  // En ordre -> Afficher le module de présence complet
   return (
     <div className="max-w-4xl mx-auto space-y-6 py-4">
       {/* Header */}
@@ -127,7 +217,7 @@ export default function CheckInPage() {
             Enregistrement <span className="text-primary">Sur Site</span>
           </h1>
           <p className="text-xs text-foreground/50 font-mono mt-1">
-            Pilote : {profile?.first_name} {profile?.last_name} • Licence: {profile?.license_number || 'Non encodée'}
+            Pilote : {effectiveProfile?.first_name} {effectiveProfile?.last_name} • Licence: {effectiveProfile?.license_number || 'Non encodée'}
           </p>
         </div>
         <div className="flex items-center gap-1 bg-success/15 border border-success/30 px-3 py-1 rounded text-[10px] text-success font-mono font-bold uppercase tracking-wider">
@@ -139,7 +229,7 @@ export default function CheckInPage() {
       {/* Scan QR Code (?auto=1) */}
       <Suspense fallback={null}>
         <AutoScanBanner
-          memberId={user.id}
+          memberId={activeUserId || ''}
           onValidated={(session) => {
             if (session) setActivePresence(session);
           }}
@@ -150,7 +240,7 @@ export default function CheckInPage() {
       <FbaDisclaimer />
 
       {/* Module principal check-in complet */}
-      <CheckInToggle memberId={user.id} initialPresence={activePresence} />
+      <CheckInToggle memberId={activeUserId || ''} initialPresence={activePresence} />
     </div>
   );
 }

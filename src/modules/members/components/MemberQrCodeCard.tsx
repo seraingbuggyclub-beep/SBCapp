@@ -35,7 +35,11 @@ export default function MemberQrCodeCard({
   if (!member) return null;
 
   const payload = getMemberQrPayload(member.id);
-  const theme = getMemberQrTheme(member.payment_status);
+  const theme = getMemberQrTheme(member.payment_status, {
+    role: member.role,
+    buvetteStatus: member.buvette_status,
+  });
+  const isNonAnnual = member.role === 'visitor' || member.role === 'daily_member';
 
   const today = new Date().toISOString().split('T')[0];
   const preregDate = nextYearPricing?.preregistration_start_date || null;
@@ -63,7 +67,7 @@ export default function MemberQrCodeCard({
             </div>
             <div>
               <span className="font-anybody font-black text-xs uppercase tracking-wider text-white block">
-                Pass Pilote Officiel
+                {isNonAnnual ? 'Pass Buvette SBC' : 'Pass Pilote Officiel'}
               </span>
               <span className="text-[10px] font-mono text-foreground/50">
                 Seraing Buggy Club

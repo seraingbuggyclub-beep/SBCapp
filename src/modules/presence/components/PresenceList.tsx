@@ -37,7 +37,7 @@ export default function PresenceList({ presences }: PresenceListProps) {
   };
 
   return (
-    <div className="w-full premium-card rounded-lg overflow-hidden border border-[#353535] flex flex-col justify-between">
+    <div className="w-full h-full premium-card rounded-lg overflow-hidden border border-[#353535] flex flex-col justify-between">
       <div>
         {/* Header bar */}
         <div className="bg-surface-dim px-5 py-4 border-b border-[#353535] flex items-center justify-between">

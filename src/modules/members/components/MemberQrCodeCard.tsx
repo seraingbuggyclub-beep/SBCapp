@@ -50,7 +50,7 @@ export default function MemberQrCodeCard({
   return (
     <>
       <div
-        className={`bg-surface border rounded-2xl p-5 relative overflow-hidden transition-all duration-300 shadow-[4px_4px_0px_#000] flex flex-col justify-between gap-4 ${theme.containerBorder} ${className}`}
+        className={`h-full bg-surface border rounded-2xl p-5 relative overflow-hidden transition-all duration-300 shadow-[4px_4px_0px_#000] flex flex-col justify-between gap-4 ${theme.containerBorder} ${className}`}
       >
         {/* Glow background effect */}
         <div

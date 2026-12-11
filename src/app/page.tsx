@@ -128,7 +128,7 @@ export default async function LandingPage() {
       <PinnedBriefBanner announcement={pinnedAnnouncement} />
 
       {/* Main content in a centered container */}
-      <div className="w-full max-w-6xl mx-auto px-6 py-10 space-y-8 relative z-10">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8 relative z-10">
         
         {/* Live Track Status & Weather */}
         <section>
@@ -146,7 +146,7 @@ export default async function LandingPage() {
         )}
 
         {/* Pilote Pass & Pilotes en Piste (Grille 50/50) */}
-        <section className={profile ? "grid grid-cols-1 lg:grid-cols-2 gap-6 items-start" : "max-w-3xl mx-auto"}>
+        <section className={profile ? "grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch" : "max-w-3xl mx-auto"}>
           {profile && (
             <MemberQrCodeCard
               member={profile}

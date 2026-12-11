@@ -197,60 +197,65 @@ export default function WeatherWidget() {
   const weatherInfo = getWeatherInfo(weather.weatherCode, weather.isDay);
 
   return (
-    <div className={`bg-linear-to-r ${weatherInfo.bgColor} bg-surface border border-[#353535] rounded-xl p-4 shadow-[4px_4px_0px_#000] relative overflow-hidden transition-all duration-300`}>
-      {/* Subtle top indicator */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {/* Left: Weather condition and Location */}
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-background/80 border border-[#353535] flex items-center justify-center shadow-inner shrink-0">
+    <div className={`w-full bg-linear-to-r ${weatherInfo.bgColor} bg-surface border border-[#353535] rounded-xl p-4 shadow-[4px_4px_0px_#000] relative overflow-hidden transition-all duration-300`}>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-stretch w-full">
+        {/* 1. Température + condition */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-background/80 border border-[#353535] flex items-center justify-center shadow-inner shrink-0">
             {weatherInfo.icon}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-anybody font-black text-2xl text-white tracking-tight">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <span className="font-anybody font-black text-xl sm:text-2xl text-white tracking-tight">
                 {weather.temperature}°C
               </span>
-              <span className="text-[11px] font-mono text-foreground/50 uppercase px-2 py-0.5 rounded bg-background/60 border border-[#353535]">
+              <span className="text-[10px] sm:text-[11px] font-mono text-foreground/60 uppercase px-1.5 sm:px-2 py-0.5 rounded bg-background/60 border border-[#353535] truncate">
                 {weatherInfo.label}
               </span>
             </div>
-            <div className="text-[11px] font-mono text-foreground/60 flex items-center gap-1.5 mt-0.5">
-              <span>Seraing (Piste SBC)</span>
-              <span>•</span>
-              <span className="text-foreground/40">Ressenti {weather.apparentTemperature}°C</span>
-            </div>
+            <span className="text-[10px] font-mono text-foreground/50 block truncate mt-0.5">
+              Seraing (Piste SBC)
+            </span>
           </div>
         </div>
 
-        {/* Right: Metrics (Wind & Rain probability) */}
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          {/* Vent */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background/60 border border-[#353535]">
-            <Wind className="w-4 h-4 text-cyan-400" />
-            <div className="flex flex-col">
-              <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none">Vent</span>
-              <span className="text-xs font-mono font-bold text-white leading-tight">
-                {weather.windSpeed} <span className="text-[10px] text-foreground/60 font-normal">km/h</span>
-              </span>
-            </div>
+        {/* 2. Ressenti */}
+        <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
+          <Thermometer className="w-4 h-4 text-primary shrink-0" />
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none">Ressenti</span>
+            <span className="text-xs font-mono font-bold text-white leading-tight mt-0.5">
+              {weather.apparentTemperature}°C
+            </span>
           </div>
+        </div>
 
-          {/* Probabilité de Pluie */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background/60 border border-[#353535]">
-            <Droplets className="w-4 h-4 text-blue-400" />
-            <div className="flex flex-col">
-              <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none">Risque Pluie</span>
-              <span className={`text-xs font-mono font-bold leading-tight ${weather.precipitationProbability > 40 ? 'text-amber-400' : 'text-white'}`}>
+        {/* 3. Vent */}
+        <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
+          <Wind className="w-4 h-4 text-cyan-400 shrink-0" />
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none">Vent</span>
+            <span className="text-xs font-mono font-bold text-white leading-tight mt-0.5">
+              {weather.windSpeed} <span className="text-[10px] text-foreground/60 font-normal">km/h</span>
+            </span>
+          </div>
+        </div>
+
+        {/* 4. Risque Pluie + Bouton rafraîchir */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Droplets className="w-4 h-4 text-blue-400 shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none truncate">Risque Pluie</span>
+              <span className={`text-xs font-mono font-bold leading-tight mt-0.5 ${weather.precipitationProbability > 40 ? 'text-amber-400' : 'text-white'}`}>
                 {weather.precipitationProbability} <span className="text-[10px] text-foreground/60 font-normal">%</span>
               </span>
             </div>
           </div>
-
-          {/* Bouton rafraîchir discret */}
           <button
             onClick={() => fetchWeather(false)}
             disabled={loading}
-            className="p-2 rounded-lg bg-background/60 hover:bg-surface-high border border-[#353535] text-foreground/40 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-md bg-surface hover:bg-surface-high border border-[#353535] text-foreground/40 hover:text-white transition-colors cursor-pointer shrink-0"
             title={`Dernière mise à jour à ${weather.lastUpdated}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-primary' : ''}`} />

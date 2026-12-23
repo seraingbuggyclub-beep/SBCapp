@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { createMemberProfile } from '../actions';
 import { createMemberProfileSchema, SignUpRole } from '../schemas/auth.schema';
 import { checkBlacklistStatus } from '@/modules/admin/blacklist-actions';
 import { isMinorAge } from '../utils/age';
@@ -118,42 +117,35 @@ export default function AuthForm() {
         password,
         options: {
           data: {
-            first_name: firstName,
-            last_name: lastName,
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
             role: regRole,
+            phone: fields.phone.trim() || null,
+            street_number: fields.streetNumber.trim() || null,
+            zip_code: fields.zipCode.trim() || null,
+            city: fields.city.trim() || null,
+            birth_date: fields.birthDate.trim() || null,
+            transponder_number: fields.transponderNumber.trim() || null,
+            roi_accepted: isPilot ? fields.roiAccepted : false,
+            insurance_ack: isPilot ? fields.insuranceAck : false,
+            guardian_name: minor ? fields.guardianName.trim() || null : null,
+            guardian_email: minor ? fields.guardianEmail.trim() || null : null,
+            guardian_consent: minor ? fields.guardianConsent : false,
+            consent_email_club_news: fields.consentEmailClubNews,
+            consent_email_events: fields.consentEmailEvents,
+            consent_image_rights: fields.consentImageRights,
           },
         },
       });
       if (authError) throw authError;
 
-      if (authData.user) {
-        const res = await createMemberProfile({
-          id: authData.user.id,
-          email,
-          first_name: firstName,
-          last_name: lastName,
-          role: regRole,
-          phone: fields.phone || undefined,
-          street_number: fields.streetNumber || undefined,
-          zip_code: fields.zipCode || undefined,
-          city: fields.city || undefined,
-          birth_date: fields.birthDate || undefined,
-          transponder_number: fields.transponderNumber || undefined,
-          roi_accepted: isPilot ? fields.roiAccepted : false,
-          roi_accepted_at: isPilot && fields.roiAccepted ? nowIso : null,
-          insurance_ack: isPilot ? fields.insuranceAck : false,
-          insurance_ack_at: isPilot && fields.insuranceAck ? nowIso : null,
-          guardian_name: minor ? fields.guardianName.trim() : null,
-          guardian_email: minor ? fields.guardianEmail.trim() : null,
-          guardian_consent_at: minor && fields.guardianConsent ? nowIso : null,
-          consent_email_club_news: fields.consentEmailClubNews,
-          consent_email_events: fields.consentEmailEvents,
-          consent_image_rights: fields.consentImageRights,
-        });
-        if (res.error) throw new Error(res.error);
+      // Le profil sbc_members et les logs RGPD sont créés atomiquement par le trigger
+      // PostgreSQL on_auth_user_created (AFTER INSERT ON auth.users).
+      if (authData.session) {
+        setSuccessMsg('Inscription enregistrée (en attente de validation). Vous pouvez accéder à votre espace.');
+      } else {
+        setSuccessMsg('Inscription enregistrée (en attente de validation). Vérifiez votre boîte mail pour confirmer votre compte avant de vous connecter.');
       }
-
-      setSuccessMsg('Inscription enregistrée (en attente de validation). Vous pouvez vous connecter.');
       setIsSignUp(false);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Une erreur est survenue lors de l'authentification.");

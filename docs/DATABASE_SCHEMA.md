@@ -36,7 +36,7 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
 - `permissions` (`jsonb`) — droits modulaires des administrateurs
 - `referent_permissions` (`jsonb`) — matrice 1:1 des prérogatives des référents
 - `payment_status` (`text` : `'pending' | 'paid' | 'expired'`)
-- `buvette_status` (`text` : `'pending' | 'active' | 'suspended'`) — validation humaine de l'accès buvette self-service pour `daily_member` et `visitor`
+- `buvette_status` (`text` : `'pending' | 'active' | 'suspended'`) — statut d'accès buvette self-service (`'active'` dès la création pour `visitor` et `daily_member` ; suspendable par un admin en cas d'abus)
 
 ### Politiques RLS & Trigger de protection
 1. **Lecture (`SELECT`) :**
@@ -49,7 +49,7 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
    - Les administrateurs (`public.is_sbc_admin()`) peuvent modifier toutes les fiches.
 4. **Verrouillage des colonnes sensibles (`trg_sbc_protect_sensitive_member_columns`) :**
    - Trigger `BEFORE INSERT OR UPDATE` en `SECURITY DEFINER`.
-   - En `INSERT` (non-admin) : autorise uniquement `role IN ('member', 'daily_member', 'visitor')` et force côté base `payment_status = 'pending'`, `buvette_status = 'pending'`, `wallet_balance = 0`, `tab_balance = 0`, `permissions = NULL`.
+   - En `INSERT` (non-admin) : autorise uniquement `role IN ('member', 'daily_member', 'visitor')` et force côté base `payment_status = 'pending'`, `buvette_status = 'active'` pour `visitor`/`daily_member` (sinon `'pending'`), `wallet_balance = 0`, `tab_balance = 0`, `permissions = NULL`.
    - En `UPDATE` (non-admin) : bloque toute modification de `role`, `permissions`, `referent_permissions`, `payment_status`, `buvette_status`, `wallet_balance` ou `tab_balance`.
 
 ---
@@ -137,3 +137,17 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Vérifie l'éligibilité (`admin`/`referent`, `member` `paid`, ou `daily_member`/`visitor` avec `buvette_status = 'active'`).
    - Applique la règle **zéro découvert** (`wallet_balance >= total`) pour `daily_member` et `visitor`.
    - Exécute de façon atomique la mise à jour de `wallet_balance`, l'insertion de `bar_orders` / `bar_order_items` et la décrémentation des stocks (`bar_items` + `bar_stock_movements`).
+
+---
+
+## 11. Activation Buvette Directe (`supabase/migration_visitor_daily_buvette_active.sql`)
+
+1. **`public.handle_new_user()` et `public.sbc_protect_sensitive_member_columns()` :**
+   - `buvette_status` est désormais initialisé à `'active'` dès la création pour `visitor` et `daily_member` (sans validation admin préalable), et reste `'pending'` pour les autres rôles tant que la cotisation n'est pas validée.
+   - `payment_status` reste forcé à `'pending'` côté serveur.
+2. **Rattrapage des comptes existants :**
+   - Les comptes `visitor` et `daily_member` avec `buvette_status = 'pending'` sont passés à `'active'`, sans toucher aux comptes `'suspended'`.
+3. **Ardoise et cloisonnement inchangés :**
+   - Le self-service (`submit_bar_self_service_order`) conserve la règle **zéro découvert** pour `visitor` et `daily_member`.
+   - Le terminal POS (`BarPosTerminal` / `pos-actions.ts`) laisse le responsable buvette choisir librement entre paiement direct et ardoise (`TAB`).
+   - L'accès piste, code cadenas, événements et gestion buvette reste strictement cloisonné.

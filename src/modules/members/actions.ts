@@ -69,7 +69,7 @@ export async function createMemberProfile(profile: MemberProfileCreateInput): Pr
       consent_whatsapp_group: false,
       consent_updated_at: nowIso,
       payment_status: 'pending',
-      buvette_status: 'pending',
+      buvette_status: parsed.role === 'visitor' || parsed.role === 'daily_member' ? 'active' : 'pending',
       updated_at: nowIso,
     })
     .select()

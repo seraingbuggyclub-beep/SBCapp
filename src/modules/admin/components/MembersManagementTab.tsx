@@ -160,7 +160,8 @@ export default function MembersManagementTab({
       if (!matchSearch) return false;
       if (roleFilter === 'all') return true;
       if (roleFilter === 'pending_validation') {
-        return m.buvette_status === 'pending' || m.payment_status === 'pending';
+        const needsCotisation = m.role !== 'visitor' && m.role !== 'daily_member';
+        return m.buvette_status === 'pending' || (needsCotisation && m.payment_status === 'pending');
       }
       return m.role === roleFilter;
     });
@@ -401,35 +402,41 @@ export default function MembersManagementTab({
 
                     {/* Statut de Cotisation & Buvette */}
                     <td className="px-5 py-3.5 space-y-1.5">
-                      <button
-                        onClick={() => onUpdateStatus(member.id, member.payment_status || 'pending')}
-                        disabled={!canEditMembers}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 ${
-                          member.payment_status === 'paid'
-                            ? 'bg-success/15 text-success border-success/30 hover:bg-success/25'
-                            : member.payment_status === 'expired'
-                            ? 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25'
-                            : 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/25'
-                        }`}
-                        title="Cliquer pour basculer le statut"
-                      >
-                        {member.payment_status === 'paid' ? (
-                          <>
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>En ordre</span>
-                          </>
-                        ) : member.payment_status === 'expired' ? (
-                          <>
-                            <XCircle className="w-3 h-3" />
-                            <span>Expiré</span>
-                          </>
-                        ) : (
-                          <>
-                            <AlertTriangle className="w-3 h-3" />
-                            <span>En attente</span>
-                          </>
-                        )}
-                      </button>
+                      {member.role === 'visitor' || member.role === 'daily_member' ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-surface text-foreground/50 border-[#353535]">
+                          <span>Sans cotisation</span>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => onUpdateStatus(member.id, member.payment_status || 'pending')}
+                          disabled={!canEditMembers}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 ${
+                            member.payment_status === 'paid'
+                              ? 'bg-success/15 text-success border-success/30 hover:bg-success/25'
+                              : member.payment_status === 'expired'
+                              ? 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25'
+                              : 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/25'
+                          }`}
+                          title="Cliquer pour basculer le statut"
+                        >
+                          {member.payment_status === 'paid' ? (
+                            <>
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>En ordre</span>
+                            </>
+                          ) : member.payment_status === 'expired' ? (
+                            <>
+                              <XCircle className="w-3 h-3" />
+                              <span>Expiré</span>
+                            </>
+                          ) : (
+                            <>
+                              <AlertTriangle className="w-3 h-3" />
+                              <span>En attente</span>
+                            </>
+                          )}
+                        </button>
+                      )}
 
                       {(member.role === 'visitor' || member.role === 'daily_member' || member.buvette_status !== 'active') && (
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -536,18 +543,26 @@ export default function MembersManagementTab({
                     {/* Actions : QR Code & Fiche Pilote & Blacklist */}
                     <td className="px-5 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => setQrModalMember(member)}
-                          className={`p-1.5 rounded border transition-all cursor-pointer inline-flex items-center gap-1 text-[10px] ${
-                            member.payment_status === 'paid'
-                              ? 'bg-green-500/10 border-green-500/30 text-green-400 hover:bg-green-500/20'
-                              : 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20'
-                          }`}
-                          title={`Pass QR Code (${member.payment_status === 'paid' ? 'En ordre' : 'Cotisation non réglée'})`}
-                        >
-                          <QrCode className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline font-mono">QR</span>
-                        </button>
+                        {(() => {
+                          const qrTheme = getMemberQrTheme(member.payment_status, {
+                            role: member.role,
+                            buvetteStatus: member.buvette_status,
+                          });
+                          return (
+                            <button
+                              onClick={() => setQrModalMember(member)}
+                              className={`p-1.5 rounded border transition-all cursor-pointer inline-flex items-center gap-1 text-[10px] ${
+                                qrTheme.isPaid
+                                  ? 'bg-green-500/10 border-green-500/30 text-green-400 hover:bg-green-500/20'
+                                  : 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20'
+                              }`}
+                              title={`Pass QR Code (${qrTheme.statusLabel})`}
+                            >
+                              <QrCode className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline font-mono">QR</span>
+                            </button>
+                          );
+                        })()}
 
                         <button
                           onClick={() => setSelectedMember(member)}
@@ -616,7 +631,10 @@ export default function MembersManagementTab({
 
             {/* QR Code Card inside details modal */}
             {(() => {
-              const theme = getMemberQrTheme(selectedMember.payment_status);
+              const theme = getMemberQrTheme(selectedMember.payment_status, {
+                role: selectedMember.role,
+                buvetteStatus: selectedMember.buvette_status,
+              });
               const payload = getMemberQrPayload(selectedMember.id);
 
               return (
@@ -676,15 +694,21 @@ export default function MembersManagementTab({
                   </div>
                   <div>
                     <span className="text-[9px] text-foreground/45 uppercase tracking-wider block mb-0.5">Cotisation</span>
-                    <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
-                      selectedMember.payment_status === 'paid'
-                        ? 'bg-success/10 text-success border-success/20'
-                        : selectedMember.payment_status === 'expired'
-                        ? 'bg-secondary/10 text-secondary border-secondary/20'
-                        : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20'
-                    }`}>
-                      {selectedMember.payment_status === 'paid' ? 'En ordre' : selectedMember.payment_status === 'expired' ? 'Expiré' : 'En attente'}
-                    </span>
+                    {selectedMember.role === 'visitor' || selectedMember.role === 'daily_member' ? (
+                      <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border bg-surface text-foreground/50 border-[#353535]">
+                        Sans cotisation
+                      </span>
+                    ) : (
+                      <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                        selectedMember.payment_status === 'paid'
+                          ? 'bg-success/10 text-success border-success/20'
+                          : selectedMember.payment_status === 'expired'
+                          ? 'bg-secondary/10 text-secondary border-secondary/20'
+                          : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20'
+                      }`}>
+                        {selectedMember.payment_status === 'paid' ? 'En ordre' : selectedMember.payment_status === 'expired' ? 'Expiré' : 'En attente'}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

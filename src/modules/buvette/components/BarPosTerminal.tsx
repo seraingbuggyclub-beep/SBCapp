@@ -26,6 +26,7 @@ import BarCashRegisterOpenModal from './BarCashRegisterOpenModal';
 import ModalPortal from '@/components/ui/ModalPortal';
 import BarProductCard from './BarProductCard';
 import { sortBarItems } from '../utils/beverage-branding';
+import { computeNetBarBalance, formatNetBarBalance } from '../utils/balance';
 import CashCounterGrid from './CashCounterGrid';
 import {
   Plus,
@@ -381,19 +382,31 @@ export default function BarPosTerminal() {
                     <User className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <strong className="text-white text-xs truncate">
-                        {selectedBuyer.first_name} {selectedBuyer.last_name}
-                      </strong>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-primary/20 text-primary font-bold">
-                        Solde : {selectedBuyer.wallet_balance.toFixed(2)} €
-                      </span>
-                    </div>
-                    {selectedBuyer.tab_balance > 0 && (
-                      <span className="text-[10px] text-yellow-400 font-bold block mt-0.5">
-                        Ardoise : {selectedBuyer.tab_balance.toFixed(2)} €
-                      </span>
-                    )}
+                    {(() => {
+                      const net = computeNetBarBalance(selectedBuyer.wallet_balance, selectedBuyer.tab_balance);
+                      return (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <strong className="text-white text-xs truncate">
+                            {selectedBuyer.first_name} {selectedBuyer.last_name}
+                          </strong>
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${
+                              net > 0
+                                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                                : net < 0
+                                ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                                : 'bg-surface border-[#353535] text-foreground/60'
+                            }`}
+                          >
+                            {net > 0
+                              ? `Portefeuille : ${formatNetBarBalance(net)}`
+                              : net < 0
+                              ? `Ardoise : ${formatNetBarBalance(net)}`
+                              : 'Solde : 0.00 €'}
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -494,24 +507,22 @@ export default function BarPosTerminal() {
                               <span className="text-[10px] text-foreground/45 block truncate">{m.email}</span>
                             </div>
                             <div className="text-right shrink-0">
-                              <span
-                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                  m.wallet_balance < 0
-                                    ? 'bg-rose-500/15 text-rose-400'
-                                    : m.wallet_balance > 0
-                                    ? 'bg-emerald-500/15 text-emerald-400'
-                                    : 'bg-surface text-foreground/50'
-                                }`}
-                              >
-                                {m.wallet_balance < 0
-                                  ? `-${Math.abs(m.wallet_balance).toFixed(2)} €`
-                                  : `+${m.wallet_balance.toFixed(2)} €`}
-                              </span>
-                              {m.tab_balance > 0 && (
-                                <span className="text-[9px] text-yellow-400 block mt-0.5">
-                                  Ardoise: {m.tab_balance.toFixed(2)} €
-                                </span>
-                              )}
+                              {(() => {
+                                const net = computeNetBarBalance(m.wallet_balance, m.tab_balance);
+                                return (
+                                  <span
+                                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                      net < 0
+                                        ? 'bg-amber-500/15 text-amber-300'
+                                        : net > 0
+                                        ? 'bg-emerald-500/15 text-emerald-400'
+                                        : 'bg-surface text-foreground/50'
+                                    }`}
+                                  >
+                                    {formatNetBarBalance(net)}
+                                  </span>
+                                );
+                              })()}
                             </div>
                           </button>
                         ))
@@ -620,43 +631,60 @@ export default function BarPosTerminal() {
               </button>
 
               {/* Portefeuille Membre */}
-              <button
-                type="button"
-                disabled={
-                  cart.length === 0 ||
-                  checkoutLoading ||
-                  !selectedBuyer ||
-                  selectedBuyer.wallet_balance < cartTotal
-                }
-                onClick={() => handleCheckout('WALLET')}
-                className="p-3 rounded-xl bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-left transition-all cursor-pointer flex flex-col justify-between gap-1 group disabled:opacity-30"
-                title={!selectedBuyer ? 'Nécessite de scanner un membre' : ''}
-              >
-                <div className="flex items-center justify-between text-primary">
-                  <Wallet className="w-4 h-4" />
-                  <span className="text-[10px] font-mono uppercase">Solde</span>
-                </div>
-                <span className="font-anybody font-bold text-xs text-white group-hover:text-primary transition-colors">
-                  Portefeuille SBC
-                </span>
-              </button>
+              {(() => {
+                const selectedNet = selectedBuyer
+                  ? computeNetBarBalance(selectedBuyer.wallet_balance, selectedBuyer.tab_balance)
+                  : 0;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      disabled={
+                        cart.length === 0 ||
+                        checkoutLoading ||
+                        !selectedBuyer ||
+                        selectedBuyer.wallet_balance < cartTotal
+                      }
+                      onClick={() => handleCheckout('WALLET')}
+                      className="p-3 rounded-xl bg-surface hover:bg-surface-high border border-[#353535] hover:border-emerald-500/60 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 group disabled:opacity-30"
+                      title={!selectedBuyer ? 'Nécessite de scanner un membre' : ''}
+                    >
+                      <div className="flex items-center justify-between text-emerald-400">
+                        <Wallet className="w-4 h-4" />
+                        <span className="text-[10px] font-mono font-bold">
+                          {selectedBuyer && selectedNet > 0
+                            ? `${formatNetBarBalance(selectedNet)}`
+                            : 'Solde'}
+                        </span>
+                      </div>
+                      <span className="font-anybody font-bold text-xs text-white group-hover:text-emerald-300 transition-colors">
+                        Portefeuille SBC
+                      </span>
+                    </button>
 
-              {/* Ardoise / TAB */}
-              <button
-                type="button"
-                disabled={cart.length === 0 || checkoutLoading || !selectedBuyer}
-                onClick={() => handleCheckout('TAB')}
-                className="p-3 rounded-xl bg-surface hover:bg-surface-high border border-[#353535] hover:border-yellow-400 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 group disabled:opacity-30"
-                title={!selectedBuyer ? 'Nécessite de scanner un membre' : ''}
-              >
-                <div className="flex items-center justify-between text-yellow-400">
-                  <FileText className="w-4 h-4" />
-                  <span className="text-[10px] font-mono uppercase">Ardoise</span>
-                </div>
-                <span className="font-anybody font-bold text-xs text-white group-hover:text-yellow-400 transition-colors">
-                  Mettre sur Ardoise
-                </span>
-              </button>
+                    {/* Ardoise / TAB */}
+                    <button
+                      type="button"
+                      disabled={cart.length === 0 || checkoutLoading || !selectedBuyer}
+                      onClick={() => handleCheckout('TAB')}
+                      className="p-3 rounded-xl bg-surface hover:bg-surface-high border border-[#353535] hover:border-amber-400/60 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 group disabled:opacity-30"
+                      title={!selectedBuyer ? 'Nécessite de scanner un membre' : ''}
+                    >
+                      <div className="flex items-center justify-between text-amber-300">
+                        <FileText className="w-4 h-4" />
+                        <span className="text-[10px] font-mono font-bold">
+                          {selectedBuyer && selectedNet < 0
+                            ? `${formatNetBarBalance(selectedNet)}`
+                            : 'Ardoise'}
+                        </span>
+                      </div>
+                      <span className="font-anybody font-bold text-xs text-white group-hover:text-amber-300 transition-colors">
+                        Mettre sur Ardoise
+                      </span>
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

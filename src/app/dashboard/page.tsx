@@ -18,6 +18,7 @@ import FeedbackIdeasWidget from '@/modules/feedback/components/widgets/FeedbackI
 import ProfileEditForm from '@/modules/members/components/ProfileEditForm';
 import OfficialDocumentsModal from '@/modules/members/components/OfficialDocumentsModal';
 import BarRechargeModal from '@/modules/buvette/components/BarRechargeModal';
+import { computeNetBarBalance, formatNetBarBalance } from '@/modules/buvette/utils/balance';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
 import VisitorBuvetteHome from '@/modules/buvette/components/VisitorBuvetteHome';
 import UpgradeToAnnualModal from '@/modules/members/components/UpgradeToAnnualModal';
@@ -217,7 +218,10 @@ export default function DashboardPage() {
     );
   }
 
-  const walletBalance = Number(effectiveProfile?.wallet_balance || 0);
+  const walletBalance = computeNetBarBalance(
+    effectiveProfile?.wallet_balance,
+    effectiveProfile?.tab_balance
+  );
 
   if (effectiveProfile && (access.isVisitor || access.isDailyMember)) {
     return (
@@ -481,28 +485,41 @@ export default function DashboardPage() {
             <span
               className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${
                 walletBalance < 0
-                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
-                  : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                  ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                  : walletBalance > 0
+                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                  : 'bg-surface border-[#353535] text-foreground/60'
               }`}
             >
-              {walletBalance < 0 ? 'Ardoise' : 'Créditeur'}
+              {walletBalance < 0
+                ? 'Ardoise en cours'
+                : walletBalance > 0
+                ? 'Créditeur'
+                : 'À l’équilibre'}
             </span>
           </div>
 
           <div className="py-1 space-y-2">
             <div>
               <span className="text-[10px] font-mono text-foreground/45 uppercase tracking-wider block mb-0.5">
-                {walletBalance < 0 ? 'Ardoise à apurer' : 'Solde disponible'}
+                {walletBalance < 0 ? 'Ardoise en cours' : 'Solde disponible'}
               </span>
               <div
                 className={`text-2xl font-anybody font-black tracking-tight ${
-                  walletBalance < 0 ? 'text-rose-400' : 'text-emerald-400'
+                  walletBalance < 0
+                    ? 'text-amber-300'
+                    : walletBalance > 0
+                    ? 'text-emerald-400'
+                    : 'text-white'
                 }`}
               >
-                {walletBalance < 0
-                  ? `-${Math.abs(walletBalance).toFixed(2)} €`
-                  : `+${walletBalance.toFixed(2)} €`}
+                {formatNetBarBalance(walletBalance)}
               </div>
+              {walletBalance < 0 && (
+                <p className="text-[11px] font-mono text-foreground/60 mt-1">
+                  Pensez à régler votre compte à la buvette.
+                </p>
+              )}
             </div>
 
             <button

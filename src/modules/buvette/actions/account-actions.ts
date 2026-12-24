@@ -9,6 +9,7 @@ import {
   memberBalanceAmountSchema,
   normalizeBarPaymentMethod,
 } from '../schemas/buvette.schema';
+import { computeNetBarBalance } from '../utils/balance';
 
 /**
  * Récupère la liste des comptes membres ayant une ardoise ou un portefeuille
@@ -84,16 +85,28 @@ export async function topUpMemberWallet(
 
     const { data: member, error: memErr } = await supabase
       .from('sbc_members')
-      .select('wallet_balance')
+      .select('wallet_balance, tab_balance')
       .eq('id', parsed.data.memberId)
       .single();
 
     if (memErr || !member) return { success: false, error: 'Membre introuvable' };
 
-    const newBalance = Number((Number(member.wallet_balance || 0) + parsed.data.amount).toFixed(2));
+    const currentWallet = Number(member.wallet_balance || 0);
+    const currentTab = Number(member.tab_balance || 0);
+    const amountNum = Number(parsed.data.amount);
+
+    // Un crédit apure d'abord l'ardoise existante, puis alimente le portefeuille
+    const appliedToTab = Number(Math.min(currentTab, amountNum).toFixed(2));
+    const newTabBalance = Number(Math.max(0, currentTab - appliedToTab).toFixed(2));
+    const remainingCredit = Number((amountNum - appliedToTab).toFixed(2));
+    const newWalletBalance = Number((currentWallet + remainingCredit).toFixed(2));
+
     const { error: updateErr } = await supabase
       .from('sbc_members')
-      .update({ wallet_balance: newBalance })
+      .update({
+        wallet_balance: newWalletBalance,
+        tab_balance: newTabBalance,
+      })
       .eq('id', parsed.data.memberId);
 
     if (updateErr) throw updateErr;
@@ -104,16 +117,44 @@ export async function topUpMemberWallet(
       .eq('status', 'OPEN')
       .maybeSingle();
 
-    await supabase.from('bar_account_movements').insert({
-      session_id: openSession?.id ?? null,
-      member_id: parsed.data.memberId,
-      type: 'TOP_UP',
-      payment_method: normalizedMethod,
-      amount: parsed.data.amount,
-      admin_id: authCheck.user?.id ?? null,
-    });
+    const movementRows: {
+      session_id: string | null;
+      member_id: string;
+      type: 'TOP_UP' | 'TAB_SETTLEMENT';
+      payment_method: 'ESPECES' | 'BANQUE' | 'PAYCONIQ';
+      amount: number;
+      admin_id: string | null;
+    }[] = [];
+
+    if (appliedToTab > 0) {
+      movementRows.push({
+        session_id: openSession?.id ?? null,
+        member_id: parsed.data.memberId,
+        type: 'TAB_SETTLEMENT',
+        payment_method: normalizedMethod,
+        amount: appliedToTab,
+        admin_id: authCheck.user?.id ?? null,
+      });
+    }
+    if (remainingCredit > 0) {
+      movementRows.push({
+        session_id: openSession?.id ?? null,
+        member_id: parsed.data.memberId,
+        type: 'TOP_UP',
+        payment_method: normalizedMethod,
+        amount: remainingCredit,
+        admin_id: authCheck.user?.id ?? null,
+      });
+    }
+    if (movementRows.length > 0) {
+      await supabase.from('bar_account_movements').insert(movementRows);
+    }
+
+    const newBalance = computeNetBarBalance(newWalletBalance, newTabBalance);
 
     revalidatePath('/admin/buvette');
+    revalidatePath('/buvette');
+    revalidatePath('/dashboard');
     return { success: true, newBalance, error: null };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur rechargement';

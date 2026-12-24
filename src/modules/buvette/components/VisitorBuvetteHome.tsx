@@ -7,6 +7,7 @@ import { MemberProfile } from '@/types/models';
 import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
 import MemberPrivacyCenter from '@/modules/gdpr/components/MemberPrivacyCenter';
 import { formatCurrency } from '@/lib/utils/formatters';
+import { computeNetBarBalance, formatNetBarBalance } from '../utils/balance';
 
 interface VisitorBuvetteHomeProps {
   member: MemberProfile;
@@ -24,7 +25,7 @@ export default function VisitorBuvetteHome({
   onProfileUpdated,
 }: VisitorBuvetteHomeProps) {
   const isBuvetteActive = member.buvette_status === 'active';
-  const balance = Number(member.wallet_balance || 0);
+  const balance = computeNetBarBalance(member.wallet_balance, member.tab_balance);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-in">
@@ -71,8 +72,16 @@ export default function VisitorBuvetteHome({
                 Portefeuille Buvette
               </h2>
             </div>
-            <span className="text-lg font-anybody font-black text-white">
-              {formatCurrency(balance)}
+            <span
+              className={`text-lg font-anybody font-black ${
+                balance < 0
+                  ? 'text-amber-300'
+                  : balance > 0
+                  ? 'text-emerald-400'
+                  : 'text-white'
+              }`}
+            >
+              {formatNetBarBalance(balance)}
             </span>
           </div>
 

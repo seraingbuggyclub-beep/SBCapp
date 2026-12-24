@@ -407,7 +407,7 @@ export async function validateMembershipPayment(
     // 1. Lire l'état actuel du paiement pour détecter une régularisation de complément FBA
     const { data: existing, error: fetchErr } = await supabase
       .from('membership_payments')
-      .select('user_id, amount, year, license_number, fba_verification_status, supplement_amount, validated_at')
+      .select('user_id, amount, year, license_number, status, fba_verification_status, supplement_amount, validated_at')
       .eq('id', paymentId)
       .single();
 
@@ -416,6 +416,10 @@ export async function validateMembershipPayment(
     const isSupplementDue =
       existing.fba_verification_status === 'rejected_supplement_due' &&
       Number(existing.supplement_amount || 0) > 0;
+
+    if (existing.status === 'paid' && !isSupplementDue) {
+      return { success: false, error: 'Cette cotisation est déjà validée.' };
+    }
 
     const supplementAmt = Number(existing.supplement_amount || 0);
     const baseAlreadyPaid = Boolean(existing.validated_at);
@@ -441,10 +445,14 @@ export async function validateMembershipPayment(
           : {}),
       })
       .eq('id', paymentId)
+      .eq('status', 'pending')
       .select('user_id, amount, year, license_number')
-      .single();
+      .maybeSingle();
 
-    if (updateErr || !payment) throw updateErr;
+    if (updateErr) throw updateErr;
+    if (!payment) {
+      return { success: false, error: 'Cette cotisation est déjà validée.' };
+    }
 
     // 2. Mettre à jour le statut du membre (et finaliser le passage au rôle 'member' si visitor/daily_member)
     const { data: currentMember } = await supabase
@@ -489,17 +497,31 @@ export async function validateMembershipPayment(
         ? `Complément Assurance FBA ${payment.year} - ${memberName}`
         : `Cotisation ${payment.year} - ${memberName}`;
 
-    await supabase.from('accounting_transactions').insert({
-      date: now.split('T')[0],
-      type: 'RECETTE',
-      category: 'COTISATION',
-      payment_method: accountingMethod,
-      amount: accountingAmount,
-      description: accountingDescription,
-      source_type: 'MEMBERSHIP',
-      source_id: paymentId,
-      author_id: auth.user.id,
-    });
+    // Garde anti-doublon comptable (vérifie source_type + source_id + description)
+    const { data: existingTx } = await supabase
+      .from('accounting_transactions')
+      .select('id')
+      .eq('source_type', 'MEMBERSHIP')
+      .eq('source_id', paymentId)
+      .eq('description', accountingDescription)
+      .maybeSingle();
+
+    if (!existingTx && accountingAmount > 0) {
+      const { error: txErr } = await supabase.from('accounting_transactions').insert({
+        date: now.split('T')[0],
+        type: 'RECETTE',
+        category: 'COTISATION',
+        payment_method: accountingMethod,
+        amount: accountingAmount,
+        description: accountingDescription,
+        source_type: 'MEMBERSHIP',
+        source_id: paymentId,
+        author_id: auth.user.id,
+      });
+      if (txErr) {
+        console.error('[validateMembershipPayment] Erreur écriture comptable:', txErr);
+      }
+    }
 
     revalidatePath('/');
     revalidatePath('/dashboard');

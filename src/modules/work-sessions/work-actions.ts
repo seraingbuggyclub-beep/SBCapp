@@ -712,34 +712,53 @@ export async function closeWorkSessionManually(sessionId: string): Promise<{
     // Repas ~ 3.50€ / Soft ~ 0.65€ / Eau ~ 0.40€
     const estimatedExpense = Number((mealsRedeemed * 3.50 + softsRedeemed * 0.65 + waterRedeemed * 0.40).toFixed(2));
 
-    // Clôturer la session en base
-    const { error: closeErr } = await supabase
+    // Clôturer la session de façon atomique (idempotence contre double-clic / concurrence)
+    const { data: closedRow, error: closeErr } = await supabase
       .from('work_sessions')
       .update({
         status: 'CLOSED',
         closed_at: new Date().toISOString(),
         closed_by: authData.user.id,
       })
-      .eq('id', sessionId);
+      .eq('id', sessionId)
+      .neq('status', 'CLOSED')
+      .select('id')
+      .maybeSingle();
 
     if (closeErr) throw closeErr;
+    if (!closedRow) {
+      return { data: null, error: 'Cette session est déjà clôturée.' };
+    }
 
-    // Générer l'écriture comptable de synthèse si une dépense estimée existe
+    // Générer l'écriture comptable de synthèse idempotente si une dépense estimée existe
     if (estimatedExpense > 0) {
       try {
-        await supabase
+        const { data: existingTx } = await supabase
           .from('accounting_transactions')
-          .insert({
-            date: session.session_date || new Date().toISOString().split('T')[0],
-            type: 'DEPENSE',
-            category: 'TRAVAUX_PISTE',
-            payment_method: 'ESPECES',
-            amount: estimatedExpense,
-            description: `Bénévolat Travaux ASBL : ${session.title} (${checkedInVolunteers} bénévoles, ${mealsRedeemed} repas, ${softsRedeemed} softs, ${waterRedeemed} eaux)`,
-            source_type: 'MANUAL',
-            source_id: session.id,
-            author_id: authData.user.id,
-          });
+          .select('id')
+          .eq('source_type', 'MANUAL')
+          .eq('source_id', session.id)
+          .eq('category', 'TRAVAUX_PISTE')
+          .maybeSingle();
+
+        if (!existingTx) {
+          const { error: txErr } = await supabase
+            .from('accounting_transactions')
+            .insert({
+              date: session.session_date || new Date().toISOString().split('T')[0],
+              type: 'DEPENSE',
+              category: 'TRAVAUX_PISTE',
+              payment_method: 'ESPECES',
+              amount: estimatedExpense,
+              description: `Bénévolat Travaux ASBL : ${session.title} (${checkedInVolunteers} bénévoles, ${mealsRedeemed} repas, ${softsRedeemed} softs, ${waterRedeemed} eaux)`,
+              source_type: 'MANUAL',
+              source_id: session.id,
+              author_id: authData.user.id,
+            });
+          if (txErr) {
+            console.warn('Erreur écriture comptabilité travaux:', txErr);
+          }
+        }
       } catch (accErr) {
         console.warn('Erreur écriture comptabilité travaux:', accErr);
       }

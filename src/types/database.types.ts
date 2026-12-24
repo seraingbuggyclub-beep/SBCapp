@@ -67,6 +67,8 @@ export interface Database {
           tab_balance: number
           buvette_status: string
           role?: string
+          permissions?: Json | null
+          referent_permissions?: Json | null
           consent_email_club_news: boolean
           consent_email_events: boolean
           consent_image_rights: boolean
@@ -106,6 +108,8 @@ export interface Database {
           tab_balance?: number
           buvette_status?: string
           role?: string
+          permissions?: Json | null
+          referent_permissions?: Json | null
           consent_email_club_news?: boolean
           consent_email_events?: boolean
           consent_image_rights?: boolean
@@ -145,6 +149,8 @@ export interface Database {
           tab_balance?: number
           buvette_status?: string
           role?: string
+          permissions?: Json | null
+          referent_permissions?: Json | null
           consent_email_club_news?: boolean
           consent_email_events?: boolean
           consent_image_rights?: boolean
@@ -585,6 +591,366 @@ export interface Database {
           amount?: number
           admin_id?: string | null
           created_at?: string
+        }
+        Relationships: []
+      }
+      blacklist: {
+        Row: {
+          id: string
+          email: string | null
+          first_name: string | null
+          last_name: string | null
+          license_number: string | null
+          internal_reason: string
+          rejection_message: string
+          blocked_by: string | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          email?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          license_number?: string | null
+          internal_reason: string
+          rejection_message: string
+          blocked_by?: string | null
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          license_number?: string | null
+          internal_reason?: string
+          rejection_message?: string
+          blocked_by?: string | null
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      gdpr_consent_logs: {
+        Row: {
+          id: string
+          member_id: string
+          consent_type: string
+          granted: boolean
+          source: string | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          member_id: string
+          consent_type: string
+          granted: boolean
+          source?: string | null
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          member_id?: string
+          consent_type?: string
+          granted?: boolean
+          source?: string | null
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      sbc_announcements: {
+        Row: {
+          id: string
+          title: string
+          content: string
+          category: string
+          is_pinned: boolean
+          author_name: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          content: string
+          category: string
+          is_pinned?: boolean
+          author_name?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          content?: string
+          category?: string
+          is_pinned?: boolean
+          author_name?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      sbc_asbl_general_assemblies: {
+        Row: {
+          id: string
+          title: string
+          date: string
+          location: string | null
+          type: string
+          status: string
+          agenda: Json | null
+          notes: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          date: string
+          location?: string | null
+          type?: string
+          status?: string
+          agenda?: Json | null
+          notes?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          date?: string
+          location?: string | null
+          type?: string
+          status?: string
+          agenda?: Json | null
+          notes?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      sbc_asbl_ag_resolutions: {
+        Row: {
+          id: string
+          ag_id: string
+          title: string
+          description: string | null
+          votes_for: number
+          votes_against: number
+          votes_abstain: number
+          is_adopted: boolean
+          order_index: number
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          ag_id: string
+          title: string
+          description?: string | null
+          votes_for?: number
+          votes_against?: number
+          votes_abstain?: number
+          is_adopted?: boolean
+          order_index?: number
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          ag_id?: string
+          title?: string
+          description?: string | null
+          votes_for?: number
+          votes_against?: number
+          votes_abstain?: number
+          is_adopted?: boolean
+          order_index?: number
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      sbc_asbl_ag_signatures: {
+        Row: {
+          id: string
+          ag_id: string
+          member_id: string | null
+          signer_name: string
+          signer_role: string | null
+          signature_data: string
+          signed_at: string | null
+        }
+        Insert: {
+          id?: string
+          ag_id: string
+          member_id?: string | null
+          signer_name: string
+          signer_role?: string | null
+          signature_data: string
+          signed_at?: string | null
+        }
+        Update: {
+          id?: string
+          ag_id?: string
+          member_id?: string | null
+          signer_name?: string
+          signer_role?: string | null
+          signature_data?: string
+          signed_at?: string | null
+        }
+        Relationships: []
+      }
+      sbc_feedbacks: {
+        Row: {
+          id: string
+          author_id: string
+          type: string
+          severity: string
+          status: string
+          title: string
+          description: string | null
+          votes_count: number
+          admin_response: string | null
+          responded_by: string | null
+          responded_at: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          author_id: string
+          type: string
+          severity?: string
+          status?: string
+          title: string
+          description?: string | null
+          votes_count?: number
+          admin_response?: string | null
+          responded_by?: string | null
+          responded_at?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          author_id?: string
+          type?: string
+          severity?: string
+          status?: string
+          title?: string
+          description?: string | null
+          votes_count?: number
+          admin_response?: string | null
+          responded_by?: string | null
+          responded_at?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      sbc_feedback_votes: {
+        Row: {
+          id: string
+          feedback_id: string
+          member_id: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          feedback_id: string
+          member_id: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          feedback_id?: string
+          member_id?: string
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      work_sessions: {
+        Row: {
+          id: string
+          title: string
+          description: string | null
+          session_date: string
+          start_time: string
+          end_time: string
+          max_participants: number
+          free_softs_quota: number
+          available_meals: Json | null
+          status: string
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          description?: string | null
+          session_date: string
+          start_time: string
+          end_time: string
+          max_participants?: number
+          free_softs_quota?: number
+          available_meals?: Json | null
+          status?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          description?: string | null
+          session_date?: string
+          start_time?: string
+          end_time?: string
+          max_participants?: number
+          free_softs_quota?: number
+          available_meals?: Json | null
+          status?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      work_session_volunteers: {
+        Row: {
+          id: string
+          session_id: string
+          member_id: string | null
+          selected_meal: string
+          meal_redeemed: boolean
+          softs_used: number
+          water_used: number
+          checkin_at: string | null
+          checkin_by: string | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          session_id: string
+          member_id?: string | null
+          selected_meal: string
+          meal_redeemed?: boolean
+          softs_used?: number
+          water_used?: number
+          checkin_at?: string | null
+          checkin_by?: string | null
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          session_id?: string
+          member_id?: string | null
+          selected_meal?: string
+          meal_redeemed?: boolean
+          softs_used?: number
+          water_used?: number
+          checkin_at?: string | null
+          checkin_by?: string | null
+          created_at?: string | null
         }
         Relationships: []
       }
@@ -1039,6 +1405,37 @@ export interface Database {
           p_cash_given?: number | null
         }
         Returns: Json
+      }
+      check_blacklist_status: {
+        Args: {
+          check_email?: string | null
+          check_first_name?: string | null
+          check_last_name?: string | null
+          check_license_number?: string | null
+        }
+        Returns: Json
+      }
+      get_public_track_presence: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          member_id: string
+          first_name: string | null
+          last_name: string | null
+          license_number: string | null
+          check_in_time: string
+          check_in_type: string
+        }[]
+      }
+      unsubscribe_by_token: {
+        Args: {
+          p_token: string
+          p_category?: string
+        }
+        Returns: {
+          success: boolean
+          member_name: string | null
+        }[]
       }
       submit_bar_self_service_order: {
         Args: {

@@ -53,7 +53,7 @@ export type MemberRow = Tables<'sbc_members'>;
 export type MemberInsert = TablesInsert<'sbc_members'>;
 export type MemberUpdate = TablesUpdate<'sbc_members'>;
 
-export interface MemberProfile extends MemberRow {
+export interface MemberProfile extends Omit<MemberRow, 'permissions' | 'referent_permissions'> {
   role?: UserRole;
   buvette_status: BuvetteStatus;
   permissions?: ModulePermissionsMap | null;

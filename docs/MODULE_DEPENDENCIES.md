@@ -72,7 +72,7 @@ flowchart LR
 
 ---
 
-## 2. Inventaire synthétique du socle SQL (`supabase/*.sql` — 33 fichiers)
+## 2. Inventaire synthétique du socle SQL (`supabase/*.sql` — 34 fichiers)
 
 - **Vues SQL :** aucune.
 - **Tables (30, toutes avec RLS activé) :**
@@ -160,7 +160,7 @@ flowchart LR
    - **Server Actions :** `getAccountingLedger`, `getAccountingMetrics`, `createAccountingTransaction`, `updateAccountingTransaction`, `deleteAccountingTransaction`, `generateAccountingExportData`.
    - **Composants :** `AccountingDashboard`, `AccountingLedgerTable`, `AccountingTransactionModal`, `AccountingAgReportModal`.
    - **Revalidation :** `/admin/comptabilite`.
-5. **Risque d'impact :** **Élevé.** Divergence avec la contrainte SQL `CHECK` sur `source_type` (`events` tente d'insérer `'EVENT_REGISTRATION'` absent du CHECK des migrations !), soldes calculés sur une seule année civile (non cumulatifs), suppression possible d'écritures liées à d'autres modules sans réversion source, dépôts/retraits comptés en simple entrée, rapport AG omettant `DEPOT_BANQUE`/`RETRAIT_CAISSE`.
+5. **Risque d'impact :** **Élevé.** ~~Divergence avec la contrainte SQL `CHECK` sur `source_type` (`events` tente d'insérer `'EVENT_REGISTRATION'`)~~ *(corrigé Lot 2 dans `migration_lot2_accounting_gdpr.sql` : `'EVENT_REGISTRATION'` et `'COURSE'` ajoutés + index unique partiel)*, soldes calculés sur une seule année civile (non cumulatifs), suppression possible d'écritures liées à d'autres modules sans réversion source, dépôts/retraits comptés en simple entrée, rapport AG omettant `DEPOT_BANQUE`/`RETRAIT_CAISSE`.
 
 ---
 
@@ -229,7 +229,7 @@ flowchart LR
    - `src/contexts/AuthContext.tsx` (réexporté par `src/hooks/useAuth.ts`).
    - `src/hooks/useUnreadBrief.ts` (`localStorage['sbc_last_read_brief_date']`, événement DOM `'sbc_brief_read'`).
    - `src/types/{actions,models,feedback.types,database.types}.ts`.
-5. **Risque d'impact :** **Critique.** `database.types.ts` est obsolète (10 tables et 3 RPC manquantes, colonnes `permissions`/`referent_permissions` absentes). `AuthContext` utilise `getSession()` au lieu de `getUser()`. `assertReferentOrAdmin` confond `can_manage_bar` et `can_pos_bar`. Fallback silencieux `'https://placeholder.supabase.co'` si les variables d'environnement manquent.
+5. **Risque d'impact :** **Critique.** ~~`database.types.ts` est obsolète (10 tables et 3 RPC manquantes, colonnes `permissions`/`referent_permissions` absentes)~~ *(corrigé Lot 2 : 10 tables, 3 RPC et colonnes `permissions`/`referent_permissions` ajoutées)*. `AuthContext` utilise `getSession()` au lieu de `getUser()`. `assertReferentOrAdmin` confond `can_manage_bar` et `can_pos_bar`. Fallback silencieux `'https://placeholder.supabase.co'` si les variables d'environnement manquent.
 
 ---
 
@@ -438,7 +438,7 @@ flowchart LR
 2. **RPC exposées sans garde :** ~~`sbc_verify_lock_code()` et `sbc_reset_daily_presences()`~~ *(corrigé Lot 1 dans `migration_lot1_buvette_security.sql` : `SET search_path = public, pg_temp` et `REVOKE ALL FROM PUBLIC`)*. `check_blacklist_status()` reste accordée à `anon`.
 3. **Bypasses RLS d'insertion :**
    - ~~`bar_orders` `INSERT` (`WITH CHECK (auth.uid() IS NOT NULL)`)~~ *(corrigé Lot 1 : restreint à `admin` / `referent` buvette/POS sur `channel = 'POS'` ; self-service via RPC uniquement)*.
-   - `membership_payments` `INSERT` n'a pas de `WITH CHECK` empêchant `status = 'paid'` à la création.
+   - ~~`membership_payments` `INSERT` n'a pas de `WITH CHECK` empêchant `status = 'paid'` à la création.~~ *(corrigé Lot 2 dans `migration_lot2_accounting_gdpr.sql` : `WITH CHECK` strict identique à `UPDATE`.)*
    - `sbc_presence` `UPDATE` sans `WITH CHECK`, `fba_attendances` `INSERT` sans vérification de rôle/paiement, `sbc_feedbacks` `INSERT` ne verrouillant pas `status`/`admin_response`/`votes_count`.
    - `sbc_protect_sensitive_member_columns()` ne protège ni `referent_contract_*`, ni `fba_license_number`/`fba_synced_at`, ni `unsubscribe_token` en `UPDATE`, et ne réinitialise pas `referent_permissions` en `INSERT`.
 4. **Dérive super-admins & permissions :** `SUPER_ADMIN_EMAILS = ['stefga1@gmail.com', 'elipic1@hotmail.com']` côté TS vs `is_sbc_admin()` strictement basé sur `role = 'admin'` en SQL ; `hasPermission()` fail-open pour les admins ; ~~`can_pos_bar` bloqué dans `src/app/buvette/page.tsx`~~ *(corrigé Lot 1 : aligné avec `AppHeader`)*.
@@ -446,9 +446,9 @@ flowchart LR
 6. **Garde Server Action manquante / RLS seule :** `getAllEventsAdmin`, `getMemberRegistrations`, `getMemberMembershipPayment`, `getBarCatalogue` (expose `cost_price`), `getBarSessionHistory` (expose emails acheteurs), `getBarShoppingList`, `getMembersBalancesList`, `getMemberBarDetails`, `getWorkSessions`, `getBlacklistEntries`, `getMemberAssignedKeys`, `getReferentContractStatus`, `getMemberConsents`, `getSecuredEmailAudience`, `updateMemberProfile`, `checkOutByMemberId`, `getMemberActivePresence`, `getCurrentMemberActiveAttendance`, `getAttendanceStats`.
 
 ### Priorité Élevée — Intégrité financière, prix & stocks
-1. **Incompatibilité `CHECK` comptable (`events`) :** `validateEventRegistrationPayment()` insère `source_type = 'EVENT_REGISTRATION'`, absent de la contrainte SQL `CHECK (source_type IN ('MANUAL','MEMBERSHIP','BAR_SESSION'))` de `migration_accounting.sql`.
+1. ~~**Incompatibilité `CHECK` comptable (`events`) :** `validateEventRegistrationPayment()` insère `source_type = 'EVENT_REGISTRATION'`, absent de la contrainte SQL `CHECK (source_type IN ('MANUAL','MEMBERSHIP','BAR_SESSION'))` de `migration_accounting.sql`.~~ *(corrigé Lot 2 dans `migration_lot2_accounting_gdpr.sql` : `'EVENT_REGISTRATION'` et `'COURSE'` ajoutés + index unique partiel.)*
 2. **Absence de transactions & d'idempotence (risque de doublons comptables) :**
-   - `validateMembershipPayment`, `validateEventRegistrationPayment` et `closeWorkSessionManually` n'ont pas de garde empêchant la double exécution (risque de double insertion `accounting_transactions`) et ignorent les erreurs des écritures secondaires.
+   - ~~`validateMembershipPayment`, `validateEventRegistrationPayment` et `closeWorkSessionManually` n'ont pas de garde empêchant la double exécution~~ *(corrigé Lot 2 : gardes atomiques `UPDATE ... WHERE status` + vérification `accounting_transactions` avant insertion)*.
    - ~~`createPosOrder` non atomique et `closeBarSession` non idempotente~~ *(corrigé Lot 1 : RPC `create_bar_pos_order`, `UPDATE ... WHERE status = 'OPEN'`, contrôle doublons `accounting_transactions` et journalisation des erreurs)*.
 3. **Calculs dupliqués & falsification potentielle :**
    - Tarifs adhésion / réductions dupliqués dans `payments/actions.ts`, `MembershipPaymentModal.tsx` et `PublicPricingGrid.tsx`.
@@ -461,7 +461,7 @@ flowchart LR
 8. **Bug préinscription `N+1` :** valider un paiement `year = N+1` active déjà `sbc_members` pour l'année `N` ; `revertMembershipPayment` ne révoque pas `role` / `buvette_status` / `membership_choice`.
 
 ### Priorité Élevée — RGPD & Conformité
-1. **Export Art. 20 cassé & incomplet (`gdpr/actions.ts`) :** requête `bar_orders` sur la mauvaise colonne (`member_id` au lieu de `buyer_id`, renvoie toujours `[]`) ; **10 tables omises** (`sbc_presence` GPS, `sbc_event_registrations`, `gdpr_consent_logs`, `member_assigned_keys`, `work_session_volunteers`, `sbc_feedbacks`, `sbc_feedback_votes`, `sbc_asbl_ag_signatures`, `email_logs`, `blacklist`).
+1. ~~**Export Art. 20 cassé & incomplet (`gdpr/actions.ts`) :** requête `bar_orders` sur la mauvaise colonne (`member_id` au lieu de `buyer_id`, renvoie toujours `[]`) ; **10 tables omises**~~ *(corrigé Lot 2 : filtre `buyer_id` rétabli + ajout `gdpr_consent_logs`, `sbc_presence` GPS, `sbc_event_registrations`, `bar_account_movements`, `member_assigned_keys`, `work_session_volunteers`, `sbc_feedbacks`, `sbc_feedback_votes`, `sbc_asbl_ag_signatures`, `email_logs` — `blacklist` volontairement exclue de l'export membre car registre sécurité interne admin).*
 2. **Email fictif :** `sendSecuredAdminEmail` journalise dans `email_logs` sans envoyer aucun email ; `URGENT_INFO` est mappé sur `consent_email_club_news`.
 3. **Effacement Art. 17 incomplet :** `guardian_*`, `referent_contract_*`, `role`, `permissions`, `buvette_status` non purgés ; `sbc_asbl_ag_signatures` conserve `signer_name` et `signature_data` ; `GdprRegisterPrintModal.tsx` affiche `contact@seraingbuggyclub.be` au lieu de `CLUB_CONFIG.contact.email` (`seraingbuggyclub@gmail.com`).
 4. **Traçabilité consentements incomplète :** `unsubscribe_by_token()` et `updateMemberProfile()` ne journalisent pas dans `gdpr_consent_logs`.

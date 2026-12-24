@@ -192,23 +192,42 @@ export async function exportMemberData(
 
     if (!profile) return { jsonContent: null, filename: '', error: 'Membre introuvable' };
 
-    // 2. Récupérer les paiements de cotisation
-    const { data: payments } = await supabase
-      .from('membership_payments')
-      .select('*')
-      .eq('user_id', memberId);
-
-    // 3. Récupérer les pointages FBA
-    const { data: attendances } = await supabase
-      .from('fba_attendances')
-      .select('*, tracks:track_id (name)')
-      .eq('user_id', memberId);
-
-    // 4. Récupérer les commandes buvette
-    const { data: barOrders } = await supabase
-      .from('bar_orders')
-      .select('*, bar_order_items (*)')
-      .eq('member_id', memberId);
+    // 2. Récupérer toutes les données personnelles liées au membre en parallèle
+    const [
+      paymentsRes,
+      attendancesRes,
+      barOrdersRes,
+      barAccountMovementsRes,
+      presencesRes,
+      consentLogsRes,
+      eventRegistrationsRes,
+      assignedKeysRes,
+      workVolunteersRes,
+      feedbacksRes,
+      feedbackVotesRes,
+      agSignaturesRes,
+      emailLogsRes,
+    ] = await Promise.all([
+      supabase.from('membership_payments').select('*').eq('user_id', memberId),
+      supabase.from('fba_attendances').select('*, tracks:track_id (name)').eq('user_id', memberId),
+      supabase.from('bar_orders').select('*, bar_order_items (*)').eq('buyer_id', memberId),
+      supabase.from('bar_account_movements').select('*').eq('member_id', memberId),
+      supabase.from('sbc_presence').select('*').eq('member_id', memberId),
+      supabase.from('gdpr_consent_logs').select('*').eq('member_id', memberId),
+      supabase
+        .from('sbc_event_registrations')
+        .select('*, sbc_events (title, event_date)')
+        .eq('member_id', memberId),
+      supabase.from('member_assigned_keys').select('*').eq('member_id', memberId),
+      supabase
+        .from('work_session_volunteers')
+        .select('*, work_sessions (title, session_date)')
+        .eq('member_id', memberId),
+      supabase.from('sbc_feedbacks').select('*').eq('author_id', memberId),
+      supabase.from('sbc_feedback_votes').select('*').eq('member_id', memberId),
+      supabase.from('sbc_asbl_ag_signatures').select('*').eq('member_id', memberId),
+      supabase.from('email_logs').select('*').eq('sender_id', memberId),
+    ]);
 
     const exportBundle = {
       export_info: {
@@ -218,9 +237,19 @@ export async function exportMemberData(
         dpo_contact: CLUB_CONFIG.contact.email,
       },
       profile,
-      membership_payments: payments || [],
-      fba_track_attendances: attendances || [],
-      bar_orders: barOrders || [],
+      gdpr_consent_logs: consentLogsRes.data || [],
+      membership_payments: paymentsRes.data || [],
+      track_presences_gps: presencesRes.data || [],
+      fba_track_attendances: attendancesRes.data || [],
+      event_registrations: eventRegistrationsRes.data || [],
+      bar_orders: barOrdersRes.data || [],
+      bar_account_movements: barAccountMovementsRes.data || [],
+      assigned_keys: assignedKeysRes.data || [],
+      work_session_volunteers: workVolunteersRes.data || [],
+      feedbacks: feedbacksRes.data || [],
+      feedback_votes: feedbackVotesRes.data || [],
+      asbl_ag_signatures: agSignaturesRes.data || [],
+      email_logs_sent: emailLogsRes.data || [],
     };
 
     const jsonString = JSON.stringify(exportBundle, null, 2);

@@ -1,21 +1,11 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { z } from 'zod';
 import { Upload, Loader2, X } from 'lucide-react';
 import { uploadBarItemImage } from '../actions';
 import { barItemImageUrlSchema } from '../utils/beverage-branding';
+import { ALLOWED_BAR_IMAGE_MIME_TYPES, barImageFileSchema } from '../schemas/buvette.schema';
 import BarItemVisual from './BarItemVisual';
-
-const clientFileSchema = z.object({
-  size: z
-    .number()
-    .positive('Fichier vide.')
-    .max(2 * 1024 * 1024, 'Image trop lourde (maximum 2 Mo).'),
-  type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'], {
-    message: 'Format accepté : JPG, PNG, WebP ou SVG.',
-  }),
-});
 
 interface BarImageUploaderProps {
   itemName: string;
@@ -38,7 +28,7 @@ export default function BarImageUploader({
     if (!file) return;
 
     setUploadError(null);
-    const parsed = clientFileSchema.safeParse({ size: file.size, type: file.type });
+    const parsed = barImageFileSchema.safeParse({ size: file.size, type: file.type });
     if (!parsed.success) {
       setUploadError(parsed.error.issues[0]?.message || 'Fichier invalide.');
       return;
@@ -98,7 +88,7 @@ export default function BarImageUploader({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/svg+xml"
+        accept={ALLOWED_BAR_IMAGE_MIME_TYPES.join(',')}
         onChange={handleFileChange}
         className="hidden"
       />

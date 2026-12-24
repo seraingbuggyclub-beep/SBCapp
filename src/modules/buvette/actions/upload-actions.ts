@@ -1,29 +1,14 @@
 'use server';
 
-import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
+import {
+  ALLOWED_BAR_IMAGE_MIME_TYPES,
+  barImageFileSchema,
+  hasValidImageMagicBytes,
+} from '../schemas/buvette.schema';
 
-const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 Mo
-const ALLOWED_MIME_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/svg+xml',
-] as const;
-
-const uploadFileSchema = z.object({
-  size: z
-    .number()
-    .positive('Fichier vide.')
-    .max(MAX_FILE_SIZE_BYTES, 'Fichier trop volumineux (max 2 Mo).'),
-  type: z.enum(ALLOWED_MIME_TYPES, {
-    message: 'Format non supporté (JPG, PNG, WebP ou SVG uniquement).',
-  }),
-  name: z.string().min(1),
-});
-
-function getExtensionFromMime(mime: (typeof ALLOWED_MIME_TYPES)[number]): string {
+function getExtensionFromMime(mime: (typeof ALLOWED_BAR_IMAGE_MIME_TYPES)[number]): string {
   switch (mime) {
     case 'image/jpeg':
       return 'jpg';
@@ -31,8 +16,6 @@ function getExtensionFromMime(mime: (typeof ALLOWED_MIME_TYPES)[number]): string
       return 'png';
     case 'image/webp':
       return 'webp';
-    case 'image/svg+xml':
-      return 'svg';
   }
 }
 
@@ -56,7 +39,7 @@ export async function uploadBarItemImage(formData: FormData): Promise<{
       return { url: null, error: 'Aucun fichier valide reçu.' };
     }
 
-    const parsed = uploadFileSchema.safeParse({
+    const parsed = barImageFileSchema.safeParse({
       size: file.size,
       type: file.type,
       name: file.name,
@@ -69,15 +52,23 @@ export async function uploadBarItemImage(formData: FormData): Promise<{
       };
     }
 
+    const arrayBuffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    if (!hasValidImageMagicBytes(bytes, parsed.data.type)) {
+      return {
+        url: null,
+        error: 'Contenu de fichier non conforme au format déclaré (JPG, PNG ou WebP requis).',
+      };
+    }
+
     const ext = getExtensionFromMime(parsed.data.type);
-    const safeBase = parsed.data.name
+    const safeBase = (parsed.data.name || 'visuel')
       .replace(/\.[^/.]+$/, '')
       .toLowerCase()
       .replace(/[^a-z0-9-_]/g, '-')
       .slice(0, 32);
     const objectPath = `items/${Date.now()}-${safeBase || 'visuel'}.${ext}`;
 
-    const arrayBuffer = await file.arrayBuffer();
     const { error: uploadError } = await supabase.storage
       .from('bar-images')
       .upload(objectPath, arrayBuffer, {

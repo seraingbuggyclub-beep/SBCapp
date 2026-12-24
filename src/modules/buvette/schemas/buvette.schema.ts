@@ -1,0 +1,103 @@
+import { z } from 'zod';
+
+export const ALLOWED_BAR_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const MAX_BAR_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 Mo
+
+export const barImageFileSchema = z.object({
+  size: z
+    .number()
+    .positive('Fichier vide.')
+    .max(MAX_BAR_IMAGE_SIZE_BYTES, 'Fichier trop volumineux (max 2 Mo).'),
+  type: z.enum(ALLOWED_BAR_IMAGE_MIME_TYPES, {
+    message: 'Format non supporté (JPG, PNG ou WebP uniquement).',
+  }),
+  name: z.string().min(1).optional(),
+});
+
+export const posOrderItemSchema = z.object({
+  itemId: z.string().uuid('Identifiant article invalide.'),
+  quantity: z
+    .number()
+    .int('La quantité doit être un entier.')
+    .positive('La quantité doit être supérieure à 0.')
+    .max(100, 'Quantité maximale par article : 100.'),
+});
+
+export const createPosOrderSchema = z.object({
+  sessionId: z.string().uuid('Session invalide.').nullable().optional(),
+  buyerId: z.string().uuid('Membre invalide.').nullable().optional(),
+  items: z.array(posOrderItemSchema).min(1, 'Le panier est vide.'),
+  paymentMethod: z.enum(['CASH', 'PAYCONIQ', 'WALLET', 'TAB']),
+  cashGiven: z.number().nonnegative('Montant reçu invalide.').optional(),
+});
+
+export const memberBalanceAmountSchema = z.object({
+  memberId: z.string().uuid('Identifiant membre invalide.'),
+  amount: z
+    .number({ message: 'Montant invalide.' })
+    .finite('Montant invalide.')
+    .positive('Le montant doit être strictement supérieur à 0 €.'),
+  method: z.string().trim().min(1).max(60),
+});
+
+export const closeBarSessionSchema = z.object({
+  sessionId: z.string().uuid('Identifiant session invalide.'),
+  closingCashCounted: z
+    .number({ message: 'Montant compté invalide.' })
+    .finite('Montant compté invalide.')
+    .min(0, 'Le montant compté ne peut pas être négatif.'),
+  notes: z.string().max(1000).optional(),
+  breakdown: z.record(z.string(), z.number().int().min(0)).optional(),
+});
+
+export function normalizeBarPaymentMethod(method: string): 'ESPECES' | 'BANQUE' | 'PAYCONIQ' {
+  const lower = method.toLowerCase();
+  if (lower.includes('espèce') || lower.includes('espece') || lower.includes('cash')) {
+    return 'ESPECES';
+  }
+  if (lower.includes('payconiq') || lower.includes('qr')) {
+    return 'PAYCONIQ';
+  }
+  return 'BANQUE';
+}
+
+export function hasValidImageMagicBytes(
+  bytes: Uint8Array,
+  mime: (typeof ALLOWED_BAR_IMAGE_MIME_TYPES)[number]
+): boolean {
+  if (mime === 'image/jpeg') {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === 'image/png') {
+    return (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (mime === 'image/webp') {
+    return (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 && // R
+      bytes[1] === 0x49 && // I
+      bytes[2] === 0x46 && // F
+      bytes[3] === 0x46 && // F
+      bytes[8] === 0x57 && // W
+      bytes[9] === 0x45 && // E
+      bytes[10] === 0x42 && // B
+      bytes[11] === 0x50 // P
+    );
+  }
+  return false;
+}

@@ -555,6 +555,39 @@ export interface Database {
           }
         ]
       }
+      bar_account_movements: {
+        Row: {
+          id: string
+          session_id: string | null
+          member_id: string | null
+          type: string
+          payment_method: string
+          amount: number
+          admin_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          session_id?: string | null
+          member_id?: string | null
+          type: string
+          payment_method: string
+          amount: number
+          admin_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          session_id?: string | null
+          member_id?: string | null
+          type?: string
+          payment_method?: string
+          amount?: number
+          admin_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       bar_categories: {
         Row: {
           id: string
@@ -996,6 +1029,16 @@ export interface Database {
       get_club_lock_code: {
         Args: Record<PropertyKey, never>
         Returns: string | null
+      }
+      create_bar_pos_order: {
+        Args: {
+          p_items: Json
+          p_payment_method: string
+          p_session_id?: string | null
+          p_buyer_id?: string | null
+          p_cash_given?: number | null
+        }
+        Returns: Json
       }
       submit_bar_self_service_order: {
         Args: {

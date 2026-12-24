@@ -44,6 +44,11 @@ export default function BarCashRegisterCloseModal({
     totalPayconiqSales: number;
     totalWalletSales: number;
     totalTabSales: number;
+    totalCashTopUps: number;
+    totalCashTabSettlements: number;
+    orphanOrdersCount: number;
+    orphanCashSales: number;
+    orphanPayconiqSales: number;
     expectedCash: number;
     ordersCount: number;
   }>({
@@ -52,6 +57,11 @@ export default function BarCashRegisterCloseModal({
     totalPayconiqSales: 0,
     totalWalletSales: 0,
     totalTabSales: 0,
+    totalCashTopUps: 0,
+    totalCashTabSettlements: 0,
+    orphanOrdersCount: 0,
+    orphanCashSales: 0,
+    orphanPayconiqSales: 0,
     expectedCash: session.opening_cash || 0,
     ordersCount: 0,
   });
@@ -66,6 +76,11 @@ export default function BarCashRegisterCloseModal({
         totalPayconiqSales: res.totalPayconiqSales,
         totalWalletSales: res.totalWalletSales,
         totalTabSales: res.totalTabSales,
+        totalCashTopUps: res.totalCashTopUps,
+        totalCashTabSettlements: res.totalCashTabSettlements,
+        orphanOrdersCount: res.orphanOrdersCount,
+        orphanCashSales: res.orphanCashSales,
+        orphanPayconiqSales: res.orphanPayconiqSales,
         expectedCash: res.expectedCash,
         ordersCount: res.ordersCount,
       });
@@ -194,6 +209,27 @@ export default function BarCashRegisterCloseModal({
               <span className="text-amber-400">Ardoises : {summary.totalTabSales.toFixed(2)} €</span>
             </div>
           </div>
+
+          {(summary.totalCashTopUps > 0 || summary.totalCashTabSettlements > 0) && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-300">
+              <span className="font-bold">Inclus dans le montant attendu (espèces) :</span>
+              <div className="flex flex-wrap items-center gap-3 font-mono">
+                <span>Recharges : +{summary.totalCashTopUps.toFixed(2)} €</span>
+                <span>Règlements ardoises : +{summary.totalCashTabSettlements.toFixed(2)} €</span>
+              </div>
+            </div>
+          )}
+
+          {summary.orphanOrdersCount > 0 && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-start gap-2 text-[11px]">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {summary.orphanOrdersCount} commande(s) POS sans session détectée(s) depuis l&apos;ouverture
+                (Cash : {summary.orphanCashSales.toFixed(2)} €, Payconiq : {summary.orphanPayconiqSales.toFixed(2)} €).
+                Elles ne sont pas incluses dans ce rapport Z et sont consignées dans les notes de clôture.
+              </span>
+            </div>
+          )}
 
           {/* Grille de Comptage Physique */}
           <div className="space-y-2">

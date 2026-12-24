@@ -17,7 +17,10 @@ export default function BuvetteCaissePage() {
   const isClubAdmin = Boolean(isAdmin || isSuper || effectiveProfile?.role === 'admin');
   const canManageBar = Boolean(
     isClubAdmin ||
-    (effectiveProfile?.role === 'referent' && effectiveProfile?.referent_permissions?.can_manage_bar)
+    (effectiveProfile?.role === 'referent' && (
+      effectiveProfile?.referent_permissions?.can_pos_bar ||
+      effectiveProfile?.referent_permissions?.can_manage_bar
+    ))
   );
 
   if (loading) {

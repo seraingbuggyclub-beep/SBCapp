@@ -25,6 +25,18 @@ export async function getMemberAssignedKeys(
       return { data: [], error: 'Non authentifié.' };
     }
 
+    if (user.id !== memberId) {
+      const { data: caller } = await supabase
+        .from('sbc_members')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (caller?.role !== 'admin') {
+        return { data: [], error: 'Accès refusé.' };
+      }
+    }
+
     const { data, error } = await supabase
       .from('member_assigned_keys')
       .select(`

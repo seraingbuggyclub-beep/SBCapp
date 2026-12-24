@@ -1389,15 +1389,16 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      sbc_verify_lock_code: {
-        Args: {
-          input_code: string
-        }
-        Returns: boolean
-      }
       get_club_lock_code: {
         Args: Record<PropertyKey, never>
         Returns: string | null
+      }
+      sign_referent_contract: {
+        Args: {
+          p_version: string
+          p_client_ip?: string
+        }
+        Returns: string
       }
       create_bar_pos_order: {
         Args: {
@@ -1425,7 +1426,6 @@ export interface Database {
           member_id: string
           first_name: string | null
           last_name: string | null
-          license_number: string | null
           check_in_time: string
           check_in_type: string
         }[]

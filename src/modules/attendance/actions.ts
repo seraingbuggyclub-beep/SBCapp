@@ -138,8 +138,10 @@ export async function registerVisitorAttendance(
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Non authentifié' };
+    const auth = await assertReferentOrAdmin(supabase, null, 'can_validate_attendance');
+    if (!auth.authorized || !auth.user) {
+      return { success: false, error: auth.error || 'Action réservée aux référents et administrateurs.' };
+    }
 
     if (!input.name.trim() || !input.licenseNumber.trim()) {
       return { success: false, error: 'Le nom et le numéro de licence FBA sont obligatoires.' };

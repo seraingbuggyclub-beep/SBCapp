@@ -114,7 +114,7 @@ export default function DashboardPage() {
         const filteredEvents = (eventsData || []).filter((e) => !registeredEventIds.includes(e.id));
         setUpcomingEvents(filteredEvents);
 
-        setLockCode(code || '4000');
+        setLockCode(code || null);
       }
     } catch (err: unknown) {
       console.error('Erreur chargement dashboard:', getErrorMessage(err));
@@ -182,7 +182,7 @@ export default function DashboardPage() {
     const activeUserId = user?.id || simulatedProfile?.id;
     if (activeUserId && isPaid) {
       if (simulatedProfile) {
-        setLockCode('4000');
+        setLockCode(null);
       }
       loadMemberData(activeUserId);
     } else {
@@ -443,7 +443,7 @@ export default function DashboardPage() {
                   Combinaison Active
                 </span>
                 <div className="text-3xl font-mono font-bold tracking-widest text-primary bg-background/80 px-3 py-1.5 rounded border border-primary/30 inline-block">
-                  {lockCode || '4000'}
+                  {lockCode || 'Indisponible'}
                 </div>
               </div>
             ) : (

@@ -24,26 +24,21 @@ export function hasPermission(
   permissions: ModulePermissionsMap | null | undefined,
   moduleId: string,
   actionId: string,
-  email?: string | null
+  _email?: string | null
 ): boolean {
-  // Le Super-Admin possède TOUS les droits par défaut
-  if (email && isSuperAdmin(email)) {
-    return true;
-  }
-
-  // Seul le rôle 'admin' (administrateurs secondaires) peut avoir des droits granulaires
+  // Aligné strictement sur le rôle DB 'admin' (aucun bypass par e-mail)
   if (role !== 'admin') {
     return false;
   }
 
-  // Par défaut, un administrateur dispose de tous les droits sauf restriction explicite
+  // Fail-closed : sans permissions explicites pour le module, accès refusé
   if (!permissions || Object.keys(permissions).length === 0) {
-    return true;
+    return false;
   }
 
   const modulePermissions = permissions[moduleId];
   if (modulePermissions === undefined || modulePermissions === null) {
-    return true;
+    return false;
   }
 
   // Supporte à la fois les structures JSONB sous forme de tableaux: { config: ['view', 'edit'] }
@@ -53,7 +48,7 @@ export function hasPermission(
 
   // Et sous forme de records: { config: { view: true, edit: true } }
   if (typeof modulePermissions === 'object' && modulePermissions !== null) {
-    return !!(modulePermissions as Record<string, boolean>)[actionId];
+    return Boolean((modulePermissions as Record<string, boolean>)[actionId]);
   }
 
   return false;

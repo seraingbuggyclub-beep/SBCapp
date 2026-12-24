@@ -37,12 +37,26 @@ export async function signReferentContract(
     }
 
     const nowIso = new Date().toISOString();
+    const resolvedIp = clientIp || 'App-Session-Cert';
+
+    if (user.id === memberId) {
+      const { data: signedAt, error: rpcError } = await supabase.rpc('sign_referent_contract', {
+        p_version: CURRENT_REFERENT_CONTRACT_VERSION,
+        p_client_ip: resolvedIp,
+      });
+
+      if (rpcError) throw rpcError;
+
+      revalidatePath('/dashboard');
+      revalidatePath('/admin');
+      return { success: true, signedAt: (signedAt as string) || nowIso, error: null };
+    }
 
     const { error } = await supabase
       .from('sbc_members')
       .update({
         referent_contract_signed_at: nowIso,
-        referent_contract_ip: clientIp || 'App-Session-Cert',
+        referent_contract_ip: resolvedIp,
         referent_contract_version: CURRENT_REFERENT_CONTRACT_VERSION,
         updated_at: nowIso,
       })
@@ -72,6 +86,26 @@ export async function getReferentContractStatus(
 }> {
   try {
     const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { isSigned: false, signedAt: null, ip: null, version: null, error: 'Non authentifié.' };
+    }
+
+    if (user.id !== memberId) {
+      const { data: caller } = await supabase
+        .from('sbc_members')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (caller?.role !== 'admin') {
+        return { isSigned: false, signedAt: null, ip: null, version: null, error: 'Accès refusé.' };
+      }
+    }
+
     const { data, error } = await supabase
       .from('sbc_members')
       .select('referent_contract_signed_at, referent_contract_ip, referent_contract_version')

@@ -6,8 +6,8 @@ import {
   updatePaymentStatus,
   getClubConfig,
   updateLockCode,
-  updateMemberRoleAndPermissions,
 } from '@/modules/admin/actions';
+import { updateMemberRoleAndPermissions } from '@/modules/admin/referent-actions';
 import { createClient } from '@/lib/supabase/client';
 import { Shield, Users, Lock, Key, Ghost, ShieldAlert, RefreshCw, Radio, Flag, Coins, Lightbulb, AlertTriangle } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';

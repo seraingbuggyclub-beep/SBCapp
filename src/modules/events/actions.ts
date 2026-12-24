@@ -16,7 +16,7 @@ import {
 } from '@/types/models';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import { assertAdmin } from '@/lib/auth/assert-role';
-import { registerForEventSchema } from './schemas/registration.schema';
+import { registerForEventSchema, updateEventRegistrationSchema } from './schemas/registration.schema';
 
 export type { RaceCategoryItem, MealOptionItem, EventType, EventFormData, SelectedCategoryItem, SelectedMealItem };
 
@@ -44,6 +44,11 @@ export async function getActiveEvents(): Promise<{ data: ClubEvent[]; error: str
 // 2. Récupérer tous les événements (Backoffice Admin) avec compteur d'inscriptions
 export async function getAllEventsAdmin(): Promise<{ data: (ClubEvent & { registrations_count: number })[]; error: string | null }> {
   const supabase = await createClient();
+  const auth = await assertAdmin(supabase);
+  if (!auth.authorized) {
+    return { data: [], error: auth.error || 'Accès réservé aux administrateurs.' };
+  }
+
   const { data: events, error } = await supabase
     .from('sbc_events')
     .select(`
@@ -217,29 +222,57 @@ export async function registerForEvent(registration: {
   }
 
   const supabase = await createClient();
-  const { data: eventRow } = await supabase
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { data: null, error: 'Vous devez être connecté pour vous inscrire.' };
+  }
+
+  const { data: callerProfile } = await supabase
+    .from('sbc_members')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const callerIsAdmin = callerProfile?.role === 'admin';
+  if (parsed.data.member_id !== user.id && !callerIsAdmin) {
+    return { data: null, error: 'Action non autorisée pour ce compte.' };
+  }
+
+  if (!callerIsAdmin && callerProfile?.role === 'visitor') {
+    return { data: null, error: 'Les comptes visiteurs ne peuvent pas s’inscrire aux courses.' };
+  }
+
+  const { data: eventRow, error: eventErr } = await supabase
     .from('sbc_events')
-    .select('categories, meal_options, registration_fee')
+    .select('categories, meal_options, registration_fee, status')
     .eq('id', parsed.data.event_id)
     .single();
 
-  const eventCats = Array.isArray(eventRow?.categories) ? (eventRow.categories as unknown as RaceCategoryItem[]) : [];
-  const eventMeals = Array.isArray(eventRow?.meal_options) ? (eventRow.meal_options as unknown as MealOptionItem[]) : [];
+  if (eventErr || !eventRow) {
+    return { data: null, error: 'Événement introuvable.' };
+  }
 
-  const activeCategories = parsed.data.selected_categories.map((sel) => {
+  const eventCats = Array.isArray(eventRow.categories) ? (eventRow.categories as unknown as RaceCategoryItem[]) : [];
+  const eventMeals = Array.isArray(eventRow.meal_options) ? (eventRow.meal_options as unknown as MealOptionItem[]) : [];
+
+  const activeCategories: SelectedCategoryItem[] = [];
+  for (const sel of parsed.data.selected_categories) {
     const dbCat = eventCats.find((c) => c.name === sel.name);
-    const fee = dbCat ? Number(dbCat.fee || 0) : Number(sel.fee || eventRow?.registration_fee || 0);
-    return { ...sel, fee };
-  });
+    if (!dbCat) {
+      return { data: null, error: `Catégorie non reconnue : ${sel.name}` };
+    }
+    activeCategories.push({ ...sel, fee: Number(dbCat.fee || 0) });
+  }
   const raceCategoryText = parsed.data.race_category || activeCategories.map((c) => c.name).join(', ');
 
-  const activeMeals = (parsed.data.selected_meals || [])
-    .filter((m) => (m.quantity || 0) > 0)
-    .map((sel) => {
-      const dbMeal = eventMeals.find((m) => m.name === sel.name);
-      const unit_price = dbMeal ? Number(dbMeal.price || 0) : Number(sel.unit_price || 0);
-      return { ...sel, unit_price };
-    });
+  const activeMeals: SelectedMealItem[] = [];
+  for (const sel of (parsed.data.selected_meals || []).filter((m) => (m.quantity || 0) > 0)) {
+    const dbMeal = eventMeals.find((m) => m.name === sel.name);
+    if (!dbMeal) {
+      return { data: null, error: `Option repas non reconnue : ${sel.name}` };
+    }
+    activeMeals.push({ ...sel, unit_price: Number(dbMeal.price || 0) });
+  }
   const food_options_text = activeMeals.map((m) => `${m.name} x${m.quantity}`);
 
   const serverAmountDue = Number(
@@ -276,54 +309,82 @@ export async function registerForEvent(registration: {
   return { data, error: null };
 }
 
-// 7. Mettre à jour une inscription existante (avec règle de sécurité < 48h)
+// 7. Mettre à jour une inscription existante (validation Zod, droits et recalcul serveur strict)
 export async function updateEventRegistration(registrationId: string, payload: {
   selected_categories: SelectedCategoryItem[];
   selected_meals: SelectedMealItem[];
   transponder_id: string;
-  total_paid: number;
+  total_paid?: number;
   race_category?: string;
 }) {
+  const parsed = updateEventRegistrationSchema.safeParse({
+    registrationId,
+    selected_categories: payload.selected_categories,
+    selected_meals: payload.selected_meals,
+    transponder_id: payload.transponder_id,
+    race_category: payload.race_category,
+  });
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.issues[0]?.message || 'Données de mise à jour invalides.' };
+  }
+
   const supabase = await createClient();
 
-  // 1. Vérifier l'authentification du pilote
+  // 1. Vérifier l'authentification
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return { data: null, error: 'Vous devez être connecté pour modifier votre inscription.' };
   }
 
-  // 2. Récupérer l'inscription existante et la date de l'événement associé
+  const { data: callerProfile } = await supabase
+    .from('sbc_members')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+  const callerIsAdmin = callerProfile?.role === 'admin';
+
+  // 2. Récupérer l'inscription existante et l'événement associé
   const { data: existingReg, error: fetchError } = await supabase
     .from('sbc_event_registrations')
     .select(`
       id,
       event_id,
       member_id,
+      payment_status,
       sbc_events (
         id,
         event_date,
-        start_time
+        start_time,
+        categories,
+        meal_options
       )
     `)
-    .eq('id', registrationId)
+    .eq('id', parsed.data.registrationId)
     .maybeSingle();
 
   if (fetchError || !existingReg) {
     return { data: null, error: 'Inscription introuvable.' };
   }
 
-  // 3. Vérification de la règle des 48h
-  const eventInfo = existingReg.sbc_events as unknown as { id: string; event_date: string; start_time?: string } | null;
-  if (eventInfo?.event_date) {
-    const eventDateStr = eventInfo.event_date;
-    const startTimeStr = eventInfo.start_time || '09:00:00';
-    const eventDateTime = new Date(`${eventDateStr}T${startTimeStr}`);
-    
-    // Calcul de la différence en heures
-    const now = new Date();
-    const diffMs = eventDateTime.getTime() - now.getTime();
-    const diffHours = diffMs / (1000 * 60 * 60);
+  if (existingReg.member_id !== user.id && !callerIsAdmin) {
+    return { data: null, error: 'Action non autorisée pour cette inscription.' };
+  }
 
+  if (!callerIsAdmin && existingReg.payment_status !== 'pending') {
+    return { data: null, error: 'Impossible de modifier une inscription déjà validée ou annulée.' };
+  }
+
+  // 3. Vérification de la règle des 48h (sauf admin)
+  const eventInfo = existingReg.sbc_events as unknown as {
+    id: string;
+    event_date: string;
+    start_time?: string;
+    categories?: Json;
+    meal_options?: Json;
+  } | null;
+  if (!callerIsAdmin && eventInfo?.event_date) {
+    const eventDateTime = new Date(`${eventInfo.event_date}T${eventInfo.start_time || '09:00:00'}`);
+    const diffHours = (eventDateTime.getTime() - Date.now()) / (1000 * 60 * 60);
     if (diffHours < 48) {
       return {
         data: null,
@@ -332,44 +393,54 @@ export async function updateEventRegistration(registrationId: string, payload: {
     }
   }
 
-  // 4. Mise à jour de l'inscription
-  const activeCategories = payload.selected_categories || [];
-  const raceCategoryText = payload.race_category || activeCategories.map((c) => c.name).join(', ');
+  // 4. Recalcul strict des tarifs depuis la DB (aucune confiance dans le payload client)
+  const eventCats = Array.isArray(eventInfo?.categories) ? (eventInfo.categories as unknown as RaceCategoryItem[]) : [];
+  const eventMeals = Array.isArray(eventInfo?.meal_options) ? (eventInfo.meal_options as unknown as MealOptionItem[]) : [];
 
-  const activeMeals = (payload.selected_meals || []).filter((m) => (m.quantity || 0) > 0);
+  const activeCategories: SelectedCategoryItem[] = [];
+  for (const sel of parsed.data.selected_categories) {
+    const dbCat = eventCats.find((c) => c.name === sel.name);
+    if (!dbCat) {
+      return { data: null, error: `Catégorie non reconnue : ${sel.name}` };
+    }
+    activeCategories.push({ ...sel, fee: Number(dbCat.fee || 0) });
+  }
+  const raceCategoryText = parsed.data.race_category || activeCategories.map((c) => c.name).join(', ');
+
+  const activeMeals: SelectedMealItem[] = [];
+  for (const sel of (parsed.data.selected_meals || []).filter((m) => (m.quantity || 0) > 0)) {
+    const dbMeal = eventMeals.find((m) => m.name === sel.name);
+    if (!dbMeal) {
+      return { data: null, error: `Option repas non reconnue : ${sel.name}` };
+    }
+    activeMeals.push({ ...sel, unit_price: Number(dbMeal.price || 0) });
+  }
   const food_options_text = activeMeals.map((m) => `${m.name} x${m.quantity}`);
 
-  let { data, error } = await supabase
+  const serverAmountDue = Number(
+    (
+      activeCategories.reduce((acc, c) => acc + c.fee, 0) +
+      activeMeals.reduce((acc, m) => acc + m.quantity * m.unit_price, 0)
+    ).toFixed(2)
+  );
+
+  let updateQuery = supabase
     .from('sbc_event_registrations')
     .update({
       race_category: raceCategoryText,
       food_options: food_options_text,
       selected_meals: activeMeals as unknown as Json,
       selected_categories: activeCategories as unknown as Json,
-      transponder_id: payload.transponder_id || null,
-      total_paid: payload.total_paid,
+      transponder_id: parsed.data.transponder_id || null,
+      amount_due: serverAmountDue,
     })
-    .eq('id', registrationId)
-    .eq('member_id', user.id)
-    .select()
-    .maybeSingle();
+    .eq('id', parsed.data.registrationId);
 
-  if (error && (error.message.includes('selected_categories') || error.message.includes('selected_meals'))) {
-    const fallback = await supabase
-      .from('sbc_event_registrations')
-      .update({
-        race_category: raceCategoryText,
-        food_options: food_options_text,
-        transponder_id: payload.transponder_id || null,
-        total_paid: payload.total_paid,
-      })
-      .eq('id', registrationId)
-      .eq('member_id', user.id)
-      .select()
-      .maybeSingle();
-    data = fallback.data;
-    error = fallback.error;
+  if (!callerIsAdmin) {
+    updateQuery = updateQuery.eq('member_id', user.id).eq('payment_status', 'pending');
   }
+
+  const { data, error } = await updateQuery.select().maybeSingle();
 
   if (error) {
     return { data: null, error: error.message };
@@ -378,7 +449,7 @@ export async function updateEventRegistration(registrationId: string, payload: {
   revalidatePath('/dashboard');
   revalidatePath('/events');
   revalidatePath('/admin/events');
-  return { data: data || { id: registrationId }, error: null };
+  return { data: data || { id: parsed.data.registrationId }, error: null };
 }
 
 // 8. Récupérer toutes les inscriptions d'un membre avec les détails des événements

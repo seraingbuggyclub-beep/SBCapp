@@ -73,8 +73,8 @@ export default function ReferentPermissionsModal({
           can_view_member_contact_details: Boolean(rp?.can_view_member_contact_details),
           can_view_attendance: rp?.can_view_attendance ?? true,
           can_validate_attendance: Boolean(rp?.can_validate_attendance),
-          can_pos_bar: Boolean(rp?.can_pos_bar || rp?.can_manage_bar),
-          can_manage_bar: Boolean(rp?.can_pos_bar || rp?.can_manage_bar),
+          can_pos_bar: Boolean(rp?.can_pos_bar),
+          can_manage_bar: Boolean(rp?.can_manage_bar),
           can_manage_pit_lane: Boolean(rp?.can_manage_pit_lane),
         };
         setPerms(initialPerms);
@@ -124,7 +124,8 @@ export default function ReferentPermissionsModal({
       const sanitizedPerms: ReferentPermissions = {
         ...perms,
         can_manage_track_events: hasEventPerms,
-        can_manage_bar: Boolean(perms.can_pos_bar),
+        can_pos_bar: Boolean(perms.can_pos_bar),
+        can_manage_bar: Boolean(perms.can_manage_bar),
         can_view_attendance: Boolean(perms.can_view_attendance || perms.can_validate_attendance),
       };
 
@@ -421,13 +422,20 @@ export default function ReferentPermissionsModal({
                 <input
                   type="checkbox"
                   checked={Boolean(perms.can_pos_bar)}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setPerms({ ...perms, can_pos_bar: checked, can_manage_bar: checked });
-                  }}
+                  onChange={(e) => setPerms({ ...perms, can_pos_bar: e.target.checked })}
                   className="rounded bg-background border-[#444] text-primary focus:ring-0 w-4 h-4 cursor-pointer"
                 />
-                <span>Accès Caisse Buvette (/buvette - encaissement seul)</span>
+                <span>Accès Caisse Buvette (/buvette - encaissement POS uniquement)</span>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer select-none text-xs text-foreground/90 hover:text-white transition-colors">
+                <input
+                  type="checkbox"
+                  checked={Boolean(perms.can_manage_bar)}
+                  onChange={(e) => setPerms({ ...perms, can_manage_bar: e.target.checked })}
+                  className="rounded bg-background border-[#444] text-primary focus:ring-0 w-4 h-4 cursor-pointer"
+                />
+                <span>Gestion Buvette avancée (clôture Z, recharges & ardoises)</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer select-none text-xs text-foreground/90 hover:text-white transition-colors">

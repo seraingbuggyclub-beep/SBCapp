@@ -21,6 +21,10 @@ export async function getMembersBalancesList(): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_pos_bar');
+    if (!authCheck.authorized) {
+      return { data: [], error: authCheck.error || 'Accès réservé au personnel buvette.' };
+    }
 
     const { data, error } = await supabase
       .from('sbc_members')
@@ -285,6 +289,10 @@ export async function getMemberBarDetails(memberId: string): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_pos_bar');
+    if (!authCheck.authorized) {
+      return { data: null, error: authCheck.error || 'Accès réservé au personnel buvette.' };
+    }
 
     const { data, error } = await supabase
       .from('sbc_members')

@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { isSuperAdmin, hasPermission } from './permissions';
-import { MemberProfile, ClubConfig, UserRole, PaymentStatus, ModulePermissionsMap } from '@/types/models';
+import { MemberProfile, ClubConfig, PaymentStatus, ModulePermissionsMap } from '@/types/models';
 
 // Récupérer la liste des membres (sécurisée)
 export async function getMembersList(): Promise<{ data: MemberProfile[]; error: string | null }> {
@@ -193,46 +193,5 @@ export async function updateLockCode(newCode: string): Promise<{ success: boolea
   revalidatePath('/admin');
   revalidatePath('/dashboard');
   revalidatePath('/check-in');
-  return { success: true, error: null };
-}
-
-// Mettre à jour le rôle et les permissions d'un membre (RÉSERVÉ AU SUPER-ADMIN)
-export async function updateMemberRoleAndPermissions(
-  memberId: string,
-  role: UserRole,
-  permissions: ModulePermissionsMap
-): Promise<{ success: boolean; error: string | null }> {
-  const supabase = await createClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    return { success: false, error: 'Non authentifié.' };
-  }
-
-  // Seuls les Super-Admins peuvent promouvoir ou modifier les rôles et permissions
-  if (!isSuperAdmin(user.email)) {
-    return { success: false, error: 'Accès refusé. Seul le Super-Administrateur peut modifier les rôles et permissions.' };
-  }
-
-  // Empêcher de s'auto-rétrograder ou de s'auto-enlever des droits
-  if (user.id === memberId && role !== 'admin') {
-    return { success: false, error: 'Opération interdite. Vous ne pouvez pas rétrograder votre propre compte Super-Admin.' };
-  }
-
-  const { error } = await supabase
-    .from('sbc_members')
-    .update({
-      role,
-      permissions,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', memberId);
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  revalidatePath('/admin');
-  revalidatePath('/dashboard');
   return { success: true, error: null };
 }

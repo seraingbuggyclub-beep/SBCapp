@@ -181,7 +181,6 @@ export async function getPublicActivePresences(): Promise<{ data: PublicPresence
     member_id: string;
     first_name: string | null;
     last_name: string | null;
-    license_number: string | null;
     check_in_time: string;
     check_in_type: string;
   }>;
@@ -193,7 +192,7 @@ export async function getPublicActivePresences(): Promise<{ data: PublicPresence
     sbc_members: {
       first_name: row.first_name || 'Pilote',
       last_name: row.last_name || 'SBC',
-      license_number: row.license_number ?? null,
+      license_number: null,
     },
   }));
 

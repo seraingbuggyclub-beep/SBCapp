@@ -101,9 +101,7 @@ export async function assertReferentOrAdmin(
       let hasRequired = false;
 
       if (referentPerms) {
-        if (requiredReferentPermissionKey === 'can_manage_bar' || requiredReferentPermissionKey === 'can_pos_bar') {
-          hasRequired = Boolean(referentPerms.can_pos_bar || referentPerms.can_manage_bar);
-        } else if (requiredReferentPermissionKey === 'can_view_attendance') {
+        if (requiredReferentPermissionKey === 'can_view_attendance') {
           hasRequired = Boolean(referentPerms.can_view_attendance || referentPerms.can_validate_attendance);
         } else {
           hasRequired = Boolean(referentPerms[requiredReferentPermissionKey]);

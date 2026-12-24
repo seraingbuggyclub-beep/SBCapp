@@ -193,7 +193,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
       <div className="max-w-md mx-auto my-8 p-6 bg-surface border border-[#353535] rounded-2xl text-center space-y-4 font-mono text-xs shadow-2xl">
         <Coffee className="w-12 h-12 text-primary mx-auto" />
         <h2 className="font-anybody font-black text-xl uppercase text-white tracking-tight sport-skew">
-          Frigo Libre-Service <span className="text-primary">SBC</span>
+          Buvette Libre-Service <span className="text-primary">SBC</span>
         </h2>
         <p className="text-foreground/60 leading-relaxed">
           Pour enregistrer vos consommations en toute autonomie sur votre smartphone, veuillez vous connecter à votre compte pilote SBC.
@@ -241,7 +241,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-anybody font-black text-lg sm:text-xl uppercase text-white tracking-tight sport-skew">
-                Frigo Libre-Service <span className="text-primary">SBC</span>
+                Buvette Libre-Service <span className="text-primary">SBC</span>
               </h1>
             </div>
             <p className="text-xs font-mono text-foreground/70">

@@ -28,7 +28,23 @@ export async function middleware(request: NextRequest) {
   );
 
   // Rafraîchit la session utilisateur
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // Garde serveur : /admin/* et /buvette* redirigent les visiteurs non connectés vers /dashboard
+  // (/dashboard héberge le formulaire de connexion <AuthForm /> lorsqu'aucune session n'est active).
+  const { pathname } = request.nextUrl;
+  const isProtectedRoute =
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/buvette' ||
+    pathname.startsWith('/buvette/');
+
+  if (isProtectedRoute && !user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/dashboard';
+    loginUrl.searchParams.set('next', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
   return supabaseResponse;
 }

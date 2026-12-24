@@ -80,8 +80,8 @@ flowchart LR
 - **Enums :** `public.sbc_role` *(altéré mais jamais créé dans les `.sql`)*, `feedback_type`, `feedback_status`, `feedback_severity`.
 - **Storage :** bucket public `bar-images` (`migration_bar_storage.sql`, restreint à JPEG/PNG/WebP par `migration_lot1_buvette_security.sql`).
 - **Tâche cron (`pg_cron`) :** `sbc-daily-reset-22h` (`0 20 * * *` UTC → `sbc_reset_daily_presences()`, remplace `sbc-daily-reset`).
-- **RPC PostgreSQL (12 fonctions, dont 3 fonctions trigger) :**
-  `sbc_reset_daily_presences`, `is_sbc_admin`, `sbc_protect_sensitive_member_columns` (trigger, *Lot 5 : protège `referent_contract_*` et `membership_choice`*), `sign_referent_contract` *(Lot 5, `SECURITY DEFINER`)*, `get_club_lock_code`, `get_public_track_presence` *(Lot 5 : `license_number` retiré)*, `unsubscribe_by_token`, `submit_bar_self_service_order`, `create_bar_pos_order` *(Lot 1, transactionnelle)*, `handle_new_user` (trigger), `check_blacklist_status`, `update_feedback_votes_count` (trigger). *(`sbc_verify_lock_code` supprimée Lot 5.)*
+- **RPC PostgreSQL (15 fonctions, dont 3 fonctions trigger) :**
+  `sbc_reset_daily_presences`, `is_sbc_admin`, `sbc_protect_sensitive_member_columns` (trigger, *Lot 5 : protège `referent_contract_*` et `membership_choice`*), `sign_referent_contract` *(Lot 5, `SECURITY DEFINER`)*, `validate_membership_payment_atomic` *(Lot 6, règle N+1 + idempotence `entry_key`)*, `validate_event_registration_atomic` *(Lot 6)*, `close_bar_session_atomic` *(Lot 6, exclut `AJUSTEMENT`/`REPRISE_SOLDE`)*, `get_club_lock_code`, `get_public_track_presence` *(Lot 5 : `license_number` retiré)*, `unsubscribe_by_token`, `submit_bar_self_service_order`, `create_bar_pos_order` *(Lot 1, transactionnelle)*, `handle_new_user` (trigger), `check_blacklist_status`, `update_feedback_votes_count` (trigger). *(`sbc_verify_lock_code` supprimée Lot 5.)*
 - **Triggers (3) :**
   - `trg_sbc_protect_sensitive_member_columns` sur `public.sbc_members` (`BEFORE INSERT OR UPDATE`).
   - `on_auth_user_created` sur `auth.users` (`AFTER INSERT`).

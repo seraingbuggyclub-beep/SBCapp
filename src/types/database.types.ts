@@ -1400,6 +1400,29 @@ export interface Database {
         }
         Returns: string
       }
+      validate_membership_payment_atomic: {
+        Args: {
+          p_payment_id: string
+          p_payment_method?: string
+        }
+        Returns: Json
+      }
+      validate_event_registration_atomic: {
+        Args: {
+          p_registration_id: string
+          p_payment_method: string
+        }
+        Returns: Json
+      }
+      close_bar_session_atomic: {
+        Args: {
+          p_session_id: string
+          p_closing_cash_counted: number
+          p_notes?: string | null
+          p_breakdown?: Json
+        }
+        Returns: Json
+      }
       create_bar_pos_order: {
         Args: {
           p_items: Json

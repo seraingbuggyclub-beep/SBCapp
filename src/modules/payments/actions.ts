@@ -389,7 +389,8 @@ export async function getTreasuryPaymentsList(
 }
 
 /**
- * Valide un paiement de cotisation (Passe le membre à 'paid' et le QR code en Blanc)
+ * Valide un paiement de cotisation via la RPC atomique validate_membership_payment_atomic
+ * (préserve la saison N en cas de préinscription N+1 et garantit l'idempotence comptable).
  */
 export async function validateMembershipPayment(
   paymentId: string,
@@ -402,125 +403,13 @@ export async function validateMembershipPayment(
       return { success: false, error: auth.error || 'Action réservée aux administrateurs.' };
     }
 
-    const now = new Date().toISOString();
+    const { error: rpcErr } = await supabase.rpc('validate_membership_payment_atomic', {
+      p_payment_id: paymentId,
+      p_payment_method: payment_method,
+    });
 
-    // 1. Lire l'état actuel du paiement pour détecter une régularisation de complément FBA
-    const { data: existing, error: fetchErr } = await supabase
-      .from('membership_payments')
-      .select('user_id, amount, year, license_number, status, fba_verification_status, supplement_amount, validated_at')
-      .eq('id', paymentId)
-      .single();
-
-    if (fetchErr || !existing) throw fetchErr || new Error('Paiement introuvable.');
-
-    const isSupplementDue =
-      existing.fba_verification_status === 'rejected_supplement_due' &&
-      Number(existing.supplement_amount || 0) > 0;
-
-    if (existing.status === 'paid' && !isSupplementDue) {
-      return { success: false, error: 'Cette cotisation est déjà validée.' };
-    }
-
-    const supplementAmt = Number(existing.supplement_amount || 0);
-    const baseAlreadyPaid = Boolean(existing.validated_at);
-    const updatedTotalAmount = isSupplementDue
-      ? Number((Number(existing.amount || 0) + supplementAmt).toFixed(2))
-      : Number(existing.amount || 0);
-
-    const { data: payment, error: updateErr } = await supabase
-      .from('membership_payments')
-      .update({
-        status: 'paid',
-        payment_method,
-        validated_by: auth.user.id,
-        validated_at: now,
-        updated_at: now,
-        ...(isSupplementDue
-          ? {
-              amount: updatedTotalAmount,
-              includes_fba: true,
-              fba_verification_status: 'not_applicable',
-              supplement_amount: 0,
-            }
-          : {}),
-      })
-      .eq('id', paymentId)
-      .eq('status', 'pending')
-      .select('user_id, amount, year, license_number')
-      .maybeSingle();
-
-    if (updateErr) throw updateErr;
-    if (!payment) {
-      return { success: false, error: 'Cette cotisation est déjà validée.' };
-    }
-
-    // 2. Mettre à jour le statut du membre (et finaliser le passage au rôle 'member' si visitor/daily_member)
-    const { data: currentMember } = await supabase
-      .from('sbc_members')
-      .select('role')
-      .eq('id', payment.user_id)
-      .maybeSingle();
-
-    const memberUpdate: {
-      payment_status: string;
-      buvette_status: string;
-      membership_choice: string;
-      role?: string;
-      license_number?: string;
-    } = {
-      payment_status: 'paid',
-      buvette_status: 'active',
-      membership_choice: 'annual',
-    };
-    if (!currentMember?.role || currentMember.role === 'visitor' || currentMember.role === 'daily_member') {
-      memberUpdate.role = 'member';
-    }
-    if (payment.license_number) {
-      memberUpdate.license_number = payment.license_number;
-    }
-
-    const { data: memberData } = await supabase
-      .from('sbc_members')
-      .update(memberUpdate)
-      .eq('id', payment.user_id)
-      .select('first_name, last_name')
-      .single();
-
-    // 3. Synchronisation Comptable Automatique dans accounting_transactions
-    // Si la cotisation de base (80€) était déjà validée, n'enregistrer que le complément (10€).
-    const accountingMethod = payment_method === 'cash' ? 'ESPECES' : 'BANQUE';
-    const memberName = memberData ? `${memberData.last_name.toUpperCase()} ${memberData.first_name}` : 'Membre';
-    const accountingAmount =
-      isSupplementDue && baseAlreadyPaid ? supplementAmt : Number(payment.amount || 0);
-    const accountingDescription =
-      isSupplementDue && baseAlreadyPaid
-        ? `Complément Assurance FBA ${payment.year} - ${memberName}`
-        : `Cotisation ${payment.year} - ${memberName}`;
-
-    // Garde anti-doublon comptable (vérifie source_type + source_id + description)
-    const { data: existingTx } = await supabase
-      .from('accounting_transactions')
-      .select('id')
-      .eq('source_type', 'MEMBERSHIP')
-      .eq('source_id', paymentId)
-      .eq('description', accountingDescription)
-      .maybeSingle();
-
-    if (!existingTx && accountingAmount > 0) {
-      const { error: txErr } = await supabase.from('accounting_transactions').insert({
-        date: now.split('T')[0],
-        type: 'RECETTE',
-        category: 'COTISATION',
-        payment_method: accountingMethod,
-        amount: accountingAmount,
-        description: accountingDescription,
-        source_type: 'MEMBERSHIP',
-        source_id: paymentId,
-        author_id: auth.user.id,
-      });
-      if (txErr) {
-        console.error('[validateMembershipPayment] Erreur écriture comptable:', txErr);
-      }
+    if (rpcErr) {
+      return { success: false, error: rpcErr.message };
     }
 
     revalidatePath('/');
@@ -550,6 +439,7 @@ export async function revertMembershipPayment(
     }
 
     const now = new Date().toISOString();
+    const currentYear = new Date().getFullYear();
 
     // 1. Remettre le paiement en pending
     const { data: payment, error: updateErr } = await supabase
@@ -566,14 +456,54 @@ export async function revertMembershipPayment(
 
     if (updateErr || !payment) throw updateErr;
 
-    // 2. Remettre le statut membre en pending uniquement s'il s'agit de l'année en cours (ou antérieure)
-    if (payment.year <= new Date().getFullYear()) {
-      const { error: memberErr } = await supabase
-        .from('sbc_members')
-        .update({ payment_status: 'pending' })
-        .eq('id', payment.user_id);
+    // 2. Recalculer role / payment_status / buvette_status pour l'année en cours
+    if (payment.year <= currentYear) {
+      const [{ data: memberRow }, { data: otherPaid }, { data: paidEvents }] = await Promise.all([
+        supabase.from('sbc_members').select('role').eq('id', payment.user_id).maybeSingle(),
+        supabase
+          .from('membership_payments')
+          .select('id')
+          .eq('user_id', payment.user_id)
+          .eq('year', currentYear)
+          .eq('status', 'paid')
+          .neq('id', paymentId)
+          .limit(1),
+        supabase
+          .from('sbc_event_registrations')
+          .select('id')
+          .eq('member_id', payment.user_id)
+          .eq('payment_status', 'paid')
+          .gte('validated_at', `${currentYear}-01-01T00:00:00.000Z`)
+          .limit(1),
+      ]);
 
-      if (memberErr) throw memberErr;
+      const hasOtherPaidMembership = Boolean(otherPaid && otherPaid.length > 0);
+      const hasPaidEventThisYear = Boolean(paidEvents && paidEvents.length > 0);
+      const isStaff = memberRow?.role === 'admin' || memberRow?.role === 'referent';
+
+      if (!hasOtherPaidMembership) {
+        const revertMemberPayload: {
+          payment_status: 'pending';
+          buvette_status?: 'active' | 'pending';
+          role?: 'daily_member' | 'visitor';
+          updated_at: string;
+        } = {
+          payment_status: 'pending',
+          updated_at: now,
+        };
+
+        if (!isStaff) {
+          revertMemberPayload.role = hasPaidEventThisYear ? 'daily_member' : 'visitor';
+          revertMemberPayload.buvette_status = 'active';
+        }
+
+        const { error: memberErr } = await supabase
+          .from('sbc_members')
+          .update(revertMemberPayload)
+          .eq('id', payment.user_id);
+
+        if (memberErr) throw memberErr;
+      }
     }
 
     // 3. Supprimer l'écriture comptable liée

@@ -277,145 +277,33 @@ export async function closeBarSession(
       };
     }
 
-    // 1. Récupérer la session et vérifier qu'elle est encore ouverte
-    const { data: session, error: sessErr } = await supabase
-      .from('bar_sessions')
-      .select('*')
-      .eq('id', parsed.data.sessionId)
-      .single();
+    const { data, error: rpcErr } = await supabase.rpc('close_bar_session_atomic', {
+      p_session_id: parsed.data.sessionId,
+      p_closing_cash_counted: Number(parsed.data.closingCashCounted.toFixed(2)),
+      p_notes: parsed.data.notes?.trim() || null,
+      p_breakdown: (parsed.data.breakdown || {}) as unknown as import('@/types/database.types').Json,
+    });
 
-    if (sessErr || !session) return { success: false, error: 'Session introuvable' };
-    if (session.status === 'CLOSED') {
-      return { success: false, error: 'Cette session de caisse est déjà clôturée.' };
+    if (rpcErr) {
+      return { success: false, error: rpcErr.message };
     }
 
-    // 2. Calculer le résumé complet (commandes session + recharges/ardoises + détection orphelines)
-    const summary = await getSessionCashSummary(parsed.data.sessionId);
-    if (summary.error) return { success: false, error: summary.error };
-
-    const totalAllSales = Number(
-      (
-        summary.totalCashSales +
-        summary.totalPayconiqSales +
-        summary.totalWalletSales +
-        summary.totalTabSales
-      ).toFixed(2)
-    );
-    const expectedCash = summary.expectedCash;
-    const counted = Number(parsed.data.closingCashCounted.toFixed(2));
-    const cashDifference = Number((counted - expectedCash).toFixed(2));
-
-    const orphanNote =
-      summary.orphanOrdersCount > 0
-        ? `[Alerte: ${summary.orphanOrdersCount} commande(s) POS sans session détectée(s) — Cash ${summary.orphanCashSales.toFixed(2)} € / Payconiq ${summary.orphanPayconiqSales.toFixed(2)} €]`
-        : '';
-    const finalNotes = [parsed.data.notes?.trim() || session.notes || '', orphanNote]
-      .filter(Boolean)
-      .join(' | ');
-
-    // 3. Verrouillage atomique de la clôture (idempotence contre double-clic / concurrence)
-    const now = new Date().toISOString();
-    const { data: closedRow, error: updateErr } = await supabase
-      .from('bar_sessions')
-      .update({
-        status: 'CLOSED',
-        closed_by: authCheck.user.id,
-        closed_at: now,
-        closing_cash_counted: counted,
-        closing_cash_expected: expectedCash,
-        closing_breakdown: parsed.data.breakdown || {},
-        cash_difference: cashDifference,
-        notes: finalNotes || null,
-      })
-      .eq('id', parsed.data.sessionId)
-      .eq('status', 'OPEN')
-      .select('id')
-      .maybeSingle();
-
-    if (updateErr) throw updateErr;
-    if (!closedRow) {
-      return { success: false, error: 'Cette session de caisse est déjà clôturée.' };
-    }
-
-    // 4. Synchronisation Comptable Automatique idempotente dans accounting_transactions
-    const shortId = parsed.data.sessionId.slice(0, 8);
-    const txDate = now.split('T')[0];
-
-    const { data: existingTx } = await supabase
-      .from('accounting_transactions')
-      .select('description')
-      .eq('source_type', 'BAR_SESSION')
-      .eq('source_id', parsed.data.sessionId);
-
-    const existingDescriptions = new Set((existingTx || []).map((t) => t.description));
-    const cashAccountMovements = Number(
-      (summary.totalCashTopUps + summary.totalCashTabSettlements).toFixed(2)
-    );
-
-    const candidateEntries: {
-      payment_method: 'ESPECES' | 'PAYCONIQ' | 'BANQUE';
-      amount: number;
-      description: string;
-    }[] = [
-      {
-        payment_method: 'ESPECES',
-        amount: summary.totalCashSales,
-        description: `Recette Buvette Espèces - Clôture Z #${shortId}`,
-      },
-      {
-        payment_method: 'PAYCONIQ',
-        amount: summary.totalPayconiqSales,
-        description: `Recette Buvette Payconiq - Clôture Z #${shortId}`,
-      },
-      {
-        payment_method: 'ESPECES',
-        amount: cashAccountMovements,
-        description: `Recharges & Ardoises Espèces - Clôture Z #${shortId}`,
-      },
-      {
-        payment_method: 'PAYCONIQ',
-        amount: summary.totalPayconiqAccountMovements,
-        description: `Recharges & Ardoises Payconiq - Clôture Z #${shortId}`,
-      },
-      {
-        payment_method: 'BANQUE',
-        amount: summary.totalBankAccountMovements,
-        description: `Recharges & Ardoises Virement - Clôture Z #${shortId}`,
-      },
-    ];
-
-    const entriesToInsert = candidateEntries
-      .filter((e) => e.amount > 0 && !existingDescriptions.has(e.description))
-      .map((e) => ({
-        date: txDate,
-        type: 'RECETTE' as const,
-        category: 'BUVETTE' as const,
-        payment_method: e.payment_method,
-        amount: e.amount,
-        description: e.description,
-        source_type: 'BAR_SESSION' as const,
-        source_id: parsed.data.sessionId,
-        author_id: authCheck.user!.id,
-      }));
-
-    if (entriesToInsert.length > 0) {
-      const { error: txErr } = await supabase
-        .from('accounting_transactions')
-        .insert(entriesToInsert);
-      if (txErr) {
-        console.error('[closeBarSession] Erreur sync comptable:', txErr);
-      }
-    }
+    const result = (data || {}) as {
+      expected_cash?: number;
+      cash_difference?: number;
+      total_sales?: number;
+      orphan_orders_count?: number;
+    };
 
     revalidatePath('/admin/buvette');
     revalidatePath('/buvette');
     revalidatePath('/admin/comptabilite');
     return {
       success: true,
-      expectedCash,
-      cashDifference,
-      totalSales: totalAllSales,
-      orphanOrdersCount: summary.orphanOrdersCount,
+      expectedCash: Number(result.expected_cash ?? 0),
+      cashDifference: Number(result.cash_difference ?? 0),
+      totalSales: Number(result.total_sales ?? 0),
+      orphanOrdersCount: Number(result.orphan_orders_count ?? 0),
       error: null,
     };
   } catch (err: unknown) {

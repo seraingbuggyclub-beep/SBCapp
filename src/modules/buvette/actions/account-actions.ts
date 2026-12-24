@@ -6,6 +6,7 @@ import { MemberBalanceItem } from '@/types/models';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import {
+  BarAccountMovementMethod,
   memberBalanceAmountSchema,
   normalizeBarPaymentMethod,
 } from '../schemas/buvette.schema';
@@ -51,7 +52,8 @@ export async function getMembersBalancesList(): Promise<{
 export async function topUpMemberWallet(
   memberId: string,
   amount: number,
-  method: string = 'Virement'
+  method: string = 'Virement',
+  note?: string
 ): Promise<{ success: boolean; newBalance?: number; error: string | null }> {
   try {
     const supabase = await createClient();
@@ -65,7 +67,12 @@ export async function topUpMemberWallet(
     const isAdmin = callerProfile.role === 'admin';
     const isBarReferent = callerProfile.role === 'referent';
 
-    const parsed = memberBalanceAmountSchema.safeParse({ memberId, amount, method });
+    const parsed = memberBalanceAmountSchema.safeParse({
+      memberId,
+      amount,
+      method,
+      note: note?.trim() ? note.trim() : undefined,
+    });
     if (!parsed.success) {
       return {
         success: false,
@@ -74,6 +81,16 @@ export async function topUpMemberWallet(
     }
 
     const normalizedMethod = normalizeBarPaymentMethod(parsed.data.method);
+    const isAdjustment =
+      normalizedMethod === 'AJUSTEMENT' || normalizedMethod === 'REPRISE_SOLDE';
+
+    // Règle stricte : ajustements / reprises de solde réservés aux Administrateurs
+    if (isAdjustment && !isAdmin && !isSuper) {
+      return {
+        success: false,
+        error: 'Les ajustements et reprises de solde sont réservés aux Administrateurs.',
+      };
+    }
 
     // Règle stricte : Les référents ne peuvent pas manipuler d'espèces
     if (isBarReferent && !isAdmin && !isSuper && normalizedMethod === 'ESPECES') {
@@ -111,43 +128,56 @@ export async function topUpMemberWallet(
 
     if (updateErr) throw updateErr;
 
-    const { data: openSession } = await supabase
-      .from('bar_sessions')
-      .select('id')
-      .eq('status', 'OPEN')
-      .maybeSingle();
+    // Les ajustements / reprises ne sont jamais rattachés à une session de caisse Z
+    const targetSessionId = isAdjustment
+      ? null
+      : (
+          await supabase
+            .from('bar_sessions')
+            .select('id')
+            .eq('status', 'OPEN')
+            .maybeSingle()
+        ).data?.id ?? null;
 
     const movementRows: {
       session_id: string | null;
       member_id: string;
       type: 'TOP_UP' | 'TAB_SETTLEMENT';
-      payment_method: 'ESPECES' | 'BANQUE' | 'PAYCONIQ';
+      payment_method: BarAccountMovementMethod;
       amount: number;
+      note: string | null;
       admin_id: string | null;
     }[] = [];
 
     if (appliedToTab > 0) {
       movementRows.push({
-        session_id: openSession?.id ?? null,
+        session_id: targetSessionId,
         member_id: parsed.data.memberId,
         type: 'TAB_SETTLEMENT',
         payment_method: normalizedMethod,
         amount: appliedToTab,
+        note: parsed.data.note ?? null,
         admin_id: authCheck.user?.id ?? null,
       });
     }
     if (remainingCredit > 0) {
       movementRows.push({
-        session_id: openSession?.id ?? null,
+        session_id: targetSessionId,
         member_id: parsed.data.memberId,
         type: 'TOP_UP',
         payment_method: normalizedMethod,
         amount: remainingCredit,
+        note: parsed.data.note ?? null,
         admin_id: authCheck.user?.id ?? null,
       });
     }
     if (movementRows.length > 0) {
-      await supabase.from('bar_account_movements').insert(movementRows);
+      const { error: movErr } = await supabase
+        .from('bar_account_movements')
+        .insert(movementRows);
+      if (movErr) {
+        console.error('[topUpMemberWallet] Erreur journalisation mouvement:', movErr);
+      }
     }
 
     const newBalance = computeNetBarBalance(newWalletBalance, newTabBalance);

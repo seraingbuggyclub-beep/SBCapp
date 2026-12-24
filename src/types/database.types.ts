@@ -569,6 +569,7 @@ export interface Database {
           type: string
           payment_method: string
           amount: number
+          note?: string | null
           admin_id: string | null
           created_at: string
         }
@@ -579,6 +580,7 @@ export interface Database {
           type: string
           payment_method: string
           amount: number
+          note?: string | null
           admin_id?: string | null
           created_at?: string
         }
@@ -589,6 +591,7 @@ export interface Database {
           type?: string
           payment_method?: string
           amount?: number
+          note?: string | null
           admin_id?: string | null
           created_at?: string
         }

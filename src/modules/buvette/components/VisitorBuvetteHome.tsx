@@ -31,9 +31,11 @@ export default function VisitorBuvetteHome({
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#353535] pb-5">
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-primary font-bold">
-            {isDailyMember ? 'Compte Pilote One Day' : 'Compte Visiteur Buvette'}
-          </span>
+          {isDailyMember && (
+            <span className="text-[10px] font-mono uppercase tracking-wider text-primary font-bold">
+              Compte Pilote One Day
+            </span>
+          )}
           <h1 className="font-anybody font-black text-2xl sm:text-3xl uppercase tracking-tight sport-skew text-white">
             {member.first_name} <span className="text-primary">{member.last_name}</span>
           </h1>
@@ -56,7 +58,7 @@ export default function VisitorBuvetteHome({
         <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-200 text-xs font-mono flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            Votre compte est en attente de validation par un responsable du club. Une fois activé, vous pourrez utiliser le Frigo Libre-Service après rechargement de votre solde (zéro découvert).
+            Votre compte est en attente de validation par un responsable du club. Une fois validé, vos transactions à la buvette se feront simplement avec votre QR code.
           </p>
         </div>
       )}
@@ -86,7 +88,7 @@ export default function VisitorBuvetteHome({
           </div>
 
           <p className="text-xs font-mono text-foreground/60 leading-relaxed">
-            Solde positif obligatoire pour commander au Frigo Libre-Service. Aucun découvert automatique autorisé.
+            Vos consommations à la buvette se règlent simplement avec votre QR code. Aucun découvert automatique autorisé.
           </p>
 
           <div className="flex flex-wrap gap-2.5 pt-2">
@@ -96,7 +98,7 @@ export default function VisitorBuvetteHome({
             >
               <span className="transform skew-x-8 flex items-center gap-2">
                 <Coffee className="w-4 h-4" />
-                <span>Frigo Libre-Service</span>
+                <span>Buvette</span>
               </span>
             </Link>
 

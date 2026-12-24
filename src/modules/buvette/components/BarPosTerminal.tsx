@@ -23,6 +23,7 @@ const BarQrScannerModal = dynamic(() => import('./BarQrScannerModal'), {
 });
 import BarCashRegisterCloseModal from './BarCashRegisterCloseModal';
 import BarCashRegisterOpenModal from './BarCashRegisterOpenModal';
+import BarPosQuickTopUpModal from './BarPosQuickTopUpModal';
 import ModalPortal from '@/components/ui/ModalPortal';
 import BarProductCard from './BarProductCard';
 import { sortBarItems } from '../utils/beverage-branding';
@@ -73,6 +74,7 @@ export default function BarPosTerminal() {
   const [openRegisterModalOpen, setOpenRegisterModalOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [closeRegisterOpen, setCloseRegisterOpen] = useState(false);
+  const [quickTopUpOpen, setQuickTopUpOpen] = useState(false);
 
   // Cash Change Calculator Modal
   const [cashModalOpen, setCashModalOpen] = useState(false);
@@ -96,7 +98,11 @@ export default function BarPosTerminal() {
 
     setCategories(catRes.data || []);
     setSession(sessRes.session);
-    setMembersList(membersRes.data || []);
+    const updatedMembers = membersRes.data || [];
+    setMembersList(updatedMembers);
+    setSelectedBuyer((prev) =>
+      prev ? updatedMembers.find((m) => m.id === prev.id) || prev : null
+    );
     setLoading(false);
   }, []);
 
@@ -411,6 +417,14 @@ export default function BarPosTerminal() {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setQuickTopUpOpen(true)}
+                    className="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase transition-colors cursor-pointer"
+                    title="Recharger le portefeuille ou régler l'ardoise"
+                  >
+                    Recharger / Régler
+                  </button>
                   <button
                     type="button"
                     onClick={() => setScannerOpen(true)}
@@ -818,6 +832,19 @@ export default function BarPosTerminal() {
             </div>
           </div>
         </ModalPortal>
+      )}
+
+      {/* MODALE RECHARGE RAPIDE / REGLEMENT ARDOISE POS */}
+      {quickTopUpOpen && selectedBuyer && (
+        <BarPosQuickTopUpModal
+          member={selectedBuyer}
+          sessionOpen={Boolean(session)}
+          onClose={() => setQuickTopUpOpen(false)}
+          onSuccess={async (message) => {
+            setMsg({ text: message, type: 'success' });
+            await loadPosData();
+          }}
+        />
       )}
 
       {/* SCANNER MODAL */}

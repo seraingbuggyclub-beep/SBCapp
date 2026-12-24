@@ -43,6 +43,7 @@ export const memberBalanceAmountSchema = z.object({
     .finite('Montant invalide.')
     .positive('Le montant doit être strictement supérieur à 0 €.'),
   method: z.string().trim().min(1).max(60),
+  note: z.string().trim().max(300, 'Note limitée à 300 caractères.').optional(),
 });
 
 export const closeBarSessionSchema = z.object({
@@ -55,8 +56,21 @@ export const closeBarSessionSchema = z.object({
   breakdown: z.record(z.string(), z.number().int().min(0)).optional(),
 });
 
-export function normalizeBarPaymentMethod(method: string): 'ESPECES' | 'BANQUE' | 'PAYCONIQ' {
+export type BarAccountMovementMethod =
+  | 'ESPECES'
+  | 'BANQUE'
+  | 'PAYCONIQ'
+  | 'AJUSTEMENT'
+  | 'REPRISE_SOLDE';
+
+export function normalizeBarPaymentMethod(method: string): BarAccountMovementMethod {
   const lower = method.toLowerCase();
+  if (lower.includes('reprise')) {
+    return 'REPRISE_SOLDE';
+  }
+  if (lower.includes('ajust')) {
+    return 'AJUSTEMENT';
+  }
   if (lower.includes('espèce') || lower.includes('espece') || lower.includes('cash')) {
     return 'ESPECES';
   }

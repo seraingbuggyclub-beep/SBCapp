@@ -221,7 +221,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
           Compte Buvette en Attente
         </h2>
         <p className="text-foreground/70 leading-relaxed">
-          Compte buvette en attente de validation par un responsable du club. Vous pourrez commander dès activation de votre accès.
+          Votre compte est en attente de validation par un responsable du club. Une fois validé, vos transactions à la buvette se feront simplement avec votre QR code.
         </p>
         <Link href="/dashboard" className="inline-block premium-btn text-xs px-6 py-3 sport-skew">
           <span className="transform skew-x-8">Retour à mon espace</span>

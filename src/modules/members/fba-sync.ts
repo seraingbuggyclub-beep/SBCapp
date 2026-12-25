@@ -143,12 +143,30 @@ function matchFbaMember(
   return null;
 }
 
+const FBA_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const FBA_FETCH_TIMEOUT_MS = 25000;
+const FBA_UNAVAILABLE_MSG =
+  'Registre fba-rc.be temporairement indisponible / délai dépassé. Réessayez.';
+
+let fbaMembersCache: { data: FbaScrapedMember[]; expiresAt: number } | null = null;
+
+interface FbaFetchResult {
+  members: FbaScrapedMember[];
+  error: string | null;
+}
+
 /**
- * Récupère l'intégralité du registre des membres affiliés depuis la source officielle FBA
+ * Récupère l'intégralité du registre FBA avec cache mémoire serveur (TTL 30 min)
+ * et distinction explicite entre erreur réseau/timeout et résultat vide.
  */
-export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
+async function fetchAllFbaMembersWithStatus(): Promise<FbaFetchResult> {
+  const now = Date.now();
+  if (fbaMembersCache && fbaMembersCache.expiresAt > now) {
+    return { members: fbaMembersCache.data, error: null };
+  }
+
   try {
-    const url = 'https://fba-rc.be/fr/leden/?nocache=' + Date.now();
+    const url = 'https://fba-rc.be/fr/leden/';
     const requestData = {
       action: 'jet_engine_ajax',
       handler: 'get_listing',
@@ -197,8 +215,8 @@ export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       },
       body: formData,
-      signal: AbortSignal.timeout(4500),
-      next: { revalidate: 3600 }, // Cache serveur 1h
+      signal: AbortSignal.timeout(FBA_FETCH_TIMEOUT_MS),
+      cache: 'no-store',
     });
 
     if (!res.ok) {
@@ -209,7 +227,7 @@ export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
     const html = json?.data?.html || '';
 
     if (!html) {
-      return [];
+      return { members: [], error: FBA_UNAVAILABLE_MSG };
     }
 
     const items = html.split(/<div class="[^"]*jet-listing-grid__item/);
@@ -238,11 +256,26 @@ export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
       }
     }
 
-    return parsedMembers;
+    if (parsedMembers.length > 0) {
+      fbaMembersCache = {
+        data: parsedMembers,
+        expiresAt: Date.now() + FBA_CACHE_TTL_MS,
+      };
+    }
+
+    return { members: parsedMembers, error: null };
   } catch (err: unknown) {
     console.error('Erreur lors du scraping du registre FBA:', err);
-    return [];
+    return { members: [], error: FBA_UNAVAILABLE_MSG };
   }
+}
+
+/**
+ * Récupère l'intégralité du registre des membres affiliés depuis la source officielle FBA
+ */
+export async function fetchAllFbaMembers(): Promise<FbaScrapedMember[]> {
+  const { members } = await fetchAllFbaMembersWithStatus();
+  return members;
 }
 
 /**
@@ -303,7 +336,12 @@ export async function syncMyFbaLicense(memberId?: string): Promise<FbaSyncResult
     }
 
     // Interroger le registre FBA
-    const fbaData = await fetchFbaMemberLicense(member.first_name, member.last_name);
+    const { members: fbaMembers, error: fbaFetchError } = await fetchAllFbaMembersWithStatus();
+    if (fbaFetchError) {
+      return { success: false, error: fbaFetchError };
+    }
+
+    const fbaData = matchFbaMember(fbaMembers, member.first_name, member.last_name);
 
     if (!fbaData || !fbaData.licenseNumber) {
       return {
@@ -384,9 +422,15 @@ export async function syncAllMembersFbaLicenses(): Promise<FbaBatchSyncResult> {
     }
 
     // 1. Récupération des membres FBA
-    const fbaMembers = await fetchAllFbaMembers();
-    if (!fbaMembers.length) {
-      return { success: false, totalMembers: 0, updatedCount: 0, unmatchedCount: 0, error: 'Impossible de contacter le registre FBA' };
+    const { members: fbaMembers, error: fbaFetchError } = await fetchAllFbaMembersWithStatus();
+    if (fbaFetchError || !fbaMembers.length) {
+      return {
+        success: false,
+        totalMembers: 0,
+        updatedCount: 0,
+        unmatchedCount: 0,
+        error: fbaFetchError || FBA_UNAVAILABLE_MSG,
+      };
     }
 
     // 2. Récupération de tous les membres SBC

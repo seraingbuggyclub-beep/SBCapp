@@ -200,6 +200,9 @@ export default function AppFooter() {
                   <p>
                     Les données à caractère personnel collectées (nom, prénom, coordonnées, date de naissance, numéro de licence FBA, historique des présences) sont traitées pour la gestion des affiliations, l'établissement du registre légal de présence exigé par l'assureur FBA, et l'organisation des courses et assemblées générales.
                   </p>
+                  <p>
+                    <strong>Communications e-mail :</strong> nous distinguons les <strong>e-mails de gestion obligatoires</strong> (cotisation, AG, inscriptions, sécurité piste), envoyés sans opt-in sur base contractuelle/légale, des <strong>e-mails d&apos;information du club</strong>, envoyés uniquement sur consentement explicite (opt-in révocable à tout moment depuis votre Espace Pilote ou par lien de désinscription).
+                  </p>
 
                   <h4 className="font-bold text-white uppercase font-mono text-[11px] border-b border-[#282828] pb-1">
                     2. Durée de Conservation & Sécurité

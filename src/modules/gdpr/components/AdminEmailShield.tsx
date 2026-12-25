@@ -158,9 +158,9 @@ export default function AdminEmailShield() {
                 onChange={(e) => setCategory(e.target.value as EmailCategory)}
                 className="w-full bg-background border border-[#353535] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-primary cursor-pointer font-sans"
               >
-                <option value="CLUB_NEWS">Infos Officielles Club (AG, Cotisations)</option>
-                <option value="EVENTS">Courses, Compétitions & Travaux</option>
-                <option value="URGENT_INFO">Alerte Météo / Piste Fermée</option>
+                <option value="CLUB_NEWS">Infos du club / Newsletter (opt-in RGPD)</option>
+                <option value="EVENTS">Courses, Compétitions & Travaux (opt-in)</option>
+                <option value="URGENT_INFO">Gestion obligatoire & Sécurité (AG, cotisations, piste)</option>
               </select>
             </div>
 
@@ -200,7 +200,9 @@ export default function AdminEmailShield() {
               {CLUB_CONFIG.name} • {CLUB_CONFIG.address.full} • {CLUB_CONFIG.contact.email}
             </p>
             <p className="italic text-foreground/40">
-              « Vous recevez cet email car vous êtes membre du Seraing Buggy Club. Pour vous désinscrire : [Lien sécurisé individualisé] »
+              {category === 'URGENT_INFO'
+                ? '« Communication de gestion obligatoire / sécurité piste (base légale : exécution du contrat associatif ASBL, sans opt-in requis). »'
+                : '« Vous recevez cet email car vous avez donné votre consentement explicite. Pour vous désinscrire : [Lien sécurisé individualisé] »'}
             </p>
           </div>
 

@@ -452,6 +452,33 @@ export async function getSecuredEmailAudience(
 ): Promise<{ audience: SecuredEmailAudience; error: string | null }> {
   try {
     const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return {
+        audience: { count: 0, excludedCount: 0, category },
+        error: auth.error || 'Action réservée aux administrateurs',
+      };
+    }
+
+    // E-mails de gestion obligatoires / sécurité piste : envoyés sur base contractuelle/légale ASBL (sans filtre opt-in)
+    if (category === 'URGENT_INFO') {
+      const { count: totalCount, error } = await supabase
+        .from('sbc_members')
+        .select('id', { count: 'exact', head: true })
+        .not('email', 'is', null)
+        .neq('email', '');
+
+      if (error) throw error;
+
+      return {
+        audience: {
+          count: totalCount || 0,
+          excludedCount: 0,
+          category,
+        },
+        error: null,
+      };
+    }
 
     const consentCol =
       category === 'EVENTS'
@@ -468,7 +495,6 @@ export async function getSecuredEmailAudience(
     let excluded = 0;
 
     (members || []).forEach((m) => {
-      // Pour les alertes urgentes météo ou infos club, tous ceux avec consent_email_club_news
       // @ts-expect-error dynamic key access
       if (m[consentCol] === true) count++;
       else excluded++;

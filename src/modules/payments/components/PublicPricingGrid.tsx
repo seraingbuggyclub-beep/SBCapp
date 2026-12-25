@@ -1,22 +1,31 @@
 import React from 'react';
 import { Shield, Trophy, Tag, Sparkles, CheckCircle2 } from 'lucide-react';
 import { MembershipPricing } from '@/types/models';
+import { isSeasonalDiscountInRange, resolveEffectiveRates } from '../utils/pricing';
 
 interface PublicPricingGridProps {
   pricing: MembershipPricing;
 }
 
-function isDiscountCurrentlyActive(pricing: MembershipPricing): boolean {
-  if (!pricing.discount_enabled || pricing.discount_amount <= 0) return false;
-  const today = new Date().toISOString().split('T')[0];
-  return (
-    (!pricing.discount_start_date || today >= pricing.discount_start_date) &&
-    (!pricing.discount_end_date || today <= pricing.discount_end_date)
-  );
+function getEligibleDiscountLabel(pricing: MembershipPricing): string {
+  const applyFba = pricing.discount_apply_to_fba_club ?? true;
+  const applyWithoutFba = pricing.discount_apply_to_without_fba ?? false;
+  if (applyFba && applyWithoutFba) {
+    return 'Valable sur Cotisation + Assurance FBA et Cotisation Seule (hors tarifs spéciaux).';
+  }
+  if (applyFba) {
+    return 'Valable uniquement sur Cotisation + Assurance FBA (hors tarifs spéciaux).';
+  }
+  if (applyWithoutFba) {
+    return 'Valable uniquement sur Cotisation Seule / Sans FBA (hors tarifs spéciaux).';
+  }
+  return 'Aucune formule actuellement éligible à cette réduction.';
 }
 
 export default function PublicPricingGrid({ pricing }: PublicPricingGridProps) {
-  const discountActive = isDiscountCurrentlyActive(pricing);
+  const discountActive = isSeasonalDiscountInRange(pricing);
+  const eligibleLabel = getEligibleDiscountLabel(pricing);
+  const effectiveRates = resolveEffectiveRates(pricing);
 
   return (
     <div className="space-y-6">
@@ -27,7 +36,7 @@ export default function PublicPricingGrid({ pricing }: PublicPricingGridProps) {
             <div className="font-mono text-xs">
               <strong className="uppercase block text-sm">{pricing.discount_label}</strong>
               <span className="text-foreground/80">
-                Réduction saisonnière active déduite automatiquement lors de votre inscription.
+                {eligibleLabel}
               </span>
             </div>
           </div>
@@ -69,7 +78,7 @@ export default function PublicPricingGrid({ pricing }: PublicPricingGridProps) {
           <div className="pt-4 border-t border-[#353535] flex items-baseline justify-between">
             <span className="text-xs font-mono text-foreground/50 uppercase">Saison {pricing.year}</span>
             <span className="font-anybody font-black text-3xl text-primary sport-skew">
-              {pricing.price_with_fba.toFixed(2)} €
+              {effectiveRates.priceWithFba.toFixed(2)} €
             </span>
           </div>
         </div>
@@ -102,7 +111,7 @@ export default function PublicPricingGrid({ pricing }: PublicPricingGridProps) {
           <div className="pt-4 border-t border-[#353535] flex items-baseline justify-between">
             <span className="text-xs font-mono text-foreground/50 uppercase">Saison {pricing.year}</span>
             <span className="font-anybody font-black text-3xl text-white sport-skew">
-              {pricing.price_without_fba.toFixed(2)} €
+              {effectiveRates.priceWithoutFba.toFixed(2)} €
             </span>
           </div>
         </div>

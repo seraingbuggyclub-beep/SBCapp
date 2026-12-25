@@ -111,6 +111,7 @@ export function useDashboardData({
       setNextYearPricing(nextPricingRes.data);
       const targetActiveYear = activePublicRes.data?.year || currentYear;
       setActivePublicYear(targetActiveYear);
+      setPaymentTargetYear(targetActiveYear);
 
       if (hasRenewParam && !autoOpenedPaymentRef.current) {
         autoOpenedPaymentRef.current = true;
@@ -124,7 +125,7 @@ export function useDashboardData({
         !nextRes.data &&
         !isSimulated &&
         effectiveProfile?.payment_status === 'pending' &&
-        effectiveProfile?.role === 'member' &&
+        (effectiveProfile?.role === 'member' || effectiveProfile?.membership_choice === 'annual') &&
         !autoOpenedPaymentRef.current
       ) {
         autoOpenedPaymentRef.current = true;

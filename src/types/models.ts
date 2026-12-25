@@ -306,20 +306,34 @@ export interface SpecialRateItem {
   description?: string;
 }
 
+export interface PricingPeriodItem {
+  id: string;
+  label?: string;
+  start_date: string;
+  end_date: string;
+  base_fee: number;
+}
+
 export type MembershipPricingRow = Tables<'sbc_membership_pricing'>;
 export interface MembershipPricing {
   id: string;
   year: number;
   price_with_fba: number;
   price_without_fba: number;
+  fba_insurance_fee?: number;
   belgian_championship_fee: number;
   special_rates: SpecialRateItem[];
+  pricing_periods?: PricingPeriodItem[];
   discount_enabled: boolean;
   discount_amount: number;
   discount_label: string;
   discount_start_date: string | null;
   discount_end_date: string | null;
+  discount_apply_to_fba_club?: boolean;
+  discount_apply_to_without_fba?: boolean;
+  preregistration_enabled?: boolean;
   preregistration_start_date?: string | null;
+  annual_registrations_open?: boolean;
   updated_at?: string | null;
 }
 

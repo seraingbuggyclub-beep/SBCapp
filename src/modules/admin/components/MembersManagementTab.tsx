@@ -160,7 +160,9 @@ export default function MembersManagementTab({
       if (!matchSearch) return false;
       if (roleFilter === 'all') return true;
       if (roleFilter === 'pending_validation') {
-        const needsCotisation = m.role !== 'visitor' && m.role !== 'daily_member';
+        const needsCotisation =
+          (m.role !== 'visitor' && m.role !== 'daily_member') ||
+          m.membership_choice === 'annual';
         return m.buvette_status === 'pending' || (needsCotisation && m.payment_status === 'pending');
       }
       return m.role === roleFilter;

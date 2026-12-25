@@ -9,26 +9,38 @@ import {
   MembershipPaymentItem,
   MembershipChoiceInput,
   SpecialRateItem,
+  PricingPeriodItem,
 } from '@/types/models';
-import { submitMembershipChoiceSchema, updatePricingSchema } from './schemas/membership.schema';
+import {
+  submitMembershipChoiceSchema,
+  updatePricingSchema,
+  membershipCalculationResultSchema,
+} from './schemas/membership.schema';
+import { calculateMembershipAmount, resolveActiveSeason } from './utils/pricing';
 import { verifyFbaLicenseCandidate } from '@/modules/members/fba-verify';
 
 const DEFAULT_PRICING: Omit<MembershipPricing, 'id'> = {
   year: new Date().getFullYear(),
   price_with_fba: 85.0,
   price_without_fba: 55.0,
+  fba_insurance_fee: 10.0,
   belgian_championship_fee: 20.0,
   special_rates: [
     { id: 'youth', label: 'Tarif Jeune (-16 ans)', amount: 45.0, description: 'Pour les pilotes de moins de 16 ans révolus' },
     { id: 'family', label: 'Tarif Famille (2e pilote)', amount: 60.0, description: 'Deuxième membre du même foyer fiscal' },
     { id: 'volunteer', label: 'Bénévole / Commissaire actif', amount: 35.0, description: 'Membre bénévole actif aux travaux et organisation' },
   ],
+  pricing_periods: [],
   discount_enabled: false,
   discount_amount: 15.0,
   discount_label: 'Remise Spéciale Mi-Saison',
   discount_start_date: null,
   discount_end_date: null,
+  discount_apply_to_fba_club: true,
+  discount_apply_to_without_fba: false,
+  preregistration_enabled: false,
   preregistration_start_date: null,
+  annual_registrations_open: true,
 };
 
 /**
@@ -60,20 +72,33 @@ export async function getClubMembershipPricing(
       ? data.special_rates
       : DEFAULT_PRICING.special_rates) as unknown as SpecialRateItem[];
 
+    const pricingPeriods = (Array.isArray(data.pricing_periods)
+      ? data.pricing_periods
+      : []) as unknown as PricingPeriodItem[];
+
     return {
       data: {
         id: data.id,
         year: data.year,
         price_with_fba: Number(data.price_with_fba),
         price_without_fba: Number(data.price_without_fba),
+        fba_insurance_fee:
+          data.fba_insurance_fee !== undefined && data.fba_insurance_fee !== null
+            ? Number(data.fba_insurance_fee)
+            : Math.max(0, Number(data.price_with_fba) - Number(data.price_without_fba)),
         belgian_championship_fee: Number(data.belgian_championship_fee),
         special_rates: specialRates,
+        pricing_periods: pricingPeriods,
         discount_enabled: Boolean(data.discount_enabled),
         discount_amount: Number(data.discount_amount || 0),
         discount_label: data.discount_label || 'Remise',
         discount_start_date: data.discount_start_date,
         discount_end_date: data.discount_end_date,
+        discount_apply_to_fba_club: data.discount_apply_to_fba_club ?? true,
+        discount_apply_to_without_fba: data.discount_apply_to_without_fba ?? false,
+        preregistration_enabled: Boolean(data.preregistration_enabled),
         preregistration_start_date: data.preregistration_start_date ?? null,
+        annual_registrations_open: data.annual_registrations_open ?? true,
         updated_at: data.updated_at,
       },
       error: null,
@@ -89,11 +114,13 @@ export async function getClubMembershipPricing(
 
 /**
  * Retourne la grille tarifaire active côté public / nouvel inscrit :
- * bascule automatiquement sur N+1 dès que preregistration_start_date <= today.
+ * bascule strictement sur N+1 dès que le toggle preregistration_enabled est actif
+ * ET que preregistration_start_date <= today.
  */
 export async function getActivePublicMembershipPricing(): Promise<{
   data: MembershipPricing;
   isPreregistration: boolean;
+  closedYear: number | null;
   error: string | null;
 }> {
   const currentYear = new Date().getFullYear();
@@ -102,14 +129,13 @@ export async function getActivePublicMembershipPricing(): Promise<{
     getClubMembershipPricing(currentYear + 1),
   ]);
 
-  const today = new Date().toISOString().split('T')[0];
-  const preregDate = nextRes.data?.preregistration_start_date;
-
-  if (preregDate && today >= preregDate) {
-    return { data: nextRes.data, isPreregistration: true, error: null };
-  }
-
-  return { data: curRes.data, isPreregistration: false, error: curRes.error };
+  const resolution = resolveActiveSeason(curRes.data, nextRes.data);
+  return {
+    data: resolution.activePricing,
+    isPreregistration: resolution.isSeasonSwitched,
+    closedYear: resolution.closedYear,
+    error: resolution.isSeasonSwitched ? nextRes.error : curRes.error,
+  };
 }
 
 /**
@@ -138,14 +164,20 @@ export async function updateClubMembershipPricing(
       year: pricing.year,
       price_with_fba: pricing.price_with_fba ?? DEFAULT_PRICING.price_with_fba,
       price_without_fba: pricing.price_without_fba ?? DEFAULT_PRICING.price_without_fba,
+      fba_insurance_fee: pricing.fba_insurance_fee ?? DEFAULT_PRICING.fba_insurance_fee ?? 10,
       belgian_championship_fee: pricing.belgian_championship_fee ?? DEFAULT_PRICING.belgian_championship_fee,
       special_rates: (pricing.special_rates || DEFAULT_PRICING.special_rates) as unknown as import('@/types/database.types').Json,
+      pricing_periods: (pricing.pricing_periods || []) as unknown as import('@/types/database.types').Json,
       discount_enabled: pricing.discount_enabled ?? false,
       discount_amount: pricing.discount_amount ?? 0,
       discount_label: pricing.discount_label ?? 'Remise',
       discount_start_date: pricing.discount_start_date ?? null,
       discount_end_date: pricing.discount_end_date ?? null,
+      discount_apply_to_fba_club: pricing.discount_apply_to_fba_club ?? true,
+      discount_apply_to_without_fba: pricing.discount_apply_to_without_fba ?? false,
+      preregistration_enabled: pricing.preregistration_enabled ?? false,
       preregistration_start_date: pricing.preregistration_start_date ?? null,
+      annual_registrations_open: pricing.annual_registrations_open ?? true,
       updated_at: now,
     };
 
@@ -216,6 +248,30 @@ export async function submitMembershipPaymentChoice(
       if (!auth.authorized) {
         return { success: false, error: 'Action non autorisée pour ce compte.' };
       }
+    } else {
+      // Garde-fou : refuser les nouvelles inscriptions / choix sur une saison clôturée
+      // ou lorsque les inscriptions Membre Annuel sont fermées
+      const { data: activePricing } = await getActivePublicMembershipPricing();
+      const { data: existingRow } = await supabase
+        .from('membership_payments')
+        .select('id')
+        .eq('user_id', parsed.user_id)
+        .eq('year', parsed.year)
+        .maybeSingle();
+
+      if (!existingRow && parsed.year < activePricing.year) {
+        return {
+          success: false,
+          error: `La saison ${parsed.year} est clôturée pour les nouvelles inscriptions. Veuillez vous inscrire sur la saison ${activePricing.year}.`,
+        };
+      }
+
+      if (!existingRow && activePricing.annual_registrations_open === false) {
+        return {
+          success: false,
+          error: 'Les inscriptions Membre Annuel sont actuellement fermées.',
+        };
+      }
     }
 
     // 1. Récupération des tarifs de l'année
@@ -245,37 +301,22 @@ export async function submitMembershipPaymentChoice(
       fbaVerificationStatus = verifyRes.status;
     }
 
-    // 3. Calcul du montant de base
-    let baseAmount = pricing.price_with_fba;
-    let includesFba = true;
+    // 3. Calcul du montant de cotisation (source de vérité unique avec garde-fou >= 0)
+    const includesFba = parsed.formula !== 'without_fba';
+    const calculation = calculateMembershipAmount(pricing, {
+      formula: parsed.formula,
+      specialRateId: parsed.special_rate_id,
+      includesChampionship: parsed.includes_belgian_championship,
+    });
 
-    if (parsed.formula === 'without_fba') {
-      baseAmount = pricing.price_without_fba;
-      includesFba = false;
-    } else if (parsed.formula === 'special' && parsed.special_rate_id) {
-      const specialRate = pricing.special_rates.find((r) => r.id === parsed.special_rate_id);
-      if (specialRate) {
-        baseAmount = specialRate.amount;
-      }
-    }
-
-    // 4. Supplément Championnat de Belgique
-    if (parsed.includes_belgian_championship) {
-      baseAmount += pricing.belgian_championship_fee;
-    }
-
-    // 5. Réduction saisonnière éventuelle
-    let appliedDiscount = 0;
-    if (pricing.discount_enabled && pricing.discount_amount > 0) {
-      const today = new Date().toISOString().split('T')[0];
-      const isInRange =
-        (!pricing.discount_start_date || today >= pricing.discount_start_date) &&
-        (!pricing.discount_end_date || today <= pricing.discount_end_date);
-
-      if (isInRange) {
-        appliedDiscount = pricing.discount_amount;
-        baseAmount = Math.max(0, baseAmount - appliedDiscount);
-      }
+    const calcCheck = membershipCalculationResultSchema.safeParse({
+      base: calculation.base,
+      championship: calculation.championship,
+      discount: calculation.discount,
+      total: calculation.total,
+    });
+    if (!calcCheck.success) {
+      return { success: false, error: 'Le montant calculé est invalide (ne peut pas être négatif).' };
     }
 
     const payload = {
@@ -286,8 +327,8 @@ export async function submitMembershipPaymentChoice(
       includes_fba: includesFba,
       license_number: parsed.license_number?.trim() || null,
       includes_belgian_championship: parsed.includes_belgian_championship,
-      applied_discount: appliedDiscount,
-      amount: Number(baseAmount.toFixed(2)),
+      applied_discount: calculation.discount,
+      amount: calculation.total,
       status: 'pending',
       fba_verification_status: fbaVerificationStatus,
       fba_waiver_accepted: fbaWaiverAccepted,

@@ -151,3 +151,47 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Le self-service (`submit_bar_self_service_order`) conserve la règle **zéro découvert** pour `visitor` et `daily_member`.
    - Le terminal POS (`BarPosTerminal` / `pos-actions.ts`) laisse le responsable buvette choisir librement entre paiement direct et ardoise (`TAB`).
    - L'accès piste, code cadenas, événements et gestion buvette reste strictement cloisonné.
+
+---
+
+## 12. Ciblage de la Réduction Saisonnière (`supabase/migration_discount_targeting.sql`)
+
+1. **`public.sbc_membership_pricing` :**
+   - Nouvelles colonnes de ciblage par formule :
+     - `discount_apply_to_fba_club` (`boolean NOT NULL DEFAULT true`) : applique la réduction saisonnière sur la formule **Cotisation + Assurance FBA**.
+     - `discount_apply_to_without_fba` (`boolean NOT NULL DEFAULT false`) : applique la réduction saisonnière sur la formule **Cotisation Seule / Sans FBA**.
+   - Les tarifs spéciaux sur-mesure (`formula = 'special'`) restent toujours exclus côté métier (aucune colonne dédiée).
+   - Contrainte `chk_pricing_discount_non_negative` : `CHECK (discount_amount >= 0)`.
+2. **`public.membership_payments` :**
+   - Contrainte `chk_membership_payments_amount_non_negative` : `CHECK (amount >= 0)`.
+3. **Policies RLS :**
+   - Inchangées (lecture publique `SELECT` sur `sbc_membership_pricing`, écriture réservée à `public.is_sbc_admin()`).
+
+---
+
+## 13. Bascule de Saison & Paliers Tarifaires (`supabase/migration_season_switch_and_periods.sql`)
+
+1. **`public.sbc_membership_pricing` :**
+   - `preregistration_enabled` (`boolean NOT NULL DEFAULT false`) : toggle explicite d'activation de la préinscription/réinscription N+1 (permet de couper la bascule sans effacer `preregistration_start_date`).
+   - `fba_insurance_fee` (`numeric(10,2) NOT NULL DEFAULT 10.00`, `CHECK >= 0`) : montant fixe de l'assurance FBA ajouté au `base_fee` des paliers pour obtenir le tarif **Avec FBA**.
+   - `pricing_periods` (`jsonb NOT NULL DEFAULT '[]'::jsonb`, `CHECK jsonb_typeof = 'array'`) : tableau de paliers `{ id, label?, start_date, end_date, base_fee }`.
+2. **Règle métier de bascule :**
+   - La saison active bascule strictement sur `N+1` uniquement si `preregistration_enabled = true` **ET** `today >= preregistration_start_date`.
+   - L'historique `membership_payments` et le Livre de recettes de la saison précédente restent intacts.
+3. **Policies RLS :**
+   - Inchangées (`SELECT` public, écriture réservée à `public.is_sbc_admin()`).
+
+---
+
+## 14. Rôle `visitor` par Défaut & Interrupteur Membre Annuel (`supabase/migration_annual_registration_guard.sql`)
+
+1. **`public.sbc_membership_pricing` :**
+   - `annual_registrations_open` (`boolean NOT NULL DEFAULT true`) : interrupteur admin d'ouverture/fermeture des inscriptions **Membre Annuel**, distinct de la bascule de saison `preregistration_enabled`.
+   - Policies RLS inchangées (`SELECT` public, écriture réservée à `public.is_sbc_admin()`).
+2. **`public.handle_new_user()` :**
+   - Force **`role = 'visitor'`** pour tout candidat `member` (la promotion `visitor` → `member` reste assurée par `validate_membership_payment_atomic` dès validation du paiement).
+   - `daily_member` reste autorisé à l'inscription.
+   - `buvette_status` est initialisé à `'active'` (règle **zéro découvert** maintenue par `submit_bar_self_service_order` tant que non payé).
+   - Si `annual_registrations_open = false` sur la saison active, `membership_choice` est forcé à `'visitor'` même en cas d'appel direct à `signUp()`.
+3. **`public.sbc_protect_sensitive_member_columns()` :**
+   - En `INSERT` (non-admin), interdit désormais toute insertion directe en `'member'` : seuls `'visitor'` et `'daily_member'` sont autorisés.

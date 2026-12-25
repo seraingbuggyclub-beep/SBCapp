@@ -5,7 +5,9 @@ import { Calendar, Lock, CheckCircle2, Clock } from 'lucide-react';
 
 interface TreasuryPreregistrationToggleProps {
   selectedYear: number;
+  preregistrationEnabled: boolean;
   preregistrationStartDate: string;
+  onChangeEnabled: (enabled: boolean) => void;
   onChangeDate: (newDate: string) => void;
 }
 
@@ -16,18 +18,19 @@ function formatDateFr(isoDate: string): string {
 
 export default function TreasuryPreregistrationToggle({
   selectedYear,
+  preregistrationEnabled,
   preregistrationStartDate,
+  onChangeEnabled,
   onChangeDate,
 }: TreasuryPreregistrationToggleProps) {
-  const isEnabled = Boolean(preregistrationStartDate);
+  const isEnabled = Boolean(preregistrationEnabled);
   const today = new Date().toISOString().split('T')[0];
-  const isOpenNow = isEnabled && today >= preregistrationStartDate;
+  const isOpenNow = isEnabled && Boolean(preregistrationStartDate) && today >= preregistrationStartDate;
 
   const handleToggle = (checked: boolean) => {
-    if (!checked) {
-      onChangeDate('');
-    } else {
-      onChangeDate(preregistrationStartDate || today);
+    onChangeEnabled(checked);
+    if (checked && !preregistrationStartDate) {
+      onChangeDate(today);
     }
   };
 
@@ -88,7 +91,7 @@ export default function TreasuryPreregistrationToggle({
             />
           </div>
           <p className="text-[11px] text-foreground/55 leading-relaxed">
-            À partir de cette date, les membres actuels verront le bouton « Se réinscrire pour la saison {selectedYear} » sur leur Pass Pilote.
+            À partir de cette date, les nouvelles inscriptions et paiements basculent strictement sur la saison {selectedYear}. Désactiver le toggle coupe la bascule sans effacer la date.
           </p>
         </div>
       )}

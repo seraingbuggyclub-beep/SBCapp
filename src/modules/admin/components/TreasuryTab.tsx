@@ -5,6 +5,7 @@ import {
   MembershipPaymentItem,
   MembershipPricing,
   SpecialRateItem,
+  PricingPeriodItem,
 } from '@/types/models';
 import {
   getTreasuryPaymentsList,
@@ -19,6 +20,10 @@ import {
   TreasuryFbaStatusBadge,
 } from './TreasuryFbaAlertBadge';
 import TreasuryPricingSection from './TreasuryPricingSection';
+import TreasuryDiscountSection from './TreasuryDiscountSection';
+import TreasuryPricingPeriodsSection from './TreasuryPricingPeriodsSection';
+import TreasuryAnnualRegToggle from './TreasuryAnnualRegToggle';
+import { getTodayIso } from '@/modules/payments/utils/pricing';
 import {
   Coins,
   CheckCircle2,
@@ -66,17 +71,25 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
   // Pricing Form State
   const [priceWithFba, setPriceWithFba] = useState<number>(85);
   const [priceWithoutFba, setPriceWithoutFba] = useState<number>(55);
+  const [fbaInsuranceFee, setFbaInsuranceFee] = useState<number>(10);
   const [belgianChampionshipFee, setBelgianChampionshipFee] = useState<number>(20);
+  const [currentPeriods, setCurrentPeriods] = useState<PricingPeriodItem[]>([]);
   const [specialRates, setSpecialRates] = useState<SpecialRateItem[]>([]);
   const [discountEnabled, setDiscountEnabled] = useState<boolean>(false);
   const [discountAmount, setDiscountAmount] = useState<number>(15);
   const [discountLabel, setDiscountLabel] = useState<string>('Réduction mi-saison');
   const [discountStartDate, setDiscountStartDate] = useState<string>('');
   const [discountEndDate, setDiscountEndDate] = useState<string>('');
+  const [discountApplyToFbaClub, setDiscountApplyToFbaClub] = useState<boolean>(true);
+  const [discountApplyToWithoutFba, setDiscountApplyToWithoutFba] = useState<boolean>(false);
   const [nextPriceWithFba, setNextPriceWithFba] = useState<number>(85);
   const [nextPriceWithoutFba, setNextPriceWithoutFba] = useState<number>(55);
+  const [nextFbaInsuranceFee, setNextFbaInsuranceFee] = useState<number>(10);
   const [nextBelgianChampionshipFee, setNextBelgianChampionshipFee] = useState<number>(20);
+  const [nextPeriods, setNextPeriods] = useState<PricingPeriodItem[]>([]);
+  const [nextPreregistrationEnabled, setNextPreregistrationEnabled] = useState<boolean>(false);
   const [nextPreregistrationStartDate, setNextPreregistrationStartDate] = useState<string>('');
+  const [annualRegistrationsOpen, setAnnualRegistrationsOpen] = useState<boolean>(true);
   const [savingPricing, setSavingPricing] = useState<boolean>(false);
 
   // Chargement des données
@@ -99,21 +112,38 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
       const cp = curPricingRes.data;
       setPriceWithFba(cp.price_with_fba);
       setPriceWithoutFba(cp.price_without_fba);
+      setFbaInsuranceFee(cp.fba_insurance_fee ?? Math.max(0, cp.price_with_fba - cp.price_without_fba));
       setBelgianChampionshipFee(cp.belgian_championship_fee);
+      setCurrentPeriods(cp.pricing_periods || []);
       setSpecialRates(cp.special_rates || []);
       setDiscountEnabled(cp.discount_enabled);
       setDiscountAmount(cp.discount_amount);
       setDiscountLabel(cp.discount_label);
       setDiscountStartDate(cp.discount_start_date || '');
       setDiscountEndDate(cp.discount_end_date || '');
+      setDiscountApplyToFbaClub(cp.discount_apply_to_fba_club ?? true);
+      setDiscountApplyToWithoutFba(cp.discount_apply_to_without_fba ?? false);
     }
 
     if (nextPricingRes.data) {
       const np = nextPricingRes.data;
       setNextPriceWithFba(np.price_with_fba);
       setNextPriceWithoutFba(np.price_without_fba);
+      setNextFbaInsuranceFee(np.fba_insurance_fee ?? Math.max(0, np.price_with_fba - np.price_without_fba));
       setNextBelgianChampionshipFee(np.belgian_championship_fee);
+      setNextPeriods(np.pricing_periods || []);
+      setNextPreregistrationEnabled(Boolean(np.preregistration_enabled));
       setNextPreregistrationStartDate(np.preregistration_start_date || '');
+      const switched = Boolean(
+        np.preregistration_enabled &&
+          np.preregistration_start_date &&
+          getTodayIso() >= np.preregistration_start_date
+      );
+      setAnnualRegistrationsOpen(
+        switched
+          ? np.annual_registrations_open ?? true
+          : curPricingRes.data?.annual_registrations_open ?? true
+      );
     }
     setLoading(false);
   }, [selectedYear, statusFilter, currentYear]);
@@ -207,27 +237,39 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
         year: currentYear,
         price_with_fba: Number(priceWithFba),
         price_without_fba: Number(priceWithoutFba),
+        fba_insurance_fee: Number(fbaInsuranceFee),
         belgian_championship_fee: Number(belgianChampionshipFee),
+        pricing_periods: currentPeriods,
         special_rates: specialRates,
         discount_enabled: discountEnabled,
         discount_amount: Number(discountAmount),
         discount_label: discountLabel,
         discount_start_date: discountStartDate || null,
         discount_end_date: discountEndDate || null,
+        discount_apply_to_fba_club: discountApplyToFbaClub,
+        discount_apply_to_without_fba: discountApplyToWithoutFba,
+        preregistration_enabled: false,
         preregistration_start_date: null,
+        annual_registrations_open: annualRegistrationsOpen,
       }),
       updateClubMembershipPricing({
         year: currentYear + 1,
         price_with_fba: Number(nextPriceWithFba),
         price_without_fba: Number(nextPriceWithoutFba),
+        fba_insurance_fee: Number(nextFbaInsuranceFee),
         belgian_championship_fee: Number(nextBelgianChampionshipFee),
+        pricing_periods: nextPeriods,
         special_rates: specialRates,
         discount_enabled: discountEnabled,
         discount_amount: Number(discountAmount),
         discount_label: discountLabel,
         discount_start_date: discountStartDate || null,
         discount_end_date: discountEndDate || null,
+        discount_apply_to_fba_club: discountApplyToFbaClub,
+        discount_apply_to_without_fba: discountApplyToWithoutFba,
+        preregistration_enabled: nextPreregistrationEnabled,
         preregistration_start_date: nextPreregistrationStartDate || null,
+        annual_registrations_open: annualRegistrationsOpen,
       }),
     ]);
     setSavingPricing(false);
@@ -614,32 +656,61 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
       )}
 
       {/* SUBTAB 2 : TARIFS & RÉDUCTIONS */}
-      {activeSubTab === 'pricing' && (
+      {activeSubTab === 'pricing' && (() => {
+        const isSeasonSwitched = Boolean(
+          nextPreregistrationEnabled &&
+            nextPreregistrationStartDate &&
+            getTodayIso() >= nextPreregistrationStartDate
+        );
+        const activeSeasonYear = isSeasonSwitched ? currentYear + 1 : currentYear;
+
+        return (
         <form onSubmit={handleSavePricing} className="space-y-6">
+          <TreasuryAnnualRegToggle
+            year={activeSeasonYear}
+            isOpen={annualRegistrationsOpen}
+            onChange={setAnnualRegistrationsOpen}
+          />
+
           <TreasuryPricingSection
             currentYear={currentYear}
+            activeYear={activeSeasonYear}
+            isSeasonSwitched={isSeasonSwitched}
             currentRates={{
               priceWithFba,
               priceWithoutFba,
+              fbaInsuranceFee,
               belgianChampionshipFee,
             }}
             onChangeCurrentRates={(r) => {
               setPriceWithFba(r.priceWithFba);
               setPriceWithoutFba(r.priceWithoutFba);
+              setFbaInsuranceFee(r.fbaInsuranceFee);
               setBelgianChampionshipFee(r.belgianChampionshipFee);
             }}
             nextRates={{
               priceWithFba: nextPriceWithFba,
               priceWithoutFba: nextPriceWithoutFba,
+              fbaInsuranceFee: nextFbaInsuranceFee,
               belgianChampionshipFee: nextBelgianChampionshipFee,
             }}
             onChangeNextRates={(r) => {
               setNextPriceWithFba(r.priceWithFba);
               setNextPriceWithoutFba(r.priceWithoutFba);
+              setNextFbaInsuranceFee(r.fbaInsuranceFee);
               setNextBelgianChampionshipFee(r.belgianChampionshipFee);
             }}
+            nextPreregistrationEnabled={nextPreregistrationEnabled}
+            onChangeNextPreregistrationEnabled={setNextPreregistrationEnabled}
             nextPreregistrationStartDate={nextPreregistrationStartDate}
             onChangeNextPreregistrationDate={setNextPreregistrationStartDate}
+          />
+
+          <TreasuryPricingPeriodsSection
+            year={activeSeasonYear}
+            fbaInsuranceFee={isSeasonSwitched ? nextFbaInsuranceFee : fbaInsuranceFee}
+            periods={isSeasonSwitched ? nextPeriods : currentPeriods}
+            onChangePeriods={isSeasonSwitched ? setNextPeriods : setCurrentPeriods}
           />
 
           {/* Tarifs Spéciaux Personnalisables */}
@@ -720,75 +791,22 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
           </div>
 
           {/* Réduction Saisonnière Programmée */}
-          <div className="p-5 rounded-xl bg-surface border border-[#353535] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#353535] pb-3">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-primary" />
-                <h3 className="font-anybody font-bold text-sm uppercase text-white tracking-wider">
-                  Réduction Saisonnière Programmée
-                </h3>
-              </div>
-
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={discountEnabled}
-                  onChange={(e) => setDiscountEnabled(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-11 h-6 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
-                <span className="ml-2 text-xs font-mono text-white">
-                  {discountEnabled ? 'Active' : 'Désactivée'}
-                </span>
-              </label>
-            </div>
-
-            {discountEnabled && (
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 font-mono text-xs animate-fade-in">
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="text-foreground/70 block">Libellé de la promotion :</label>
-                  <input
-                    type="text"
-                    value={discountLabel}
-                    onChange={(e) => setDiscountLabel(e.target.value)}
-                    placeholder="Ex: Offre Spéciale Mi-Saison"
-                    className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-foreground/70 block">Montant déduit (€) :</label>
-                  <input
-                    type="number"
-                    step="0.50"
-                    value={discountAmount}
-                    onChange={(e) => setDiscountAmount(Number(e.target.value))}
-                    className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary font-bold"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-foreground/70 block">Période d'application :</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="date"
-                      value={discountStartDate}
-                      onChange={(e) => setDiscountStartDate(e.target.value)}
-                      className="w-1/2 bg-background border border-[#353535] rounded px-2 py-1.5 text-xs text-white"
-                      title="Date de début"
-                    />
-                    <input
-                      type="date"
-                      value={discountEndDate}
-                      onChange={(e) => setDiscountEndDate(e.target.value)}
-                      className="w-1/2 bg-background border border-[#353535] rounded px-2 py-1.5 text-xs text-white"
-                      title="Date de fin"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <TreasuryDiscountSection
+            discountEnabled={discountEnabled}
+            onChangeDiscountEnabled={setDiscountEnabled}
+            discountLabel={discountLabel}
+            onChangeDiscountLabel={setDiscountLabel}
+            discountAmount={discountAmount}
+            onChangeDiscountAmount={setDiscountAmount}
+            discountStartDate={discountStartDate}
+            onChangeDiscountStartDate={setDiscountStartDate}
+            discountEndDate={discountEndDate}
+            onChangeDiscountEndDate={setDiscountEndDate}
+            applyToFbaClub={discountApplyToFbaClub}
+            onChangeApplyToFbaClub={setDiscountApplyToFbaClub}
+            applyToWithoutFba={discountApplyToWithoutFba}
+            onChangeApplyToWithoutFba={setDiscountApplyToWithoutFba}
+          />
 
           {/* Bouton de Sauvegarde */}
           <div className="flex justify-end pt-2">
@@ -804,7 +822,8 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
             </button>
           </div>
         </form>
-      )}
+        );
+      })()}
     </div>
   );
 }

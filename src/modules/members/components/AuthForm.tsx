@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { createMemberProfileSchema, SignUpRole } from '../schemas/auth.schema';
 import { checkBlacklistStatus } from '@/modules/admin/blacklist-actions';
+import { getActivePublicMembershipPricing } from '@/modules/payments/actions';
 import { isMinorAge } from '../utils/age';
 import SignUpFields, { SignUpFieldsState } from './SignUpFields';
 import { KeyRound, Mail, UserPlus, LogIn, CheckCircle2, AlertTriangle, Eye, EyeOff } from 'lucide-react';
@@ -35,6 +36,7 @@ const ROLE_TABS: Array<{ id: SignUpRole; label: string; hint: string }> = [
 
 export default function AuthForm() {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [annualOpen, setAnnualOpen] = useState(true);
   const [regRole, setRegRole] = useState<SignUpRole>('member');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,13 +52,30 @@ export default function AuthForm() {
   const router = useRouter();
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'signup') setIsSignUp(true);
-    const typeParam = params.get('type');
-    if (typeParam === 'member' || typeParam === 'daily_member' || typeParam === 'visitor') {
-      setRegRole(typeParam);
-    }
+    let active = true;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    if (params?.get('mode') === 'signup') setIsSignUp(true);
+    const typeParam = params?.get('type');
+
+    getActivePublicMembershipPricing().then((res) => {
+      if (!active) return;
+      const isOpen = res.data?.annual_registrations_open !== false;
+      setAnnualOpen(isOpen);
+
+      if (typeParam === 'daily_member' || typeParam === 'visitor') {
+        setRegRole(typeParam);
+      } else if (typeParam === 'member' && isOpen) {
+        setRegRole('member');
+      } else if (!isOpen) {
+        setRegRole('visitor');
+      } else {
+        setRegRole('member');
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const updateField = <K extends keyof SignUpFieldsState>(key: K, value: SignUpFieldsState[K]) => {
@@ -83,16 +102,17 @@ export default function AuthForm() {
         throw new Error(blacklistCheck.message || "Demande d'inscription non retenue par le club.");
       }
 
+      const effectiveRole: SignUpRole = !annualOpen && regRole === 'member' ? 'visitor' : regRole;
       const nowIso = new Date().toISOString();
       const minor = Boolean(fields.birthDate && isMinorAge(fields.birthDate));
-      const isPilot = regRole === 'member' || regRole === 'daily_member';
+      const isPilot = effectiveRole === 'member' || effectiveRole === 'daily_member';
 
       const preValidation = createMemberProfileSchema.safeParse({
         id: '00000000-0000-0000-0000-000000000000',
         email,
         first_name: firstName,
         last_name: lastName,
-        role: regRole,
+        role: effectiveRole,
         phone: fields.phone || null,
         street_number: fields.streetNumber || null,
         zip_code: fields.zipCode || null,
@@ -120,7 +140,10 @@ export default function AuthForm() {
           data: {
             first_name: firstName.trim(),
             last_name: lastName.trim(),
-            role: regRole,
+            // Le trigger SQL force toujours 'visitor' tant que la cotisation n'est pas validee
+            role: effectiveRole === 'daily_member' ? 'daily_member' : 'visitor',
+            membership_choice:
+              effectiveRole === 'member' && annualOpen ? 'annual' : effectiveRole === 'daily_member' ? 'daily_member' : 'visitor',
             phone: fields.phone.trim() || null,
             street_number: fields.streetNumber.trim() || null,
             zip_code: fields.zipCode.trim() || null,
@@ -155,7 +178,8 @@ export default function AuthForm() {
     }
   };
 
-  const activeHint = ROLE_TABS.find((t) => t.id === regRole)?.hint;
+  const visibleTabs = annualOpen ? ROLE_TABS : ROLE_TABS.filter((t) => t.id !== 'member');
+  const activeHint = visibleTabs.find((t) => t.id === regRole)?.hint;
 
   return (
     <div className="w-full max-w-lg mx-auto premium-card p-6 md:p-8 rounded-lg">
@@ -170,8 +194,8 @@ export default function AuthForm() {
 
       {isSignUp && (
         <div className="mb-6 space-y-2">
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-background/50 border border-[#353535] rounded">
-            {ROLE_TABS.map((tab) => (
+          <div className={`grid gap-1.5 p-1 bg-background/50 border border-[#353535] rounded ${annualOpen ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {visibleTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
@@ -184,6 +208,11 @@ export default function AuthForm() {
               </button>
             ))}
           </div>
+          {!annualOpen && (
+            <p className="text-[11px] font-mono text-amber-300 text-center">
+              Les inscriptions Membre Annuel sont actuellement fermées.
+            </p>
+          )}
           {activeHint && <p className="text-[11px] font-mono text-foreground/60 text-center">{activeHint}</p>}
         </div>
       )}

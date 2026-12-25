@@ -449,7 +449,13 @@ export interface Database {
           discount_label: string | null
           discount_start_date: string | null
           discount_end_date: string | null
+          discount_apply_to_fba_club: boolean
+          discount_apply_to_without_fba: boolean
+          preregistration_enabled: boolean
           preregistration_start_date: string | null
+          annual_registrations_open: boolean
+          fba_insurance_fee: number
+          pricing_periods: Json
           updated_at: string | null
         }
         Insert: {
@@ -464,7 +470,13 @@ export interface Database {
           discount_label?: string | null
           discount_start_date?: string | null
           discount_end_date?: string | null
+          discount_apply_to_fba_club?: boolean
+          discount_apply_to_without_fba?: boolean
+          preregistration_enabled?: boolean
           preregistration_start_date?: string | null
+          annual_registrations_open?: boolean
+          fba_insurance_fee?: number
+          pricing_periods?: Json
           updated_at?: string | null
         }
         Update: {
@@ -479,7 +491,13 @@ export interface Database {
           discount_label?: string | null
           discount_start_date?: string | null
           discount_end_date?: string | null
+          discount_apply_to_fba_club?: boolean
+          discount_apply_to_without_fba?: boolean
+          preregistration_enabled?: boolean
           preregistration_start_date?: string | null
+          annual_registrations_open?: boolean
+          fba_insurance_fee?: number
+          pricing_periods?: Json
           updated_at?: string | null
         }
         Relationships: []

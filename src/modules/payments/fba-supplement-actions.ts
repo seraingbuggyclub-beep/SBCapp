@@ -37,7 +37,13 @@ export async function rejectFbaLicenseAndClaimSupplement(
     const { data: pricing } = await getClubMembershipPricing(payment.year);
     const supplement = Math.max(
       0,
-      Number((pricing.price_with_fba - pricing.price_without_fba).toFixed(2))
+      Number(
+        (
+          pricing.fba_insurance_fee !== undefined && pricing.fba_insurance_fee !== null
+            ? pricing.fba_insurance_fee
+            : pricing.price_with_fba - pricing.price_without_fba
+        ).toFixed(2)
+      )
     );
 
     const now = new Date().toISOString();

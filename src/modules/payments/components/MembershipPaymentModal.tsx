@@ -30,6 +30,7 @@ import {
   submitMembershipPaymentChoice,
 } from '../actions';
 import { generateSepaQrPayload, SBC_BANK_DETAILS } from '../utils/sepa-qr';
+import { calculateMembershipAmount } from '../utils/pricing';
 import FbaWithoutSection from './FbaWithoutSection';
 
 interface MembershipPaymentModalProps {
@@ -106,37 +107,30 @@ export default function MembershipPaymentModal({
     loadData();
   }, [isOpen, member, currentYear]);
 
-  // Calcul du montant total en temps réel
+  // Calcul du montant total en temps réel (meme regle que le serveur & le QR SEPA)
   const calculation = useMemo(() => {
-    if (!pricing) return { base: 0, championship: 0, discount: 0, total: 0, isDiscountActive: false };
-
-    let base = pricing.price_with_fba;
-    if (formula === 'without_fba') {
-      base = pricing.price_without_fba;
-    } else if (formula === 'special' && specialRateId) {
-      const sp = pricing.special_rates.find((r) => r.id === specialRateId);
-      if (sp) base = sp.amount;
+    if (!pricing) {
+      return {
+        base: 0,
+        clubBaseFee: 0,
+        fbaInsuranceFee: 0,
+        priceWithFba: 0,
+        priceWithoutFba: 0,
+        activePeriod: null,
+        championship: 0,
+        discount: 0,
+        total: 0,
+        isDiscountInRange: false,
+        isDiscountEligible: false,
+        isDiscountActive: false,
+      };
     }
 
-    const championship = includesChampionship ? pricing.belgian_championship_fee : 0;
-
-    // Réduction saisonnière
-    let discount = 0;
-    let isDiscountActive = false;
-    if (pricing.discount_enabled && pricing.discount_amount > 0) {
-      const today = new Date().toISOString().split('T')[0];
-      const isInRange =
-        (!pricing.discount_start_date || today >= pricing.discount_start_date) &&
-        (!pricing.discount_end_date || today <= pricing.discount_end_date);
-
-      if (isInRange) {
-        discount = pricing.discount_amount;
-        isDiscountActive = true;
-      }
-    }
-
-    const total = Math.max(0, base + championship - discount);
-    return { base, championship, discount, total, isDiscountActive };
+    return calculateMembershipAmount(pricing, {
+      formula,
+      specialRateId,
+      includesChampionship,
+    });
   }, [pricing, formula, specialRateId, includesChampionship]);
 
   const isSupplementDue = Boolean(
@@ -320,7 +314,7 @@ export default function MembershipPaymentModal({
                       />
                     </div>
                     <div className="font-anybody font-black text-lg text-primary">
-                      {pricing?.price_with_fba.toFixed(2)} €
+                      {calculation.priceWithFba.toFixed(2)} €
                     </div>
                   </div>
 
@@ -351,7 +345,7 @@ export default function MembershipPaymentModal({
                       />
                     </div>
                     <div className="font-anybody font-black text-lg text-primary">
-                      {pricing?.price_without_fba.toFixed(2)} €
+                      {calculation.priceWithoutFba.toFixed(2)} €
                     </div>
                   </div>
                 </div>

@@ -32,6 +32,7 @@ import {
 import { generateSepaQrPayload, SBC_BANK_DETAILS } from '../utils/sepa-qr';
 import { calculateMembershipAmount } from '../utils/pricing';
 import FbaWithoutSection from './FbaWithoutSection';
+import PrimaryMemberPicker from './PrimaryMemberPicker';
 
 interface MembershipPaymentModalProps {
   member: MemberProfile | null;
@@ -57,6 +58,8 @@ export default function MembershipPaymentModal({
   // Form State
   const [formula, setFormula] = useState<'with_fba' | 'without_fba' | 'special'>('with_fba');
   const [specialRateId, setSpecialRateId] = useState<string>('');
+  const [primaryMemberId, setPrimaryMemberId] = useState<string | null>(null);
+  const [primaryMemberLabel, setPrimaryMemberLabel] = useState<string>('');
   const [licenseNumber, setLicenseNumber] = useState<string>('');
   const [waiverAccepted, setWaiverAccepted] = useState<boolean>(false);
   const [includesChampionship, setIncludesChampionship] = useState<boolean>(false);
@@ -93,6 +96,10 @@ export default function MembershipPaymentModal({
         setExistingPayment(p);
         setFormula(p.formula);
         setSpecialRateId(p.special_rate_id || '');
+        setPrimaryMemberId(p.primary_member_id || member.primary_member_id || null);
+        if (p.primary_member_id || member.primary_member_id) {
+          setPrimaryMemberLabel('Compte principal rattaché');
+        }
         setLicenseNumber(p.license_number || member.license_number || '');
         setWaiverAccepted(Boolean(p.fba_waiver_accepted));
         setIncludesChampionship(p.includes_belgian_championship);
@@ -184,12 +191,18 @@ export default function MembershipPaymentModal({
       return;
     }
 
+    if (formula === 'special' && specialRateId === 'family' && !primaryMemberId) {
+      setErrorMsg('Veuillez sélectionner le compte principal rattaché pour le Tarif Famille.');
+      return;
+    }
+
     setSavingChoice(true);
     const res = await submitMembershipPaymentChoice({
       user_id: member.id,
       year: currentYear,
       formula,
       special_rate_id: formula === 'special' ? specialRateId : null,
+      primary_member_id: formula === 'special' && specialRateId === 'family' ? primaryMemberId : null,
       license_number: licenseNumber.trim(),
       includes_belgian_championship: includesChampionship,
       fba_waiver_accepted: formula === 'without_fba' ? waiverAccepted : false,
@@ -404,6 +417,18 @@ export default function MembershipPaymentModal({
                       )}
                     </div>
                   </div>
+                )}
+
+                {/* Sélection du compte principal si Tarif Famille */}
+                {formula === 'special' && specialRateId === 'family' && (
+                  <PrimaryMemberPicker
+                    selectedId={primaryMemberId}
+                    selectedLabel={primaryMemberLabel}
+                    onSelect={(candidate) => {
+                      setPrimaryMemberId(candidate?.id || null);
+                      setPrimaryMemberLabel(candidate?.display_name || '');
+                    }}
+                  />
                 )}
 
                 {/* Saisie OBLIGATOIRE du numéro de licence et décharge si SANS FBA */}

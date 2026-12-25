@@ -38,6 +38,7 @@ import QrCodeModal from '@/modules/members/components/QrCodeModal';
 import ModalPortal from '@/components/ui/ModalPortal';
 import ReferentPermissionsModal from './ReferentPermissionsModal';
 import MemberKeysManager from './MemberKeysManager';
+import MemberFamilyInfoBlock from './MemberFamilyInfoBlock';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -370,6 +371,26 @@ export default function MembersManagementTab({
                           </>
                         )}
                       </div>
+                      {(member.guardian_name || member.primary_member_id) && (
+                        <div className="flex flex-wrap gap-1.5 mt-1">
+                          {member.guardian_name && (
+                            <span className="px-1.5 py-0.5 rounded bg-primary/10 border border-primary/25 text-primary text-[9px] font-mono">
+                              Tuteur : {member.guardian_name}
+                            </span>
+                          )}
+                          {member.primary_member_id && (() => {
+                            const primary = members.find((p) => p.id === member.primary_member_id);
+                            const primaryName = primary
+                              ? `${primary.first_name || ''} ${primary.last_name || ''}`.trim()
+                              : 'Compte principal';
+                            return (
+                              <span className="px-1.5 py-0.5 rounded bg-surface border border-[#353535] text-foreground/75 text-[9px] font-mono">
+                                Famille : {primaryName}
+                              </span>
+                            );
+                          })()}
+                        </div>
+                      )}
                     </td>
 
                     {/* Licence */}
@@ -757,6 +778,9 @@ export default function MembersManagementTab({
                 </div>
               </div>
             </div>
+
+            {/* Section Foyer & Représentant Légal */}
+            <MemberFamilyInfoBlock member={selectedMember} allMembers={members} />
 
             {/* Section Matériel & Clés confiés & Convention Référent */}
             <div className="pt-2 border-t border-[#353535]/50">

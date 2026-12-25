@@ -301,6 +301,32 @@ export async function submitMembershipPaymentChoice(
       fbaVerificationStatus = verifyRes.status;
     }
 
+    // 2bis. Vérification du compte principal pour le Tarif Famille
+    let resolvedPrimaryMemberId: string | null = null;
+    if (parsed.formula === 'special' && parsed.special_rate_id === 'family') {
+      if (!parsed.primary_member_id || parsed.primary_member_id === parsed.user_id) {
+        return {
+          success: false,
+          error: 'Veuillez sélectionner un compte principal valide pour le Tarif Famille.',
+        };
+      }
+      const { createAdminClient } = await import('@/lib/supabase/admin');
+      const adminClient = createAdminClient();
+      const { data: primaryRow } = await adminClient
+        .from('sbc_members')
+        .select('id')
+        .eq('id', parsed.primary_member_id)
+        .maybeSingle();
+
+      if (!primaryRow) {
+        return {
+          success: false,
+          error: 'Le compte principal sélectionné est introuvable.',
+        };
+      }
+      resolvedPrimaryMemberId = primaryRow.id;
+    }
+
     // 3. Calcul du montant de cotisation (source de vérité unique avec garde-fou >= 0)
     const includesFba = parsed.formula !== 'without_fba';
     const calculation = calculateMembershipAmount(pricing, {
@@ -324,6 +350,7 @@ export async function submitMembershipPaymentChoice(
       year: parsed.year,
       formula: parsed.formula,
       special_rate_id: parsed.special_rate_id || null,
+      primary_member_id: resolvedPrimaryMemberId,
       includes_fba: includesFba,
       license_number: parsed.license_number?.trim() || null,
       includes_belgian_championship: parsed.includes_belgian_championship,
@@ -361,6 +388,13 @@ export async function submitMembershipPaymentChoice(
       await supabase
         .from('sbc_members')
         .update({ license_number: parsed.license_number.trim() })
+        .eq('id', parsed.user_id);
+    }
+
+    if (resolvedPrimaryMemberId) {
+      await supabase
+        .from('sbc_members')
+        .update({ primary_member_id: resolvedPrimaryMemberId })
         .eq('id', parsed.user_id);
     }
 

@@ -195,3 +195,18 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Si `annual_registrations_open = false` sur la saison active, `membership_choice` est forcé à `'visitor'` même en cas d'appel direct à `signUp()`.
 3. **`public.sbc_protect_sensitive_member_columns()` :**
    - En `INSERT` (non-admin), interdit désormais toute insertion directe en `'member'` : seuls `'visitor'` et `'daily_member'` sont autorisés.
+
+---
+
+## 15. Rattachement Tarif Famille & Compte Principal (`supabase/migration_family_link.sql`)
+
+1. **`public.sbc_members` et `public.membership_payments` :**
+   - Nouvelle colonne `primary_member_id` (`uuid NULL`, FK vers `public.sbc_members(id)`, `ON DELETE SET NULL`), index partiel et contrainte `CHECK` anti-auto-rattachement.
+2. **RPC RGPD `public.search_primary_member_candidates(p_query text)` :**
+   - `SECURITY DEFINER`, `SET search_path = public`, `EXECUTE` réservé à `authenticated`.
+   - Exige `char_length(btrim(p_query)) >= 3`, exclut `auth.uid()`, `LIMIT 8`.
+   - Retourne uniquement `{ id, display_name ("Prénom Nom"), has_active_membership }` (aucun email ni téléphone exposé).
+3. **`public.handle_new_user()` :**
+   - Accepte `primary_member_id` uniquement s'il s'agit d'un UUID existant dans `sbc_members` et différent de `NEW.id`.
+4. **Policies RLS :**
+   - Inchangées sur `sbc_members` et `membership_payments`.

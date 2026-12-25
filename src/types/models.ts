@@ -350,6 +350,7 @@ export interface MembershipPaymentItem {
   year: number;
   formula: 'with_fba' | 'without_fba' | 'special';
   special_rate_id?: string | null;
+  primary_member_id?: string | null;
   includes_fba: boolean;
   license_number?: string | null;
   includes_belgian_championship: boolean;
@@ -379,6 +380,7 @@ export interface MembershipChoiceInput {
   year: number;
   formula: 'with_fba' | 'without_fba' | 'special';
   special_rate_id?: string | null;
+  primary_member_id?: string | null;
   license_number?: string | null;
   includes_belgian_championship: boolean;
   fba_waiver_accepted?: boolean;

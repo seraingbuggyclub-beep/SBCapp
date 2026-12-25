@@ -8,11 +8,27 @@ export const submitMembershipChoiceSchema = z
     year: z.number().int().min(2020).max(2100),
     formula: membershipFormulaSchema,
     special_rate_id: z.string().nullable().optional(),
+    primary_member_id: z.string().uuid('Compte principal invalide.').nullable().optional(),
     license_number: z.string().trim().max(64).nullable().optional(),
     includes_belgian_championship: z.boolean(),
     fba_waiver_accepted: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {
+    if (data.formula === 'special' && data.special_rate_id === 'family') {
+      if (!data.primary_member_id) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['primary_member_id'],
+          message: 'Veuillez sélectionner le compte principal rattaché pour le Tarif Famille.',
+        });
+      } else if (data.primary_member_id === data.user_id) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['primary_member_id'],
+          message: 'Un membre ne peut pas se rattacher à lui-même.',
+        });
+      }
+    }
     if (data.formula === 'without_fba') {
       if (!data.license_number || data.license_number.trim().length < 3) {
         ctx.addIssue({

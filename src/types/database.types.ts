@@ -58,6 +58,7 @@ export interface Database {
           guardian_name?: string | null
           guardian_email?: string | null
           guardian_consent_at?: string | null
+          primary_member_id?: string | null
           fba_license_number?: string | null
           fba_synced_at?: string | null
           referent_contract_signed_at?: string | null
@@ -99,6 +100,7 @@ export interface Database {
           guardian_name?: string | null
           guardian_email?: string | null
           guardian_consent_at?: string | null
+          primary_member_id?: string | null
           fba_license_number?: string | null
           fba_synced_at?: string | null
           referent_contract_signed_at?: string | null
@@ -140,6 +142,7 @@ export interface Database {
           guardian_name?: string | null
           guardian_email?: string | null
           guardian_consent_at?: string | null
+          primary_member_id?: string | null
           fba_license_number?: string | null
           fba_synced_at?: string | null
           referent_contract_signed_at?: string | null
@@ -509,6 +512,7 @@ export interface Database {
           year: number
           formula: string
           special_rate_id: string | null
+          primary_member_id: string | null
           includes_fba: boolean
           license_number: string | null
           includes_belgian_championship: boolean
@@ -531,6 +535,7 @@ export interface Database {
           year?: number
           formula?: string
           special_rate_id?: string | null
+          primary_member_id?: string | null
           includes_fba?: boolean
           license_number?: string | null
           includes_belgian_championship?: boolean
@@ -553,6 +558,7 @@ export interface Database {
           year?: number
           formula?: string
           special_rate_id?: string | null
+          primary_member_id?: string | null
           includes_fba?: boolean
           license_number?: string | null
           includes_belgian_championship?: boolean

@@ -24,6 +24,9 @@ import DashboardBannersAndHeader from '@/modules/dashboard/components/DashboardB
 import DashboardWidgetsGrid from '@/modules/dashboard/components/DashboardWidgetsGrid';
 import DashboardEventsAndDocs from '@/modules/dashboard/components/DashboardEventsAndDocs';
 import { useDashboardData } from '@/modules/dashboard/hooks/useDashboardData';
+import AddFamilyMemberModal from '@/modules/members/components/AddFamilyMemberModal';
+import { isMinorAge } from '@/modules/members/utils/age';
+import { UserPlus } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user, profile, loading: authLoading, refresh: refreshAuth } = useAuth();
@@ -43,6 +46,12 @@ export default function DashboardPage() {
   const [activeDocModal, setActiveDocModal] = useState<'roi' | 'charte' | null>(null);
   const [rechargeModalOpen, setRechargeModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [familyModalOpen, setFamilyModalOpen] = useState(false);
+  const canAddFamilyMember = Boolean(
+    effectiveProfile &&
+      !simulatedProfile &&
+      (!effectiveProfile.birth_date || !isMinorAge(effectiveProfile.birth_date) || isAdminUser)
+  );
 
   const dash = useDashboardData({
     activeUserId: user?.id || simulatedProfile?.id,
@@ -175,6 +184,27 @@ export default function DashboardPage() {
         onOpenRecharge={() => setRechargeModalOpen(true)}
       />
 
+      {canAddFamilyMember && (
+        <section className="p-4 rounded-xl bg-surface border border-[#353535] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <h3 className="font-anybody font-bold text-sm uppercase text-white">
+              Foyer &amp; Famille
+            </h3>
+            <p className="text-xs font-mono text-foreground/60">
+              Inscrivez un enfant ou un proche rattaché à votre compte sans vous déconnecter.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFamilyModalOpen(true)}
+            className="px-4 py-2 rounded-lg bg-surface-high hover:bg-primary/15 border border-[#353535] hover:border-primary text-xs font-mono font-bold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-primary" />
+            <span>Ajouter un enfant / membre famille</span>
+          </button>
+        </section>
+      )}
+
       <DashboardEventsAndDocs
         registrations={dash.registrations}
         onOpenDocModal={(doc) => setActiveDocModal(doc)}
@@ -226,6 +256,15 @@ export default function DashboardPage() {
         )}
         onSigned={refreshAuth}
       />
+
+      {familyModalOpen && effectiveProfile && (
+        <AddFamilyMemberModal
+          parent={effectiveProfile}
+          isOpen={familyModalOpen}
+          onClose={() => setFamilyModalOpen(false)}
+          onCreated={refreshAuth}
+        />
+      )}
     </div>
   );
 }

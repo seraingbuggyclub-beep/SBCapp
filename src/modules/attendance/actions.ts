@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
+import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 import {
   FbaAttendanceItem,
   AttendanceStats,
@@ -392,7 +393,9 @@ export async function generateFbaRegisterExport(
       'Mode de pointage',
     ];
 
-    const rows = data.map((item) => {
+    const rows = data
+      .filter((item) => !isSimulatorTestAccount(item.sbc_members?.email))
+      .map((item) => {
       const isMember = Boolean(item.user_id);
       const name = isMember
         ? `${item.sbc_members?.last_name || ''} ${item.sbc_members?.first_name || ''}`.trim()

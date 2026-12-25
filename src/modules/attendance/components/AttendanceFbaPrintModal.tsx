@@ -3,6 +3,7 @@
 import React from 'react';
 import { FbaAttendanceItem } from '@/types/models';
 import { CLUB_CONFIG } from '@/config/club';
+import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 import { X, Printer, ShieldCheck } from 'lucide-react';
 
 interface AttendanceFbaPrintModalProps {
@@ -17,6 +18,10 @@ export default function AttendanceFbaPrintModal({
   attendances,
 }: AttendanceFbaPrintModalProps) {
   if (!isOpen) return null;
+
+  const visibleAttendances = attendances.filter(
+    (item) => !isSimulatorTestAccount(item.sbc_members?.email)
+  );
 
   const handlePrint = () => {
     window.print();
@@ -88,7 +93,7 @@ export default function AttendanceFbaPrintModal({
           {/* Tableau des présences */}
           <div className="space-y-3">
             <h2 className="font-bold text-sm uppercase text-black border-b pb-1">
-              Liste des Pilotes et Visiteurs Horodatés sur le Complexe ({attendances.length} enregistrements)
+              Liste des Pilotes et Visiteurs Horodatés sur le Complexe ({visibleAttendances.length} enregistrements)
             </h2>
 
             <table className="w-full text-left border-collapse border border-zinc-300">
@@ -104,7 +109,7 @@ export default function AttendanceFbaPrintModal({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
-                {attendances.map((item) => {
+                {visibleAttendances.map((item) => {
                   const isMember = Boolean(item.user_id);
                   const name = isMember
                     ? `${item.sbc_members?.last_name || ''} ${item.sbc_members?.first_name || ''}`.trim()

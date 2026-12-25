@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Download, Users, CheckCircle2, Banknote, CreditCard, Ban } from 'lucide-react';
 import { ClubEvent, SelectedCategoryItem, SelectedMealItem } from '@/types/models';
 import { formatCurrency } from '@/lib/utils/formatters';
+import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 import {
   validateEventRegistrationPayment,
   cancelEventRegistrationAdmin,
@@ -77,9 +78,12 @@ export default function EventRegistrationsDrawer({
   };
 
   const handleExportCsv = () => {
-    if (registrations.length === 0) return;
+    const realRegistrations = registrations.filter(
+      (r) => !isSimulatorTestAccount(r.sbc_members?.email)
+    );
+    if (realRegistrations.length === 0) return;
     const headers = ['Nom', 'Prénom', 'Email', 'Téléphone', 'Licence FBA', 'Catégorie', 'Transpondeur', 'Repas', 'Montant dû', 'Statut'];
-    const rows = registrations.map((r) => [
+    const rows = realRegistrations.map((r) => [
       r.sbc_members?.last_name || '',
       r.sbc_members?.first_name || '',
       r.sbc_members?.email || '',

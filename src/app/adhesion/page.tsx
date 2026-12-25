@@ -1,9 +1,15 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { UserPlus, ArrowRight, ShieldCheck } from 'lucide-react';
 import { getActivePublicMembershipPricing } from '@/modules/payments/actions';
 import PublicPricingGrid from '@/modules/payments/components/PublicPricingGrid';
 import FbaRuleExplainer from '@/modules/payments/components/FbaRuleExplainer';
+
+export const metadata: Metadata = {
+  title: 'Adhésion et Tarifs Officiels',
+  description: 'Découvrez les formules d’adhésion, les tarifs officiels et la couverture FBA du Seraing Buggy Club ASBL.',
+};
 
 export const revalidate = 0;
 

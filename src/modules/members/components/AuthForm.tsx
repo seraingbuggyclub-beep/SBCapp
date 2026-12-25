@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { createMemberProfileSchema, SignUpRole } from '../schemas/auth.schema';
 import { checkBlacklistStatus } from '@/modules/admin/blacklist-actions';
@@ -281,13 +282,20 @@ export default function AuthForm() {
         </button>
       </form>
 
-      <div className="mt-6 pt-4 border-t border-[#353535]/50 text-center">
+      <div className="mt-6 pt-4 border-t border-[#353535]/50 text-center space-y-2">
         <button
           onClick={() => { setIsSignUp(!isSignUp); setErrorMsg(''); }}
           className="text-xs text-primary hover:text-secondary hover:underline transition-colors font-mono cursor-pointer"
         >
           {isSignUp ? 'Vous avez déjà un compte ? Se connecter' : 'Nouveau ? Créer un compte'}
         </button>
+        <p className="text-[11px] text-foreground/65 font-sans">
+          En utilisant ce service, vous acceptez notre{' '}
+          <Link href="/confidentialite" className="text-foreground/80 underline hover:text-primary transition-colors">
+            politique de confidentialité
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

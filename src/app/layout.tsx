@@ -34,9 +34,35 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Seraing Buggy Club - SBC",
+  metadataBase: new URL("https://seraingbuggyclub.cloud"),
+  title: {
+    default: "Seraing Buggy Club - SBC",
+    template: "%s | Seraing Buggy Club",
+  },
   description: "Système de présence et d'accès piste pour le Seraing Buggy Club (ASBL FBA)",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    title: "Seraing Buggy Club - SBC",
+    description: "Pistes tout-terrain 1/8 et 1/10 à Seraing. Enregistrement de présence, calendrier des courses et espace pilote du Seraing Buggy Club ASBL.",
+    url: "https://seraingbuggyclub.cloud",
+    siteName: "Seraing Buggy Club",
+    locale: "fr_BE",
+    type: "website",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Piste du Seraing Buggy Club",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Seraing Buggy Club - SBC",
+    description: "Pistes tout-terrain 1/8 et 1/10 à Seraing. Enregistrement de présence, calendrier des courses et espace pilote.",
+    images: ["/og-image.jpg"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

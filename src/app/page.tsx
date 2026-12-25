@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { getPublicActivePresences } from '@/modules/presence/actions';
 import { getPinnedAnnouncement } from '@/modules/announcements/actions';
 import PinnedBriefBanner from '@/modules/announcements/components/PinnedBriefBanner';
@@ -66,11 +67,13 @@ export default async function LandingPage() {
       {/* Hero Full-Width Immersive Section */}
       <section className="relative w-full h-130 flex items-center overflow-hidden border-b border-[#353535] z-10 bg-black">
         {/* Immersive background action photo */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ 
-            backgroundImage: `url('/hero-bg.png')` 
-          }}
+        <Image
+          src="/hero-bg.webp"
+          alt="Piste du Seraing Buggy Club"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
         />
         {/* Darkening overlay gradient so the text on the right pops */}
         <div className="absolute inset-0 bg-linear-to-r from-black/35 via-black/60 to-black/95 md:bg-linear-to-r md:from-transparent md:via-black/50 md:to-black/95" />

@@ -426,7 +426,7 @@ export async function validateMembershipPayment(
 }
 
 /**
- * Annule ou remet en attente un paiement de cotisation
+ * Annule ou remet en attente un paiement de cotisation via la RPC atomique revert_membership_payment_atomic.
  */
 export async function revertMembershipPayment(
   paymentId: string
@@ -438,80 +438,13 @@ export async function revertMembershipPayment(
       return { success: false, error: auth.error || 'Action réservée aux administrateurs.' };
     }
 
-    const now = new Date().toISOString();
-    const currentYear = new Date().getFullYear();
+    const { error: rpcErr } = await supabase.rpc('revert_membership_payment_atomic', {
+      p_payment_id: paymentId,
+    });
 
-    // 1. Remettre le paiement en pending
-    const { data: payment, error: updateErr } = await supabase
-      .from('membership_payments')
-      .update({
-        status: 'pending',
-        validated_by: null,
-        validated_at: null,
-        updated_at: now,
-      })
-      .eq('id', paymentId)
-      .select('user_id, year')
-      .single();
-
-    if (updateErr || !payment) throw updateErr;
-
-    // 2. Recalculer role / payment_status / buvette_status pour l'année en cours
-    if (payment.year <= currentYear) {
-      const [{ data: memberRow }, { data: otherPaid }, { data: paidEvents }] = await Promise.all([
-        supabase.from('sbc_members').select('role').eq('id', payment.user_id).maybeSingle(),
-        supabase
-          .from('membership_payments')
-          .select('id')
-          .eq('user_id', payment.user_id)
-          .eq('year', currentYear)
-          .eq('status', 'paid')
-          .neq('id', paymentId)
-          .limit(1),
-        supabase
-          .from('sbc_event_registrations')
-          .select('id')
-          .eq('member_id', payment.user_id)
-          .eq('payment_status', 'paid')
-          .gte('validated_at', `${currentYear}-01-01T00:00:00.000Z`)
-          .limit(1),
-      ]);
-
-      const hasOtherPaidMembership = Boolean(otherPaid && otherPaid.length > 0);
-      const hasPaidEventThisYear = Boolean(paidEvents && paidEvents.length > 0);
-      const isStaff = memberRow?.role === 'admin' || memberRow?.role === 'referent';
-
-      if (!hasOtherPaidMembership) {
-        const revertMemberPayload: {
-          payment_status: 'pending';
-          buvette_status?: 'active' | 'pending';
-          role?: 'daily_member' | 'visitor';
-          updated_at: string;
-        } = {
-          payment_status: 'pending',
-          updated_at: now,
-        };
-
-        if (!isStaff) {
-          revertMemberPayload.role = hasPaidEventThisYear ? 'daily_member' : 'visitor';
-          revertMemberPayload.buvette_status = 'active';
-        }
-
-        const { error: memberErr } = await supabase
-          .from('sbc_members')
-          .update(revertMemberPayload)
-          .eq('id', payment.user_id);
-
-        if (memberErr) throw memberErr;
-      }
+    if (rpcErr) {
+      return { success: false, error: rpcErr.message };
     }
-
-    // 3. Supprimer l'écriture comptable liée
-    await supabase
-      .from('accounting_transactions')
-      .delete()
-      .eq('source_type', 'MEMBERSHIP')
-      .eq('source_id', paymentId);
 
     revalidatePath('/');
     revalidatePath('/dashboard');

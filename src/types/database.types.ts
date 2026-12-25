@@ -1407,6 +1407,12 @@ export interface Database {
         }
         Returns: Json
       }
+      revert_membership_payment_atomic: {
+        Args: {
+          p_payment_id: string
+        }
+        Returns: Json
+      }
       validate_event_registration_atomic: {
         Args: {
           p_registration_id: string

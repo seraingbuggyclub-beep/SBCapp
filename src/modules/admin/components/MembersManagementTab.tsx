@@ -22,6 +22,7 @@ import {
   Ban,
   RefreshCw,
   Coffee,
+  Printer,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { MemberProfile, UserRole, ModulePermissionsMap, getErrorMessage } from '@/types/models';
@@ -39,6 +40,7 @@ import ModalPortal from '@/components/ui/ModalPortal';
 import ReferentPermissionsModal from './ReferentPermissionsModal';
 import MemberKeysManager from './MemberKeysManager';
 import MemberFamilyInfoBlock from './MemberFamilyInfoBlock';
+import MembersPrintModal from './MembersPrintModal';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -72,6 +74,7 @@ export default function MembersManagementTab({
   const [selectedMember, setSelectedMember] = useState<MemberProfile | null>(null);
   const [qrModalMember, setQrModalMember] = useState<MemberProfile | null>(null);
   const [referentModalMember, setReferentModalMember] = useState<MemberProfile | null>(null);
+  const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -298,6 +301,18 @@ export default function MembersManagementTab({
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAllFba ? 'animate-spin' : ''}`} />
               <span>{syncingAllFba ? 'Synchro en cours...' : 'Synchro FBA Globale'}</span>
+            </button>
+          )}
+
+          {canEditMembers && (
+            <button
+              type="button"
+              onClick={() => setPrintModalOpen(true)}
+              className="px-3 py-1.5 rounded bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-white font-mono text-[11px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Exporter la liste des membres en ordre au format PDF A4 (RGPD)"
+            >
+              <Printer className="w-3.5 h-3.5 text-primary" />
+              <span>Export PDF Membres</span>
             </button>
           )}
 
@@ -630,6 +645,13 @@ export default function MembersManagementTab({
           </tbody>
         </table>
       </div>
+
+      {/* Modale Export PDF A4 des membres en ordre */}
+      <MembersPrintModal
+        isOpen={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
+        members={members}
+      />
 
       {/* Modale Détails Pilote avec QR Code & Gestion des Clés */}
       {selectedMember && (

@@ -137,14 +137,8 @@ export default function MembersPrintModal({ isOpen, onClose, members }: MembersP
           <div className="border-b-2 border-black pb-4 flex justify-between items-start gap-4">
             <div>
               <h1 className="text-2xl font-black uppercase tracking-tight text-black">
-                {CLUB_CONFIG.name}
+                Liste des membres du {CLUB_CONFIG.name}
               </h1>
-              <p className="text-zinc-700 text-xs mt-0.5">
-                Liste officielle des membres en ordre de cotisation (Affichage club)
-              </p>
-              <p className="text-zinc-600 text-[11px] font-mono mt-0.5">
-                Saison {seasonYear} | BCE : {CLUB_CONFIG.bce}
-              </p>
             </div>
 
             <div className="text-right shrink-0">

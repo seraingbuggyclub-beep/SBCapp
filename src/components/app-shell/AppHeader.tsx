@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import { useUnreadBrief } from '@/hooks/useUnreadBrief';
+import { useAdminAlerts } from '@/hooks/useAdminAlerts';
 import { LogOut, User, Key, Menu, X, Shield, Radio, Trophy, LayoutDashboard, QrCode } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import QrCodeModal from '@/modules/members/components/QrCodeModal';
@@ -35,9 +36,11 @@ export default function AppHeader() {
       effectiveProfile?.referent_permissions?.can_validate_attendance ||
       effectiveProfile?.referent_permissions?.can_open_close_tracks ||
       effectiveProfile?.referent_permissions?.can_manage_track_events ||
-      effectiveProfile?.referent_permissions?.can_manage_pit_lane
+      effectiveProfile?.referent_permissions?.can_manage_pit_lane ||
+      effectiveProfile?.referent_permissions?.can_view_feedback
     ))
   );
+  const { totalAlerts: adminAlertsCount } = useAdminAlerts(showAdminLink);
 
   const [isOpen, setIsOpen] = useState(false);
   const [headerQrOpen, setHeaderQrOpen] = useState(false);
@@ -111,11 +114,20 @@ export default function AppHeader() {
             <Link
               href="/admin"
               className={`font-anybody text-xs font-bold uppercase tracking-wider transition-colors sport-skew flex items-center gap-1.5 ${
-                pathname.startsWith('/admin') ? 'text-primary' : 'text-foreground/60 hover:text-primary'
+                adminAlertsCount > 0
+                  ? 'text-primary animate-pulse drop-shadow-[0_0_8px_rgba(255,110,0,0.9)]'
+                  : pathname.startsWith('/admin')
+                  ? 'text-primary'
+                  : 'text-foreground/60 hover:text-primary'
               }`}
             >
               <Shield className="w-3.5 h-3.5 text-primary" />
               <span className="transform skew-x-8">Admin</span>
+              {adminAlertsCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-primary text-black text-[9px] font-mono font-bold leading-none">
+                  {adminAlertsCount}
+                </span>
+              )}
               {isSimulationActive && (
                 <span className="px-1.5 py-0.2 rounded bg-primary/20 border border-primary/40 text-[9px] font-mono text-primary font-bold">
                   SIMULATION
@@ -218,7 +230,11 @@ export default function AppHeader() {
               <Link
                 href="/admin"
                 className={`py-2 border-b border-[#353535]/50 flex items-center justify-between ${
-                  pathname.startsWith('/admin') ? 'text-primary pl-2 border-primary' : 'text-foreground/70 hover:text-primary'
+                  adminAlertsCount > 0
+                    ? 'text-primary animate-pulse drop-shadow-[0_0_8px_rgba(255,110,0,0.9)]'
+                    : pathname.startsWith('/admin')
+                    ? 'text-primary pl-2 border-primary'
+                    : 'text-foreground/70 hover:text-primary'
                 }`}
               >
                 <div className="flex items-center gap-2">

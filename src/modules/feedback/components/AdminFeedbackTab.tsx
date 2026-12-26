@@ -34,6 +34,7 @@ import {
   approveIdeaAdmin,
   deleteFeedbackAdmin,
 } from '@/modules/feedback/feedback-actions';
+import { dispatchAdminAlertsChanged } from '@/hooks/useAdminAlerts';
 
 export default function AdminFeedbackTab() {
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
@@ -74,6 +75,7 @@ export default function AdminFeedbackTab() {
       setFeedbacks((prev) =>
         prev.map((f) => (f.id === item.id ? { ...f, status: 'APPROVED' } : f))
       );
+      dispatchAdminAlertsChanged();
       setActionMsg({ type: 'success', text: `Idée "${item.title}" approuvée et publiée !` });
       setTimeout(() => setActionMsg(null), 3000);
     } else {
@@ -92,6 +94,7 @@ export default function AdminFeedbackTab() {
 
     if (success) {
       setFeedbacks((prev) => prev.filter((f) => f.id !== deletingItem.id));
+      dispatchAdminAlertsChanged();
       setActionMsg({ type: 'success', text: `Ticket "${deletingItem.title}" supprimé définitivement.` });
       setTimeout(() => setActionMsg(null), 3000);
     } else {
@@ -123,6 +126,7 @@ export default function AdminFeedbackTab() {
 
     if (success) {
       setActionMsg({ type: 'success', text: 'Ticket mis à jour avec succès.' });
+      dispatchAdminAlertsChanged();
       fetchFeedbacks();
       setTimeout(() => {
         setSelectedFeedback(null);

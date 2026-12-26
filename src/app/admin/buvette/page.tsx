@@ -3,8 +3,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
-import AdminNav from '@/components/admin/AdminNav';
-import BarPosTerminal from '@/modules/buvette/components/BarPosTerminal';
 import BarStockManager from '@/modules/buvette/components/BarStockManager';
 import BarAccountsManager from '@/modules/buvette/components/BarAccountsManager';
 import WorkSessionBarTerminal from '@/modules/work-sessions/components/WorkSessionBarTerminal';
@@ -13,7 +11,6 @@ import {
   Coffee,
   Boxes,
   Wallet,
-  Clock,
   Coins,
   ShieldAlert,
   ArrowLeft,
@@ -50,8 +47,8 @@ export default function AdminBuvettePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-fade-in">
-      {/* Header Admin */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-5 animate-fade-in">
+      {/* Ligne 1 : Titre + Actions opérationnelles (POS / Fond de caisse) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#353535] pb-4">
         <div className="flex items-center gap-3">
           <Link
@@ -66,20 +63,19 @@ export default function AdminBuvettePage() {
             <div className="flex items-center gap-2">
               <Coffee className="w-5 h-5 text-primary" />
               <h1 className="font-anybody font-black text-xl sm:text-2xl uppercase tracking-tight text-white sport-skew">
-                Back-office Buvette & Stocks <span className="text-primary">SBC</span>
+                Back-office Buvette &amp; Stocks <span className="text-primary">SBC</span>
               </h1>
             </div>
             <p className="text-xs font-mono text-foreground/50">
-              Gestion du catalogue, approvisionnements, validation des virements et packs bénévoles.
+              Catalogue, approvisionnements, virements et packs bénévoles.
             </p>
           </div>
         </div>
 
-        {/* Bouton Caisse Direct + Préparation Fond + Navigation Onglets */}
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/buvette"
-            className="px-4 py-2 rounded-lg bg-primary text-black font-anybody font-black text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 shadow-[2px_2px_0px_#000] hover:bg-secondary hover:text-white"
+            className="px-4 py-2 rounded-lg bg-primary text-black font-anybody font-black text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 shadow-[2px_2px_0px_#000] hover:bg-secondary hover:text-white whitespace-nowrap"
           >
             <Coins className="w-4 h-4" />
             <span className="transform skew-x-8">Ouvrir la Caisse POS</span>
@@ -88,56 +84,61 @@ export default function AdminBuvettePage() {
           <button
             type="button"
             onClick={() => setOpenCashModalOpen(true)}
-            className="px-3.5 py-2 rounded-lg bg-surface-high hover:bg-surface-dim border border-[#353535] hover:border-primary text-foreground/80 hover:text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-surface-high hover:bg-surface-dim border border-[#353535] hover:border-primary text-foreground/80 hover:text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
           >
             <Coins className="w-4 h-4 text-primary" />
-            <span>Préparer / Ouvrir le fond de caisse</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('stocks')}
-            className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
-              activeTab === 'stocks'
-                ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
-                : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
-            }`}
-          >
-            <Boxes className="w-4 h-4" />
-            <span className="transform skew-x-8">Stocks & Tarifs</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('accounts')}
-            className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
-              activeTab === 'accounts'
-                ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
-                : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
-            }`}
-          >
-            <Wallet className="w-4 h-4" />
-            <span className="transform skew-x-8">Comptes & Virements</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('volunteers')}
-            className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
-              activeTab === 'volunteers'
-                ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
-                : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
-            }`}
-          >
-            <Wrench className="w-4 h-4" />
-            <span className="transform skew-x-8">Packs Bénévoles</span>
+            <span>Fond de caisse</span>
           </button>
         </div>
       </div>
+
+      {/* Ligne 2 : Barre d'onglets dédiée (scroll horizontal mobile) */}
+      <nav
+        aria-label="Onglets buvette"
+        className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#353535] pb-3 [scrollbar-width:thin]"
+      >
+        <button
+          onClick={() => setActiveTab('stocks')}
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+            activeTab === 'stocks'
+              ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
+              : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
+          }`}
+        >
+          <Boxes className="w-4 h-4 shrink-0" />
+          <span className="transform skew-x-8">Stocks &amp; Tarifs</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('accounts')}
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+            activeTab === 'accounts'
+              ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
+              : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
+          }`}
+        >
+          <Wallet className="w-4 h-4 shrink-0" />
+          <span className="transform skew-x-8">Comptes &amp; Virements</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('volunteers')}
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+            activeTab === 'volunteers'
+              ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
+              : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
+          }`}
+        >
+          <Wrench className="w-4 h-4 shrink-0" />
+          <span className="transform skew-x-8">Packs Bénévoles</span>
+        </button>
+      </nav>
 
       {/* Contenu Onglet Actif */}
       {activeTab === 'stocks' && <BarStockManager />}
       {activeTab === 'accounts' && <BarAccountsManager />}
       {activeTab === 'volunteers' && <WorkSessionBarTerminal />}
 
-      {/* Modale de Préparation / Ouverture Fond de Caisse */}
       {openCashModalOpen && (
         <BarCashRegisterOpenModal
           isOpen={openCashModalOpen}

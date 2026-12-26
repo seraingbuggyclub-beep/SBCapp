@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
-import AdminNav from '@/components/admin/AdminNav';
 import AccountingDashboard from '@/modules/accounting/components/AccountingDashboard';
 import AccountingLedgerTable from '@/modules/accounting/components/AccountingLedgerTable';
 import AccountingTransactionModal from '@/modules/accounting/components/AccountingTransactionModal';
 import AccountingAgReportModal from '@/modules/accounting/components/AccountingAgReportModal';
 import CashBookView from '@/modules/accounting/components/CashBookView';
+import PendingPaymentsPanel from '@/modules/accounting/components/PendingPaymentsPanel';
+import { useAdminAlerts } from '@/hooks/useAdminAlerts';
 import {
   AccountingTransaction,
   AccountingMetrics,
@@ -29,6 +30,7 @@ import {
   ArrowLeft,
   Coins,
   FileSpreadsheet,
+  Clock,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -37,7 +39,8 @@ export default function AdminComptabilitePage() {
   const permissions = usePermissions(user, profile);
 
   const currentYear = new Date().getFullYear();
-  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook'>('ledger');
+  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'pending'>('ledger');
+  const { pendingPaymentsCount } = useAdminAlerts(Boolean(user && (permissions.isAdmin || permissions.isSuperAdmin)));
   const [cashBookRefreshKey, setCashBookRefreshKey] = useState<number>(0);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [typeFilter, setTypeFilter] = useState<'ALL' | AccountingType>('ALL');
@@ -166,12 +169,12 @@ export default function AdminComptabilitePage() {
         </div>
       </div>
 
-      {/* Onglets Grand Livre / Livre de caisse */}
-      <div className="flex items-center gap-2 border-b border-[#353535] pb-3">
+      {/* Onglets Grand Livre / Livre de caisse / Paiements en attente */}
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#353535] pb-3 [scrollbar-width:thin]">
         <button
           type="button"
           onClick={() => setActiveTab('ledger')}
-          className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
             activeTab === 'ledger'
               ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
@@ -184,7 +187,7 @@ export default function AdminComptabilitePage() {
         <button
           type="button"
           onClick={() => setActiveTab('cashbook')}
-          className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
             activeTab === 'cashbook'
               ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
@@ -193,9 +196,35 @@ export default function AdminComptabilitePage() {
           <Coins className="w-3.5 h-3.5" />
           <span className="transform skew-x-8">Livre de caisse</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('pending')}
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+            activeTab === 'pending'
+              ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+              : pendingPaymentsCount > 0
+              ? 'bg-surface border border-primary/50 text-primary animate-pulse drop-shadow-[0_0_8px_rgba(255,110,0,0.9)]'
+              : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5" />
+          <span className="transform skew-x-8 flex items-center gap-1.5">
+            Paiements en attente
+            {pendingPaymentsCount > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono leading-none ${
+                activeTab === 'pending' ? 'bg-black/20 text-black' : 'bg-primary text-black font-bold'
+              }`}>
+                {pendingPaymentsCount}
+              </span>
+            )}
+          </span>
+        </button>
       </div>
 
-      {activeTab === 'ledger' ? (
+      {activeTab === 'pending' ? (
+        <PendingPaymentsPanel onChanged={loadData} />
+      ) : activeTab === 'ledger' ? (
         <>
           {/* 1. KPIs Financiers */}
           <AccountingDashboard

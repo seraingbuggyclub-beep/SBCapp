@@ -254,18 +254,21 @@ export async function getAllFeedbacksAdmin(
       return { data: [], error: 'Non authentifié' };
     }
 
-    // Vérifier rôle admin
+    // Vérifier rôle admin ou référent habilité (lecture seule)
     const { data: memberProfile } = await supabase
       .from('sbc_members')
-      .select('role, email')
+      .select('role, email, referent_permissions')
       .eq('id', user.id)
       .single();
 
     const isSuper = isSuperAdmin(memberProfile?.email || user.email);
-    const isAdmin = memberProfile?.role === 'admin' || memberProfile?.role === 'referent';
+    const isAdmin = memberProfile?.role === 'admin';
+    const refPerms = memberProfile?.referent_permissions as Record<string, unknown> | null | undefined;
+    const isReferentWithFeedback =
+      memberProfile?.role === 'referent' && Boolean(refPerms?.can_view_feedback);
 
-    if (!isSuper && !isAdmin) {
-      return { data: [], error: 'Accès administrateur requis.' };
+    if (!isSuper && !isAdmin && !isReferentWithFeedback) {
+      return { data: [], error: 'Accès non autorisé aux signalements.' };
     }
 
     let query = supabase

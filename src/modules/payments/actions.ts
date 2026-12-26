@@ -588,6 +588,75 @@ export async function revertMembershipPayment(
 }
 
 /**
+ * Liste tous les paiements en attente (toutes saisons confondues : N et préinscriptions N+1).
+ */
+export async function getPendingMembershipPaymentsAdmin(): Promise<{
+  data: MembershipPaymentItem[];
+  error: string | null;
+}> {
+  try {
+    const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) {
+      return { data: [], error: auth.error || 'Accès refusé.' };
+    }
+
+    const { data, error } = await supabase
+      .from('membership_payments')
+      .select(`
+        *,
+        sbc_members:user_id (
+          first_name,
+          last_name,
+          email,
+          phone,
+          license_number,
+          fba_license_number
+        )
+      `)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return { data: (data || []) as unknown as MembershipPaymentItem[], error: null };
+  } catch (err: unknown) {
+    return { data: [], error: err instanceof Error ? err.message : 'Erreur inattendue' };
+  }
+}
+
+/**
+ * Supprime un paiement de cotisation encore en attente (abandonné ou saisi par erreur).
+ */
+export async function deletePendingMembershipPayment(
+  paymentId: string
+): Promise<{ success: boolean; error: string | null }> {
+  try {
+    const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized || !auth.user) {
+      return { success: false, error: auth.error || 'Action réservée aux administrateurs.' };
+    }
+
+    const { error: deleteErr } = await supabase
+      .from('membership_payments')
+      .delete()
+      .eq('id', paymentId)
+      .eq('status', 'pending');
+
+    if (deleteErr) {
+      return { success: false, error: deleteErr.message };
+    }
+
+    revalidatePath('/admin');
+    revalidatePath('/admin/comptabilite');
+    revalidatePath('/dashboard');
+    return { success: true, error: null };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'Erreur inattendue' };
+  }
+}
+
+/**
  * Helpers pour le code cadenas
  */
 export async function getMemberClubLockCode(): Promise<{ lockCode: string | null; error: string | null }> {

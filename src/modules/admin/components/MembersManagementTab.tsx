@@ -46,6 +46,7 @@ import MembersKpiStrip from './MembersKpiStrip';
 import ValidatePilotPaymentModal from './ValidatePilotPaymentModal';
 import PilotTreasuryActions from './PilotTreasuryActions';
 import { TreasuryFbaPendingBanner, FbaAlertPilotItem } from './TreasuryFbaAlertBadge';
+import NewMembersAlertBanner from './NewMembersAlertBanner';
 import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
 import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions';
@@ -322,6 +323,7 @@ export default function MembersManagementTab({
 
   return (
     <div className="space-y-6">
+      <NewMembersAlertBanner />
       <TreasuryFbaPendingBanner
         count={fbaPendingCount}
         missingCount={fbaAlertSummary.missingCount}
@@ -510,30 +512,44 @@ export default function MembersManagementTab({
                             </button>
                           )}
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setPaymentModalMember(member)}
-                          disabled={!canEditMembers}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 disabled:opacity-50 ${
-                            member.payment_status === 'expired'
-                              ? 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25'
-                              : 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/25'
-                          }`}
-                          title="Ouvrir la validation de paiement avec date de réception"
-                        >
-                          {member.payment_status === 'expired' ? (
-                            <XCircle className="w-3 h-3" />
-                          ) : (
-                            <AlertTriangle className="w-3 h-3" />
-                          )}
-                          <span>
-                            {member.membership_choice === 'annual' || member.role === 'member'
-                              ? 'Valider paiement'
-                              : 'Passer membre'}
-                          </span>
-                        </button>
-                      )}
+                      ) : (() => {
+                        const hasPendingPayment = paymentsByMember[member.id]?.status === 'pending';
+                        const isExpired = member.payment_status === 'expired';
+                        const isMemberOrAnnual = member.membership_choice === 'annual' || member.role === 'member';
+
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setPaymentModalMember(member)}
+                            disabled={!canEditMembers}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 disabled:opacity-50 ${
+                              isExpired
+                                ? 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25'
+                                : hasPendingPayment
+                                ? 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/25'
+                                : 'bg-surface text-foreground/70 border-[#353535] hover:bg-surface-high hover:text-white'
+                            }`}
+                            title={
+                              hasPendingPayment
+                                ? 'Demande soumise via le tunnel de paiement - cliquer pour valider'
+                                : 'Action manuelle : enregistrer un paiement ou passer le compte membre'
+                            }
+                          >
+                            {isExpired ? (
+                              <XCircle className="w-3 h-3" />
+                            ) : hasPendingPayment ? (
+                              <AlertTriangle className="w-3 h-3" />
+                            ) : null}
+                            <span>
+                              {hasPendingPayment
+                                ? 'Valider paiement'
+                                : isMemberOrAnnual
+                                ? 'Enregistrer paiement'
+                                : 'Passer membre'}
+                            </span>
+                          </button>
+                        );
+                      })()}
 
                       <PilotTreasuryActions
                         payment={paymentsByMember[member.id]}

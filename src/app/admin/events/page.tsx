@@ -13,7 +13,6 @@ import {
   RaceCategoryItem,
   MealOptionItem,
 } from '@/modules/events/actions';
-import AdminNav from '@/components/admin/AdminNav';
 import {
   Shield,
   CheckCircle2,
@@ -348,7 +347,7 @@ export default function AdminEventsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 py-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 py-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#353535] pb-4">
         <div>
@@ -369,8 +368,6 @@ export default function AdminEventsPage() {
           Actualiser
         </button>
       </div>
-
-      <AdminNav />
 
       {statusMsg && (
         <div

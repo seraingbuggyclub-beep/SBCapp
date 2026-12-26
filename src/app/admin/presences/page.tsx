@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
-import AdminNav from '@/components/admin/AdminNav';
 import AttendanceRegisterTable from '@/modules/attendance/components/AttendanceRegisterTable';
 import AttendanceAnalyticsView from '@/modules/attendance/components/AttendanceAnalyticsView';
 import VisitorAttendanceModal from '@/modules/attendance/components/VisitorAttendanceModal';

@@ -44,6 +44,7 @@ export interface ReferentPermissions {
   can_pos_bar?: boolean;
   can_manage_bar?: boolean; // rétrocompatibilité / point de vente
   can_manage_pit_lane: boolean;
+  can_view_feedback?: boolean;
 }
 
 // ==========================================

@@ -3,10 +3,9 @@
 import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
-import AdminNav from '@/components/admin/AdminNav';
 import AsblAgRegisterView from '@/modules/asbl/components/AsblAgRegisterView';
 import { CLUB_CONFIG } from '@/config/club';
-import { Landmark, ShieldAlert, ArrowLeft } from 'lucide-react';
+import { Landmark, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminAsblPage() {
@@ -37,7 +36,7 @@ export default function AdminAsblPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 py-4 px-4 sm:px-0">
+    <div className="max-w-7xl mx-auto space-y-6 py-4 px-4 sm:px-6">
       {/* Header Vie ASBL & AG */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#353535] pb-4">
         <div>
@@ -54,9 +53,6 @@ export default function AdminAsblPage() {
           </p>
         </div>
       </div>
-
-      {/* Navigation Modules Admin */}
-      <AdminNav />
 
       {/* Contenu principal : Registre des Assemblées Générales */}
       <AsblAgRegisterView />

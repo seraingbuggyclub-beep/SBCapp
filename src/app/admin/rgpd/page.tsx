@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
-import AdminNav from '@/components/admin/AdminNav';
 import ConsentsSummaryStatsView from '@/modules/gdpr/components/ConsentsSummaryStatsView';
 import GdprRegisterPrintModal from '@/modules/gdpr/components/GdprRegisterPrintModal';
 import {

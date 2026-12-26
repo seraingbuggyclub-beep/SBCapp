@@ -49,6 +49,7 @@ export default function ReferentPermissionsModal({
     can_pos_bar: false,
     can_manage_bar: false,
     can_manage_pit_lane: false,
+    can_view_feedback: false,
   });
 
   useEffect(() => {
@@ -76,6 +77,7 @@ export default function ReferentPermissionsModal({
           can_pos_bar: Boolean(rp?.can_pos_bar),
           can_manage_bar: Boolean(rp?.can_manage_bar),
           can_manage_pit_lane: Boolean(rp?.can_manage_pit_lane),
+          can_view_feedback: Boolean(rp?.can_view_feedback),
         };
         setPerms(initialPerms);
       }
@@ -446,6 +448,16 @@ export default function ReferentPermissionsModal({
                   className="rounded bg-background border-[#444] text-primary focus:ring-0 w-4 h-4 cursor-pointer"
                 />
                 <span>Publier dans le Brief Pit-Lane (flash infos)</span>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer select-none text-xs text-foreground/90 hover:text-white transition-colors">
+                <input
+                  type="checkbox"
+                  checked={Boolean(perms.can_view_feedback)}
+                  onChange={(e) => setPerms({ ...perms, can_view_feedback: e.target.checked })}
+                  className="rounded bg-background border-[#444] text-primary focus:ring-0 w-4 h-4 cursor-pointer"
+                />
+                <span>Consulter Idées &amp; Signalements (lecture seule)</span>
               </label>
             </div>
           </div>

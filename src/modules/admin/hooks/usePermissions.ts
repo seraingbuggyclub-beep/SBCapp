@@ -104,6 +104,9 @@ export function usePermissions(
         if (moduleId === 'pit_lane' || moduleId === 'news' || moduleId === 'communications') {
           return Boolean(referentPermissions.can_manage_pit_lane);
         }
+        if (moduleId === 'feedback') {
+          return actionId === 'view' && Boolean(referentPermissions.can_view_feedback);
+        }
         return false;
       }
 
@@ -120,7 +123,8 @@ export function usePermissions(
       referentPermissions.can_validate_attendance ||
       referentPermissions.can_open_close_tracks ||
       referentPermissions.can_manage_track_events ||
-      referentPermissions.can_manage_pit_lane
+      referentPermissions.can_manage_pit_lane ||
+      referentPermissions.can_view_feedback
     );
   }, [isAdminUser, isReferentUser, referentPermissions]);
 

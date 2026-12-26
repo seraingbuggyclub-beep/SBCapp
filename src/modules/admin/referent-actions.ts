@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import {
   UserRole,
   ReferentPermissions,
@@ -11,6 +12,23 @@ import {
 } from '@/types/models';
 import { getTracks } from '@/modules/tracks/actions';
 import { isSuperAdmin } from './permissions';
+
+const ReferentPermissionsSchema = z.object({
+  can_view_members_registry: z.boolean().optional(),
+  can_view_member_contact_details: z.boolean().optional(),
+  can_view_attendance: z.boolean().optional(),
+  can_validate_attendance: z.boolean().optional(),
+  allowed_track_ids: z.array(z.string()).default([]),
+  can_open_close_tracks: z.boolean().default(false),
+  can_manage_track_events: z.boolean().default(false),
+  can_create_edit_events: z.boolean().optional(),
+  can_manage_event_registrations: z.boolean().optional(),
+  allowed_event_track_ids: z.array(z.string()).default([]),
+  can_pos_bar: z.boolean().optional(),
+  can_manage_bar: z.boolean().optional(),
+  can_manage_pit_lane: z.boolean().default(false),
+  can_view_feedback: z.boolean().optional(),
+});
 
 const DEFAULT_TRACKS_FALLBACK: TrackItem[] = [
   { id: '11111111-1111-4111-8111-111111111111', name: 'Piste Astro 1/10', slug: 'astro-1-10', type: '1/10 Electric', is_open: true, status: 'OPEN', order_index: 1 },
@@ -68,6 +86,18 @@ export async function updateMemberRoleAndPermissions(
       return { success: false, error: 'Opération interdite. Vous ne pouvez pas rétrograder votre propre compte Super-Admin.' };
     }
 
+    let validatedReferentPermissions: ReferentPermissions | null = null;
+    if (role === 'referent') {
+      const parsed = ReferentPermissionsSchema.safeParse(referentPermissions ?? {});
+      if (!parsed.success) {
+        return { success: false, error: 'Permissions référent invalides.' };
+      }
+      validatedReferentPermissions = {
+        ...parsed.data,
+        can_view_feedback: Boolean(parsed.data.can_view_feedback),
+      };
+    }
+
     const payload: {
       role: UserRole;
       permissions: ModulePermissionsMap;
@@ -76,21 +106,7 @@ export async function updateMemberRoleAndPermissions(
     } = {
       role,
       permissions: role === 'admin' ? (permissions || {}) : {},
-      referent_permissions: role === 'referent' ? (referentPermissions || {
-        allowed_track_ids: [],
-        can_open_close_tracks: false,
-        can_manage_track_events: false,
-        can_create_edit_events: false,
-        can_manage_event_registrations: false,
-        allowed_event_track_ids: [],
-        can_view_members_registry: false,
-        can_view_member_contact_details: false,
-        can_view_attendance: true,
-        can_validate_attendance: false,
-        can_pos_bar: false,
-        can_manage_bar: false,
-        can_manage_pit_lane: false,
-      }) : null,
+      referent_permissions: validatedReferentPermissions,
       updated_at: new Date().toISOString(),
     };
 

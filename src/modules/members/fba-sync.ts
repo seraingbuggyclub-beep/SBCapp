@@ -11,11 +11,14 @@ import {
 } from './fba/fba-schemas';
 import { fetchFbaRegistrySnapshot } from './fba/fba-scraper';
 import {
-  buildMemberUpdateFromMatch,
   FbaGlobalSyncResult,
   FbaSingleSyncResult,
   runFbaGlobalSync,
 } from './fba/fba-sync-service';
+import {
+  buildMemberUpdateFromMatch,
+  updateActivePaymentStatusIfVerified,
+} from './fba/fba-sync-helpers';
 
 export type { FbaScrapedMember };
 export type FbaSyncResult = FbaSingleSyncResult;
@@ -106,13 +109,12 @@ export async function syncMyFbaLicense(memberId?: string): Promise<FbaSyncResult
     }
 
     if (match.status === 'verified') {
-      await adminClient
-        .from('membership_payments')
-        .update({ fba_verification_status: 'verified', updated_at: nowIso })
-        .eq('user_id', targetId)
-        .gte('year', new Date().getFullYear())
-        .eq('formula', 'without_fba')
-        .eq('fba_verification_status', 'unverified_pending_review');
+      await updateActivePaymentStatusIfVerified(
+        adminClient,
+        targetId,
+        new Date().getFullYear(),
+        nowIso
+      );
     }
 
     revalidatePath('/dashboard');

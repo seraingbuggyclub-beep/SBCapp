@@ -22,7 +22,7 @@ export function normalizeFbaName(value?: string | null): string {
     .replace(/\s+/g, ' ');
 }
 
-function isPlaceholderLicense(license?: string | null): boolean {
+export function isPlaceholderLicense(license?: string | null): boolean {
   const upper = (license || '').trim().toUpperCase();
   if (!upper) return true;
   return (

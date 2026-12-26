@@ -192,6 +192,7 @@ export default function MembersManagementTab({
         setActionError(res.error || 'Affiliation FBA introuvable pour ce membre.');
       } else {
         setActionSuccess(res.message || 'Licence FBA synchronisée avec succès !');
+        setKpiRefreshKey((k) => k + 1);
         if (onRefreshMembers) {
           onRefreshMembers();
         }

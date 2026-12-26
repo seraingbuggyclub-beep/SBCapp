@@ -194,9 +194,9 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
           <div className="space-y-3 font-mono text-xs">
             {specialRates.map((rate) => (
               <div key={rate.id} className="p-3.5 rounded-xl bg-background border border-[#353535] flex flex-col sm:flex-row items-center gap-3">
-                <input type="text" value={rate.label} onChange={(e) => setSpecialRates(specialRates.map((r) => (r.id === rate.id ? { ...r, label: e.target.value } : r)))} className="w-full sm:w-1/3 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white font-bold" />
+                <input spellCheck={true} lang="fr" type="text" value={rate.label} onChange={(e) => setSpecialRates(specialRates.map((r) => (r.id === rate.id ? { ...r, label: e.target.value } : r)))} className="w-full sm:w-1/3 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white font-bold" />
                 <input type="number" step="0.50" value={rate.amount} onChange={(e) => setSpecialRates(specialRates.map((r) => (r.id === rate.id ? { ...r, amount: Number(e.target.value) } : r)))} className="w-full sm:w-1/4 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white font-bold" />
-                <input type="text" value={rate.description || ''} onChange={(e) => setSpecialRates(specialRates.map((r) => (r.id === rate.id ? { ...r, description: e.target.value } : r)))} placeholder="Description..." className="w-full sm:flex-1 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-foreground/80" />
+                <input spellCheck={true} lang="fr" type="text" value={rate.description || ''} onChange={(e) => setSpecialRates(specialRates.map((r) => (r.id === rate.id ? { ...r, description: e.target.value } : r)))} placeholder="Description..." className="w-full sm:flex-1 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-foreground/80" />
                 <button type="button" onClick={() => setSpecialRates(specialRates.filter((r) => r.id !== rate.id))} className="p-2 rounded bg-surface hover:bg-secondary/20 text-foreground/40 hover:text-secondary cursor-pointer"><Trash2 className="w-4 h-4" /></button>
               </div>
             ))}

@@ -15,7 +15,7 @@ import { getCheckInPreferences } from '../utils/preferences';
 const TOAST_DURATION_MS = 5000;
 
 export function useAutoCheckIn() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, hasAcceptedAgreements } = useAuth();
   const { isCheckedIn, loadingPresence, refreshPresence } = usePresenceZone();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function useAutoCheckIn() {
 
   const runSilentCheckIn = useCallback(async () => {
     if (authLoading || loadingPresence || !user || !profile) return;
-    if (profile.payment_status !== 'paid' || !profile.roi_accepted || !profile.insurance_ack) return;
+    if (profile.payment_status !== 'paid' || !hasAcceptedAgreements) return;
     if (isCheckedIn) {
       markCheckedInToday();
       return;
@@ -83,7 +83,7 @@ export function useAutoCheckIn() {
     } finally {
       inFlightRef.current = false;
     }
-  }, [authLoading, loadingPresence, user, profile, isCheckedIn, refreshPresence, showToast]);
+  }, [authLoading, loadingPresence, user, profile, hasAcceptedAgreements, isCheckedIn, refreshPresence, showToast]);
 
   useEffect(() => {
     isMountedRef.current = true;

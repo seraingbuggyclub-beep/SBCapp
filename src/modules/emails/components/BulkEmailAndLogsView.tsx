@@ -156,13 +156,13 @@ export default function BulkEmailAndLogsView({ members }: BulkEmailAndLogsViewPr
 
         <label className="block space-y-1">
           <span className="text-[10px] uppercase text-foreground/60">Objet *</span>
-          <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} required placeholder="Ex: Convocation AG 2026" className="w-full bg-background border border-[#353535] rounded-xl px-3 py-2 text-white font-sans" />
+          <input spellCheck={true} lang="fr" type="text" value={subject} onChange={(e) => setSubject(e.target.value)} required placeholder="Ex: Convocation AG 2026" className="w-full bg-background border border-[#353535] rounded-xl px-3 py-2 text-white font-sans" />
         </label>
 
         {mode === 'edit' ? (
           <label className="block space-y-1">
             <span className="text-[10px] uppercase text-foreground/60">Message *</span>
-            <textarea rows={6} value={body} onChange={(e) => setBody(e.target.value)} required placeholder="Bonjour chers pilotes," className="w-full bg-background border border-[#353535] rounded-xl p-3 text-white font-sans text-xs" />
+            <textarea spellCheck={true} lang="fr" rows={6} value={body} onChange={(e) => setBody(e.target.value)} required placeholder="Bonjour chers pilotes," className="w-full bg-background border border-[#353535] rounded-xl p-3 text-white font-sans text-xs" />
           </label>
         ) : (
           <EmailHtmlPreview subject={subject} body={body} category={category} heightClassName="h-[460px]" />

@@ -1,9 +1,12 @@
 'use client';
 
-import React from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ExternalLink, X } from 'lucide-react';
 import { CLUB_CONFIG } from '@/config/club';
 import ModalPortal from '@/components/ui/ModalPortal';
+import { getPublishedDocumentBySlug } from '@/modules/documents/actions/document-read-actions';
+import DocumentContentRenderer from '@/modules/documents/utils/render-content';
 
 interface OfficialDocumentsModalProps {
   activeDoc: 'roi' | 'charte' | null;
@@ -11,60 +14,107 @@ interface OfficialDocumentsModalProps {
 }
 
 export default function OfficialDocumentsModal({ activeDoc, onClose }: OfficialDocumentsModalProps) {
+  const [loading, setLoading] = useState(false);
+  const [title, setTitle] = useState<string | null>(null);
+  const [version, setVersion] = useState<number | null>(null);
+  const [content, setContent] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeDoc) return;
+    let active = true;
+    const slug = activeDoc === 'roi' ? 'roi' : 'charte_bienveillance';
+    setLoading(true);
+    setContent(null);
+    setTitle(null);
+    setVersion(null);
+
+    getPublishedDocumentBySlug(slug)
+      .then((res) => {
+        if (!active) return;
+        if (res.document) {
+          setTitle(res.document.title);
+          setVersion(res.document.current_version);
+          setContent(res.resolvedContent);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeDoc]);
+
   if (!activeDoc) return null;
+
+  const fallbackPdf =
+    activeDoc === 'roi' ? '/reglement-ordre-interieur.pdf' : '/charte-bienveillance-comportement.pdf';
+  const docSlug = activeDoc === 'roi' ? 'roi' : 'charte_bienveillance';
 
   return (
     <ModalPortal isOpen={Boolean(activeDoc)} onClose={onClose}>
-      <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto premium-card p-6 md:p-8 rounded-lg border border-[#353535] relative shadow-2xl space-y-5">
+      <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white text-slate-900 p-5 sm:p-8 rounded-xl border border-slate-200 relative shadow-2xl space-y-5">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-surface border border-transparent hover:border-[#353535] text-foreground/50 hover:text-white transition-all cursor-pointer"
+          className="absolute top-4 right-4 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
           title="Fermer"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {activeDoc === 'roi' ? (
-          <div className="space-y-4 font-mono text-xs text-foreground/80">
-            <div className="border-b border-[#353535] pb-3">
-              <h3 className="font-anybody font-black text-xl uppercase tracking-tight sport-skew text-white">
-                Règlement d&apos;Ordre Intérieur (ROI)
-              </h3>
-              <p className="text-[10px] text-primary mt-0.5">{CLUB_CONFIG.name} • Affilié {CLUB_CONFIG.affiliation.shortName}</p>
-            </div>
+        <div className="border-b border-slate-200 pb-3 pr-12">
+          <h3 className="font-bold text-lg sm:text-xl uppercase tracking-tight text-slate-900">
+            {title ||
+              (activeDoc === 'roi'
+                ? "Règlement d'Ordre Intérieur (ROI)"
+                : 'Charte de Bienveillance et de Comportement')}
+          </h3>
+          <p className="text-xs text-primary mt-0.5 font-medium">
+            {CLUB_CONFIG.name}
+            {version ? ` · Version ${version}` : ''}
+          </p>
+        </div>
 
-            <div className="space-y-3 leading-relaxed text-[11px]">
-              <p><strong>Article 1 - Accès aux infrastructures :</strong> L&apos;accès aux pistes et aux stands est réservé aux membres en règle de cotisation et aux pilotes munis d&apos;un pass journalier validé.</p>
-              <p><strong>Article 2 - Sécurité & Assurance :</strong> Tout pilote présent sur le complexe doit impérativement activer son check-in sur l&apos;application officielle afin de garantir sa couverture d&apos;assurance FBA.</p>
-              <p><strong>Article 3 - Matériel & Motorisation :</strong> Sont admis les buggies et truggies 1/8ème et 1/10ème électriques et thermiques conformes aux normes sonores et de sécurité FBA.</p>
-              <p><strong>Article 4 - Sens de circulation & Ramassage :</strong> Le sens de circulation balisé sur la piste doit être strictement respecté. Le ramassage s&apos;effectue avec gilet de sécurité dans les zones prévues.</p>
-              <p><strong>Article 5 - Fermeture & Cadenas :</strong> Le dernier membre quittant les installations est tenu de vérifier la mise hors tension des stands et le reverrouillage strict du cadenas d&apos;entrée.</p>
-            </div>
-          </div>
+        {loading ? (
+          <p className="text-xs text-slate-600 py-4">Chargement du document...</p>
+        ) : content ? (
+          <DocumentContentRenderer content={content} className="text-slate-800" />
         ) : (
-          <div className="space-y-4 font-mono text-xs text-foreground/80">
-            <div className="border-b border-[#353535] pb-3">
-              <h3 className="font-anybody font-black text-xl uppercase tracking-tight sport-skew text-white">
-                Charte Sportive & Convivialité
-              </h3>
-              <p className="text-[10px] text-primary mt-0.5">{CLUB_CONFIG.name}</p>
-            </div>
-
-            <div className="space-y-3 leading-relaxed text-[11px]">
-              <p><strong>Esprit de Club :</strong> Le SBC est une association de passionnés où règnent le respect mutuel, la bienveillance et le partage des connaissances mécaniques et de pilotage.</p>
-              <p><strong>Fair-Play en Piste :</strong> Laisser passer les pilotes plus rapides lors des entraînements libres, éviter les contacts volontaires et préserver le matériel de chacun.</p>
-              <p><strong>Entraide aux Stands :</strong> Faciliter l&apos;intégration des nouveaux pilotes et participer activement aux sessions bénévoles de maintenance du tracé.</p>
-              <p><strong>Propreté :</strong> Ne rien jeter au sol, évacuer ses déchets et maintenir les tables de stands propres.</p>
-            </div>
+          <div className="space-y-3 text-sm text-slate-700">
+            <p>
+              La version éditable n&apos;est pas encore publiée. Vous pouvez consulter le document officiel actuel ci-dessous.
+            </p>
+            <a
+              href={fallbackPdf}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 text-slate-900"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Ouvrir le PDF officiel</span>
+            </a>
           </div>
         )}
 
-        <div className="pt-3 border-t border-[#353535] flex justify-end">
+        <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          {content ? (
+            <Link
+              href={`/documents/${docSlug}`}
+              onClick={onClose}
+              className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 text-slate-900"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Ouvrir la page complète</span>
+            </Link>
+          ) : (
+            <span />
+          )}
           <button
             onClick={onClose}
-            className="premium-btn text-xs px-6 py-2"
+            className="min-h-[44px] px-5 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider cursor-pointer"
           >
-            <span className="transform skew-x-8">Fermer la lecture</span>
+            Fermer
           </button>
         </div>
       </div>

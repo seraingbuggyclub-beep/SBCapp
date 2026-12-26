@@ -216,7 +216,7 @@ export default function BlacklistTab() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-foreground/40 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
+          <input spellCheck={false}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -367,7 +367,7 @@ export default function BlacklistTab() {
                   <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
                     Prénom
                   </label>
-                  <input
+                  <input spellCheck={false}
                     type="text"
                     value={formData.first_name || ''}
                     onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
@@ -379,7 +379,7 @@ export default function BlacklistTab() {
                   <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
                     Nom
                   </label>
-                  <input
+                  <input spellCheck={false}
                     type="text"
                     value={formData.last_name || ''}
                     onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
@@ -394,7 +394,7 @@ export default function BlacklistTab() {
                   <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
                     Adresse Email
                   </label>
-                  <input
+                  <input spellCheck={false}
                     type="email"
                     value={formData.email || ''}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -406,7 +406,7 @@ export default function BlacklistTab() {
                   <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
                     N° Licence FBA
                   </label>
-                  <input
+                  <input spellCheck={false}
                     type="text"
                     value={formData.license_number || ''}
                     onChange={(e) => setFormData({ ...formData, license_number: e.target.value })}

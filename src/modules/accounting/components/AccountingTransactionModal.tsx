@@ -358,7 +358,7 @@ export default function AccountingTransactionModal({
           {/* Description */}
           <div className="space-y-1.5">
             <label className="text-foreground/70 block uppercase text-[10px]">Description / Libellé de l'opération * :</label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -372,7 +372,7 @@ export default function AccountingTransactionModal({
           <div className="space-y-1.5">
             <label className="text-foreground/70 block uppercase text-[10px]">Lien du justificatif / Facture (optionnel) :</label>
             <div className="relative">
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={receiptUrl}
                 onChange={(e) => setReceiptUrl(e.target.value)}

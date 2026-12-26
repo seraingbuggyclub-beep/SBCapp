@@ -184,7 +184,7 @@ export default function EventFormModal({
             <ExternalLink className="w-3.5 h-3.5 text-primary" />
             Lien Externe Officiel (Optionnel)
           </label>
-          <input
+          <input spellCheck={false}
             type="url"
             value={externalLink}
             onChange={(e) => setExternalLink(e.target.value)}
@@ -201,7 +201,7 @@ export default function EventFormModal({
           <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
             Titre de l&apos;événement *
           </label>
-          <input
+          <input spellCheck={true} lang="fr"
             type="text"
             required
             value={title}
@@ -216,7 +216,7 @@ export default function EventFormModal({
           <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
             Description & Programme
           </label>
-          <textarea
+          <textarea spellCheck={true} lang="fr"
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -283,7 +283,7 @@ export default function EventFormModal({
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
               Lieu
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
@@ -295,7 +295,7 @@ export default function EventFormModal({
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
               Badge personnalisé
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={categoryBadge}
               onChange={(e) => setCategoryBadge(e.target.value)}

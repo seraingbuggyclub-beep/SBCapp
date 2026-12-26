@@ -107,7 +107,7 @@ export default function BarPosBuyerSelector({
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 text-foreground/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
+          <input spellCheck={false}
             type="text"
             value={memberSearchQuery}
             onChange={(e) => {

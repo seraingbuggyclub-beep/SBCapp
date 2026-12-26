@@ -284,7 +284,7 @@ export default function BarCashRegisterOpenModal({
             <label className="block text-foreground/70">
               Nom de la course ou remarques de préparation (optionnel) :
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

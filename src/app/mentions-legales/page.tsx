@@ -3,13 +3,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Scale, ArrowLeft, FileText, ExternalLink } from 'lucide-react';
 import { CLUB_CONFIG } from '@/config/club';
+import { getPublishedDocuments } from '@/modules/documents/actions/document-read-actions';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Mentions Légales ASBL',
   description: 'Informations légales, statuts, BCE et règlements officiels du Seraing Buggy Club ASBL.',
 };
 
-export default function MentionsLegalesPage() {
+export default async function MentionsLegalesPage() {
+  const publishedDocs = await getPublishedDocuments();
+  const hasRoi = publishedDocs.some((d) => d.slug === 'roi');
+  const hasCharte = publishedDocs.some((d) => d.slug === 'charte_bienveillance');
   return (
     <div className="w-full min-h-screen bg-background py-12 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto space-y-8">
@@ -60,35 +66,65 @@ export default function MentionsLegalesPage() {
               Règlements et chartes officiels
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <a
-                href="/reglement-ordre-interieur.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-4 rounded-xl bg-surface border border-[#353535] hover:border-primary transition-colors flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileText className="w-4 h-4 text-primary shrink-0" />
-                  <span className="text-xs font-mono text-white font-bold">
-                    Règlement d&apos;Ordre Intérieur (PDF)
-                  </span>
-                </div>
-                <ExternalLink className="w-3.5 h-3.5 text-foreground/65 shrink-0" />
-              </a>
+              {hasRoi ? (
+                <Link
+                  href="/documents/roi"
+                  className="p-4 rounded-xl bg-surface border border-[#353535] hover:border-primary transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4 text-primary shrink-0" />
+                    <span className="text-xs font-mono text-white font-bold">
+                      Règlement d&apos;Ordre Intérieur (ROI)
+                    </span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-foreground/65 shrink-0" />
+                </Link>
+              ) : (
+                <a
+                  href="/reglement-ordre-interieur.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-4 rounded-xl bg-surface border border-[#353535] hover:border-primary transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4 text-primary shrink-0" />
+                    <span className="text-xs font-mono text-white font-bold">
+                      Règlement d&apos;Ordre Intérieur (PDF)
+                    </span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-foreground/65 shrink-0" />
+                </a>
+              )}
 
-              <a
-                href="/charte-bienveillance-comportement.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-4 rounded-xl bg-surface border border-[#353535] hover:border-primary transition-colors flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileText className="w-4 h-4 text-primary shrink-0" />
-                  <span className="text-xs font-mono text-white font-bold">
-                    Charte de Bienveillance (PDF)
-                  </span>
-                </div>
-                <ExternalLink className="w-3.5 h-3.5 text-foreground/65 shrink-0" />
-              </a>
+              {hasCharte ? (
+                <Link
+                  href="/documents/charte_bienveillance"
+                  className="p-4 rounded-xl bg-surface border border-[#353535] hover:border-primary transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4 text-primary shrink-0" />
+                    <span className="text-xs font-mono text-white font-bold">
+                      Charte de Bienveillance
+                    </span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-foreground/65 shrink-0" />
+                </Link>
+              ) : (
+                <a
+                  href="/charte-bienveillance-comportement.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-4 rounded-xl bg-surface border border-[#353535] hover:border-primary transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4 text-primary shrink-0" />
+                    <span className="text-xs font-mono text-white font-bold">
+                      Charte de Bienveillance (PDF)
+                    </span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-foreground/65 shrink-0" />
+                </a>
+              )}
             </div>
           </section>
 

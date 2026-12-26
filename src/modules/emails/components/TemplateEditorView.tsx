@@ -129,15 +129,15 @@ export default function TemplateEditorView({ canEdit }: TemplateEditorViewProps)
               <>
                 <label className="block space-y-1">
                   <span className="text-[10px] uppercase text-foreground/60">Nom du modèle</span>
-                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white" />
+                  <input spellCheck={true} lang="fr" type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white" />
                 </label>
                 <label className="block space-y-1">
                   <span className="text-[10px] uppercase text-foreground/60">Objet</span>
-                  <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white" />
+                  <input spellCheck={true} lang="fr" type="text" value={subject} onChange={(e) => setSubject(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white" />
                 </label>
                 <label className="block space-y-1">
                   <span className="text-[10px] uppercase text-foreground/60">Corps du mail</span>
-                  <textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white" />
+                  <textarea spellCheck={true} lang="fr" rows={9} value={body} onChange={(e) => setBody(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-3 py-2 text-white" />
                 </label>
                 {variables.length > 0 && (
                   <p className="text-[10px] text-foreground/50">

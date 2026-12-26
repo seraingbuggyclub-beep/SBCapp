@@ -42,7 +42,7 @@ export default function SignUpFields({ role, state, onChange }: SignUpFieldsProp
               </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-                <input
+                <input spellCheck={false}
                   type="tel"
                   required
                   autoComplete="tel"
@@ -81,7 +81,7 @@ export default function SignUpFields({ role, state, onChange }: SignUpFieldsProp
                 </label>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-                  <input
+                  <input spellCheck={false}
                     type="text"
                     required
                     autoComplete="street-address"
@@ -98,7 +98,7 @@ export default function SignUpFields({ role, state, onChange }: SignUpFieldsProp
                   <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">
                     Code postal *
                   </label>
-                  <input
+                  <input spellCheck={false}
                     type="text"
                     required
                     autoComplete="postal-code"
@@ -112,7 +112,7 @@ export default function SignUpFields({ role, state, onChange }: SignUpFieldsProp
                   <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">
                     Ville *
                   </label>
-                  <input
+                  <input spellCheck={false}
                     type="text"
                     required
                     autoComplete="address-level2"
@@ -132,7 +132,7 @@ export default function SignUpFields({ role, state, onChange }: SignUpFieldsProp
             </label>
             <div className="relative">
               <Hash className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={state.transponderNumber}
                 onChange={(e) => onChange('transponderNumber', e.target.value)}

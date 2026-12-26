@@ -307,7 +307,7 @@ export default function BarCashRegisterCloseModal({
             <label className="block text-foreground/70">
               Observations / Justification d&apos;écarts (optionnel) :
             </label>
-            <textarea
+            <textarea spellCheck={true} lang="fr"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex: Comptage effectué par Stef & Philippe, petite erreur rendu monnaie..."

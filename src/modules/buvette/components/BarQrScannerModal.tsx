@@ -208,7 +208,7 @@ export default function BarQrScannerModal({
               Saisie ID ou scan douchette :
             </label>
             <div className="flex gap-2">
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

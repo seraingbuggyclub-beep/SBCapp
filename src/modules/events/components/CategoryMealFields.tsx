@@ -49,7 +49,7 @@ export default function CategoryMealFields({
         <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
           {categories.map((cat, idx) => (
             <div key={idx} className="flex items-center gap-2 bg-background p-2 rounded border border-[#353535]">
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={cat.name}
                 disabled={disabled}
@@ -69,7 +69,7 @@ export default function CategoryMealFields({
                   className="w-14 bg-surface border border-[#353535] rounded px-1.5 py-0.5 text-right font-mono text-xs text-primary font-bold focus:outline-none focus:border-primary"
                 />
               </div>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={cat.type || ''}
                 disabled={disabled}
@@ -111,7 +111,7 @@ export default function CategoryMealFields({
         <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
           {mealOptions.map((meal, idx) => (
             <div key={idx} className="flex items-center gap-2 bg-background p-2 rounded border border-[#353535]">
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={meal.name}
                 disabled={disabled}

@@ -127,7 +127,7 @@ export default function UpgradeToAnnualModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] font-mono uppercase text-foreground/50 mb-1">Téléphone *</label>
-              <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white font-mono" />
+              <input spellCheck={false} type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white font-mono" />
             </div>
             <div>
               <label className="block text-[10px] font-mono uppercase text-foreground/50 mb-1">Date de naissance *</label>
@@ -137,23 +137,23 @@ export default function UpgradeToAnnualModal({
 
           <div>
             <label className="block text-[10px] font-mono uppercase text-foreground/50 mb-1">Rue et numéro *</label>
-            <input type="text" required value={streetNumber} onChange={(e) => setStreetNumber(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white" />
+            <input spellCheck={false} type="text" required value={streetNumber} onChange={(e) => setStreetNumber(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] font-mono uppercase text-foreground/50 mb-1">Code postal *</label>
-              <input type="text" required value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white font-mono" />
+              <input spellCheck={false} type="text" required value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white font-mono" />
             </div>
             <div>
               <label className="block text-[10px] font-mono uppercase text-foreground/50 mb-1">Ville *</label>
-              <input type="text" required value={city} onChange={(e) => setCity(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white" />
+              <input spellCheck={false} type="text" required value={city} onChange={(e) => setCity(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white" />
             </div>
           </div>
 
           <div>
             <label className="block text-[10px] font-mono uppercase text-foreground/50 mb-1">N° Transpondeur (Facultatif)</label>
-            <input type="text" value={transponderNumber} onChange={(e) => setTransponderNumber(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white font-mono" />
+            <input spellCheck={false} type="text" value={transponderNumber} onChange={(e) => setTransponderNumber(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-sm text-white font-mono" />
           </div>
 
           <MinorGuardianSection

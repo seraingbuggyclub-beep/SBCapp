@@ -216,7 +216,7 @@ export default function BlacklistReasonSelector({
           {/* Champ libre si Autre motif coché */}
           {hasOther && (
             <div className="pt-1.5 pl-6 animate-fade-in space-y-1">
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={otherText}
                 onChange={(e) => setOtherText(e.target.value)}
@@ -259,7 +259,7 @@ export default function BlacklistReasonSelector({
           </button>
         </div>
 
-        <textarea
+        <textarea spellCheck={true} lang="fr"
           rows={3}
           value={rejectionMessage}
           onChange={(e) => handleRejectionChange(e.target.value)}

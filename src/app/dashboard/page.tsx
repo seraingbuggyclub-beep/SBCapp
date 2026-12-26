@@ -24,12 +24,20 @@ import DashboardBannersAndHeader from '@/modules/dashboard/components/DashboardB
 import DashboardWidgetsGrid from '@/modules/dashboard/components/DashboardWidgetsGrid';
 import DashboardEventsAndDocs from '@/modules/dashboard/components/DashboardEventsAndDocs';
 import { useDashboardData } from '@/modules/dashboard/hooks/useDashboardData';
+import DocumentUpdateBanner from '@/modules/documents/components/DocumentUpdateBanner';
 import AddFamilyMemberModal from '@/modules/members/components/AddFamilyMemberModal';
 import { isMinorAge } from '@/modules/members/utils/age';
 import { UserPlus } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { user, profile, loading: authLoading, refresh: refreshAuth } = useAuth();
+  const {
+    user,
+    profile,
+    loading: authLoading,
+    hasAcceptedAgreements,
+    pendingDocuments,
+    refresh: refreshAuth,
+  } = useAuth();
   const { simulatedProfile } = useSimulation();
 
   const effectiveProfile = simulatedProfile || profile;
@@ -41,7 +49,9 @@ export default function DashboardPage() {
       isAdminUser ||
       effectiveProfile?.role === 'referent'
   );
-  const hasAgreements = Boolean(effectiveProfile?.roi_accepted && effectiveProfile?.insurance_ack);
+  const hasAgreements = simulatedProfile
+    ? Boolean(simulatedProfile.roi_accepted && simulatedProfile.insurance_ack)
+    : hasAcceptedAgreements;
 
   const [activeDocModal, setActiveDocModal] = useState<'roi' | 'charte' | null>(null);
   const [rechargeModalOpen, setRechargeModalOpen] = useState(false);
@@ -138,6 +148,23 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-in">
+      {!simulatedProfile && pendingDocuments.length > 0 && (
+        <div className="space-y-3">
+          {pendingDocuments.map((doc) => (
+            <DocumentUpdateBanner
+              key={`${doc.id}-${doc.version}`}
+              documentId={doc.id}
+              slug={doc.slug}
+              title={doc.title}
+              version={doc.version}
+              changeSummary={doc.changeSummary}
+              requiresRevalidation={doc.requiresRevalidation}
+              onAccepted={refreshAuth}
+            />
+          ))}
+        </div>
+      )}
+
       <DashboardBannersAndHeader
         effectiveProfile={effectiveProfile}
         userEmail={user?.email}

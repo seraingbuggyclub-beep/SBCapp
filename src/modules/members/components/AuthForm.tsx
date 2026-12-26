@@ -243,7 +243,7 @@ export default function AuthForm() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">Prénom *</label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 autoComplete="given-name"
@@ -254,7 +254,7 @@ export default function AuthForm() {
             </div>
             <div>
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">Nom *</label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 autoComplete="family-name"
@@ -271,7 +271,7 @@ export default function AuthForm() {
             <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">Adresse Email *</label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-              <input
+              <input spellCheck={false}
                 type="email"
                 required
                 autoComplete="email"
@@ -288,7 +288,7 @@ export default function AuthForm() {
             <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">Mot de passe *</label>
             <div className="relative">
               <KeyRound className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-              <input
+              <input spellCheck={false}
                 type={showPassword ? 'text' : 'password'}
                 required
                 autoComplete={isSignUp ? 'new-password' : 'current-password'}

@@ -210,3 +210,24 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Accepte `primary_member_id` uniquement s'il s'agit d'un UUID existant dans `sbc_members` et différent de `NEW.id`.
 4. **Policies RLS :**
    - Inchangées sur `sbc_members` et `membership_payments`.
+
+---
+
+## 16. Documents Officiels Éditables (`supabase/migration_official_documents.sql`)
+
+1. **Helpers RLS :**
+   - `public.is_blacklisted_user()` (`STABLE SECURITY DEFINER`) : vérifie si l'email de l'utilisateur courant figure dans `public.blacklist` (insensible à la casse).
+   - `public.is_authorized_document_reader()` (`STABLE SECURITY DEFINER`) : authentifié, non blacklisté et `role <> 'daily_member'` (les comptes `visitor` sont inclus).
+2. **Tables :**
+   - `public.official_documents` : documents `roi` et `charte_bienveillance` (`paper_format` `'A4' | 'A3'` défaut `'A3'`, `orientation` `'portrait' | 'landscape'` défaut `'portrait'`, `status` `'brouillon' | 'publie'`, `current_version`, `change_summary`, `requires_revalidation`, et colonnes `draft_*` isolées pour les brouillons).
+   - `public.official_document_versions` : archive immuable de chaque version publiée (`document_id`, `version`, `title`, `content`, `paper_format`, `orientation`, `change_summary`, `published_by`, `published_at`).
+   - `public.official_document_acceptances` : traçabilité des revalidations ROI et accusés de lecture Charte (`user_id`, `document_id`, `version`, `accepted_at`, `UNIQUE (user_id, document_id, version)`).
+3. **Vue sécurisée et RPCs :**
+   - `public.get_published_official_documents()` (`SECURITY DEFINER`) + vue `public.public_official_documents` (`WITH (security_invoker = true)`) : masque strictement les colonnes `draft_*` et filtre `status = 'publie'` pour `is_sbc_admin()` ou `is_authorized_document_reader()`.
+   - `public.publish_official_document(p_document_id, p_change_summary)` : publication atomique admin uniquement (vérifie `char_length >= 10`, incrémente `current_version` après la v1, archive dans `official_document_versions`).
+4. **Policies RLS :**
+   - `official_documents` : `SELECT/INSERT/UPDATE/DELETE` réservés à `public.is_sbc_admin()` (les membres passent par `public_official_documents`).
+   - `official_document_versions` : lecture réservée à `public.is_sbc_admin()`, immuable.
+   - `official_document_acceptances` : `SELECT` propriétaire ou admin ; `INSERT` propriétaire autorisé uniquement sur la `current_version` d'un document `'publie'`.
+5. **Initialisation :**
+   - ROI et Charte de bienveillance insérés en v1 **`'brouillon'`** (`has_draft = true`, format `A3 portrait`, aucune notification). Le ROI intègre le marqueur dynamique `{{LISTE_REFERENTS}}`.

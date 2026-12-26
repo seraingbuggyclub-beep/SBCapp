@@ -49,7 +49,7 @@ interface RegistrationWithEvent extends EventRegistration {
 }
 
 export default function EventsPage() {
-  const { user, profile, loading: authLoading, refresh: refreshAuth } = useAuth();
+  const { user, profile, loading: authLoading, hasAcceptedAgreements, roiNeedsRevalidation, refresh: refreshAuth } = useAuth();
   const { simulatedProfile } = useSimulation();
   const effectiveProfile = simulatedProfile || profile;
   const access = getProfileAccess(effectiveProfile);
@@ -307,8 +307,14 @@ export default function EventsPage() {
   }
 
   // Engagements ROI / Assurance non acceptés -> Blocage
-  const hasAgreements = Boolean(effectiveProfile?.roi_accepted && effectiveProfile?.insurance_ack);
+  const hasAgreements = simulatedProfile
+    ? Boolean(simulatedProfile.roi_accepted && simulatedProfile.insurance_ack)
+    : hasAcceptedAgreements;
   if ((user || simulatedProfile) && !hasAgreements) {
+    const targetHref = roiNeedsRevalidation && !simulatedProfile ? '/documents/roi' : '/dashboard#engagements-section';
+    const buttonLabel = roiNeedsRevalidation && !simulatedProfile
+      ? 'Lire et revalider le ROI'
+      : 'Valider mes engagements sur le Dashboard';
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
         <div className="premium-card p-6 md:p-8 rounded-lg border-2 border-secondary bg-secondary/10 shadow-[0_0_30px_rgba(255,50,0,0.2)]">
@@ -319,13 +325,15 @@ export default function EventsPage() {
             Inscriptions Verrouillées
           </h3>
           <p className="text-xs text-foreground/80 leading-relaxed mb-6 font-mono">
-            Pour vous inscrire aux courses officielles du club, vous devez obligatoirement accepter le <strong>Règlement d'Ordre Intérieur (ROI)</strong> et l'<strong>Assurance FBA</strong> sur votre profil pilote.
+            {roiNeedsRevalidation && !simulatedProfile
+              ? "Une nouvelle version du Règlement d'Ordre Intérieur (ROI) a été publiée. Vous devez la revalider avant de vous inscrire à une course."
+              : <>Pour vous inscrire aux courses officielles du club, vous devez obligatoirement accepter le <strong>Règlement d&apos;Ordre Intérieur (ROI)</strong> et l&apos;<strong>Assurance FBA</strong> sur votre profil pilote.</>}
           </p>
           <Link
-            href="/dashboard#engagements-section"
+            href={targetHref}
             className="premium-btn text-xs w-full flex items-center justify-center"
           >
-            <span className="transform skew-x-8">Valider mes engagements sur le Dashboard</span>
+            <span className="transform skew-x-8">{buttonLabel}</span>
           </Link>
         </div>
 
@@ -605,7 +613,7 @@ export default function EventsPage() {
                       <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50">
                         N° Transpondeur (AMB/MyLaps)
                       </label>
-                      <input
+                      <input spellCheck={false}
                         type="text"
                         value={transponderId}
                         onChange={(e) => setTransponderId(e.target.value)}

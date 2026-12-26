@@ -295,7 +295,7 @@ export default function MemberKeysManager({
               <label className="block text-[9px] uppercase tracking-wider text-foreground/60 mb-0.5">
                 Désignation de l'équipement *
               </label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 required
                 placeholder="Ex: Clé Cadenas Portail, Badge Buvette, Clé Conteneur..."
@@ -309,7 +309,7 @@ export default function MemberKeysManager({
               <label className="block text-[9px] uppercase tracking-wider text-foreground/60 mb-0.5">
                 Numéro / Tag / Repère (Optionnel)
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 placeholder="Ex: N° 04, RFID-9"
                 value={itemCode}
@@ -335,7 +335,7 @@ export default function MemberKeysManager({
               <label className="block text-[9px] uppercase tracking-wider text-foreground/60 mb-0.5">
                 Notes ou observations
               </label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 placeholder="Ex: Remis en main propre lors de la session d'ouverture"
                 value={notes}

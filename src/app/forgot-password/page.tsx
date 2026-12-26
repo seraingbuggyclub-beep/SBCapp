@@ -74,7 +74,7 @@ export default function ForgotPasswordPage() {
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-                <input
+                <input spellCheck={false}
                   type="email"
                   required
                   autoComplete="email"

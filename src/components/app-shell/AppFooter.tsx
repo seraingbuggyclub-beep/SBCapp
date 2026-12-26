@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   FileText,
@@ -13,10 +13,28 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '@/config/club';
 import ModalPortal from '@/components/ui/ModalPortal';
+import { createClient } from '@/lib/supabase/client';
 
 export default function AppFooter() {
   const [showRoiModal, setShowRoiModal] = useState(false);
+  const [roiPublished, setRoiPublished] = useState(false);
   const currentYear = new Date().getFullYear();
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    supabase
+      .from('public_official_documents')
+      .select('slug')
+      .eq('slug', 'roi')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data) setRoiPublished(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>
@@ -167,14 +185,24 @@ export default function AppFooter() {
           </div>
 
           <div className="pt-3 border-t border-[#2c2c2c] flex items-center justify-between gap-3">
-            <a
-              href="/reglement-ordre-interieur.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-primary hover:underline"
-            >
-              Télécharger le PDF complet
-            </a>
+            {roiPublished ? (
+              <Link
+                href="/documents/roi"
+                onClick={() => setShowRoiModal(false)}
+                className="text-xs text-primary hover:underline"
+              >
+                Consulter le ROI officiel
+              </Link>
+            ) : (
+              <a
+                href="/reglement-ordre-interieur.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-primary hover:underline"
+              >
+                Télécharger le PDF complet
+              </a>
+            )}
             <button
               onClick={() => setShowRoiModal(false)}
               className="px-4 py-1.5 rounded bg-primary text-black font-anybody font-black uppercase text-xs sport-skew cursor-pointer"

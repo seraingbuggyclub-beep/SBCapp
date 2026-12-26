@@ -210,7 +210,7 @@ export default function QuickEventCreateModal({
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
               Titre de l'événement *
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               required
               value={modalTitle}
@@ -263,7 +263,7 @@ export default function QuickEventCreateModal({
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
               Lieu
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={modalLocation}
               onChange={(e) => setModalLocation(e.target.value)}
@@ -276,7 +276,7 @@ export default function QuickEventCreateModal({
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
               Description / Informations
             </label>
-            <textarea
+            <textarea spellCheck={true} lang="fr"
               rows={2}
               value={modalDesc}
               onChange={(e) => setModalDesc(e.target.value)}
@@ -302,7 +302,7 @@ export default function QuickEventCreateModal({
                 <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
                   Lien externe vers le site / inscriptions officielles
                 </label>
-                <input
+                <input spellCheck={false}
                   type="url"
                   value={modalExtLink}
                   onChange={(e) => setModalExtLink(e.target.value)}

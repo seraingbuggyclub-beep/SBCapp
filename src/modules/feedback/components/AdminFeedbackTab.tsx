@@ -499,7 +499,7 @@ export default function AdminFeedbackTab() {
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                   Réponse officielle du Comité (Visible par les membres)
                 </label>
-                <textarea
+                <textarea spellCheck={true} lang="fr"
                   rows={4}
                   placeholder="Expliquez la décision du CA, le planning d'intervention ou la résolution..."
                   value={adminResponse}

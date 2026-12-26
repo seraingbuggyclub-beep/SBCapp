@@ -115,7 +115,7 @@ export default function ResetPasswordForm({ supabase }: ResetPasswordFormProps) 
         </label>
         <div className="relative">
           <KeyRound className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-          <input
+          <input spellCheck={false}
             type={showPassword ? 'text' : 'password'}
             required
             minLength={8}
@@ -142,7 +142,7 @@ export default function ResetPasswordForm({ supabase }: ResetPasswordFormProps) 
         </label>
         <div className="relative">
           <KeyRound className="absolute left-3 top-2.5 w-4 h-4 text-foreground/35 pointer-events-none" />
-          <input
+          <input spellCheck={false}
             type={showPassword ? 'text' : 'password'}
             required
             minLength={8}

@@ -145,7 +145,7 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
             </label>
             <div className="relative">
               <KeyRound className="w-3.5 h-3.5 text-foreground/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
+              <input spellCheck={false}
                 type={showPasswords ? 'text' : 'password'}
                 required
                 autoComplete="current-password"
@@ -162,7 +162,7 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
             </label>
             <div className="relative">
               <KeyRound className="w-3.5 h-3.5 text-foreground/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
+              <input spellCheck={false}
                 type={showPasswords ? 'text' : 'password'}
                 required
                 minLength={8}
@@ -182,7 +182,7 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
             </label>
             <div className="relative">
               <KeyRound className="w-3.5 h-3.5 text-foreground/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
+              <input spellCheck={false}
                 type={showPasswords ? 'text' : 'password'}
                 required
                 minLength={8}

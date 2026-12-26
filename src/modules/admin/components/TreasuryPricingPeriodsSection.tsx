@@ -100,7 +100,7 @@ export default function TreasuryPricingPeriodsSection({
                     <label className="text-[9px] text-foreground/45 uppercase block mb-1">
                       Libellé (optionnel)
                     </label>
-                    <input
+                    <input spellCheck={true} lang="fr"
                       type="text"
                       value={period.label || ''}
                       onChange={(e) => handleUpdatePeriod(period.id, 'label', e.target.value)}

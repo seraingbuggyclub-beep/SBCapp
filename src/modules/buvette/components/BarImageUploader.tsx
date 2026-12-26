@@ -93,7 +93,7 @@ export default function BarImageUploader({
         className="hidden"
       />
 
-      <input
+      <input spellCheck={false}
         type="url"
         value={imageUrl || ''}
         onChange={(e) => {

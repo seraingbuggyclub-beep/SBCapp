@@ -150,7 +150,7 @@ export default function TrackEditModal({
             <label className="block text-foreground/80 font-bold uppercase tracking-wider text-[11px]">
               Nom de la Piste *
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               required
               value={name}
@@ -276,7 +276,7 @@ export default function TrackEditModal({
                 <label className="block text-foreground/70 font-semibold text-[10px] uppercase">
                   Motif / Message d&apos;information public
                 </label>
-                <input
+                <input spellCheck={true} lang="fr"
                   type="text"
                   value={statusMessage}
                   onChange={(e) => setStatusMessage(e.target.value)}

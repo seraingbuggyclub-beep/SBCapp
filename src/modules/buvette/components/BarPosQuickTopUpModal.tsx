@@ -168,7 +168,7 @@ export default function BarPosQuickTopUpModal({
 
         <div className="space-y-1.5">
           <label className="text-foreground/70 block font-bold">Note (optionnel) :</label>
-          <input
+          <input spellCheck={true} lang="fr"
             type="text"
             maxLength={300}
             value={note}

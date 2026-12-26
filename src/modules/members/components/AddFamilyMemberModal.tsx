@@ -111,17 +111,17 @@ export default function AddFamilyMemberModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[10px] uppercase text-foreground/50 block mb-1">Prénom *</label>
-              <input type="text" required value={firstName} onChange={(e) => setFirstName(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
+              <input spellCheck={false} type="text" required value={firstName} onChange={(e) => setFirstName(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
             </div>
             <div>
               <label className="text-[10px] uppercase text-foreground/50 block mb-1">Nom *</label>
-              <input type="text" required value={lastName} onChange={(e) => setLastName(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
+              <input spellCheck={false} type="text" required value={lastName} onChange={(e) => setLastName(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
             </div>
           </div>
 
           <div>
             <label className="text-[10px] uppercase text-foreground/50 block mb-1">Email du compte secondaire *</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom+enfant@gmail.com" className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
+            <input spellCheck={false} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom+enfant@gmail.com" className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
             <p className="text-[10px] text-foreground/50 mt-1">
               Une adresse email distincte est requise (ex: alias prenom+enfant@gmail.com).
             </p>
@@ -130,7 +130,7 @@ export default function AddFamilyMemberModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[10px] uppercase text-foreground/50 block mb-1">Mot de passe *</label>
-              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
+              <input spellCheck={false} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
             </div>
             <div>
               <label className="text-[10px] uppercase text-foreground/50 block mb-1">Date de naissance *</label>
@@ -141,11 +141,11 @@ export default function AddFamilyMemberModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[10px] uppercase text-foreground/50 block mb-1">Téléphone</label>
-              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
+              <input spellCheck={false} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
             </div>
             <div>
               <label className="text-[10px] uppercase text-foreground/50 block mb-1">Transpondeur</label>
-              <input type="text" value={transponder} onChange={(e) => setTransponder(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
+              <input spellCheck={false} type="text" value={transponder} onChange={(e) => setTransponder(e.target.value)} className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary" />
             </div>
           </div>
 
@@ -153,8 +153,8 @@ export default function AddFamilyMemberModal({
             <div className="p-3 rounded-lg bg-primary/10 border border-primary/30 space-y-2">
               <p className="text-[10px] uppercase text-primary font-bold">Représentant légal (pré-rempli)</p>
               <div className="grid grid-cols-2 gap-2">
-                <input type="text" required value={guardianName} onChange={(e) => setGuardianName(e.target.value)} placeholder="Nom complet" className="bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" />
-                <input type="email" required value={guardianEmail} onChange={(e) => setGuardianEmail(e.target.value)} placeholder="Email parent" className="bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" />
+                <input spellCheck={false} type="text" required value={guardianName} onChange={(e) => setGuardianName(e.target.value)} placeholder="Nom complet" className="bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" />
+                <input spellCheck={false} type="email" required value={guardianEmail} onChange={(e) => setGuardianEmail(e.target.value)} placeholder="Email parent" className="bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" />
               </div>
               <label className="flex items-start gap-2 cursor-pointer text-[11px] text-foreground/85">
                 <input type="checkbox" required checked={guardianConsent} onChange={(e) => setGuardianConsent(e.target.checked)} className="mt-0.5 accent-primary" />

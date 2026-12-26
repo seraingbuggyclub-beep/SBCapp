@@ -229,7 +229,7 @@ export default function CommunicationsTab({ canEdit, isSimulated, members = [] }
               <label className="block text-[10px] uppercase tracking-wider text-foreground/60 mb-1">
                 Titre de l'annonce *
               </label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 required
                 value={title}
@@ -262,7 +262,7 @@ export default function CommunicationsTab({ canEdit, isSimulated, members = [] }
             <label className="block text-[10px] uppercase tracking-wider text-foreground/60 mb-1">
               Contenu du message (texte ou consignes) *
             </label>
-            <textarea
+            <textarea spellCheck={true} lang="fr"
               required
               rows={4}
               value={content}
@@ -278,7 +278,7 @@ export default function CommunicationsTab({ canEdit, isSimulated, members = [] }
               <label className="block text-[10px] uppercase tracking-wider text-foreground/60 mb-1">
                 Signature / Émetteur
               </label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}

@@ -206,7 +206,7 @@ export default function AsblAgSignatureModal({
               <label className="block text-[10px] uppercase font-bold text-foreground/60 mb-1">
                 Nom & Prénom du Signataire *
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 value={signerName}
@@ -241,7 +241,7 @@ export default function AsblAgSignatureModal({
               <label className="block text-[10px] uppercase font-bold text-foreground/60 mb-1">
                 Précisez votre rôle
               </label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={customRole}
                 onChange={(e) => setCustomRole(e.target.value)}

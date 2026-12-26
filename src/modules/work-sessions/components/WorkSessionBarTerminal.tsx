@@ -282,7 +282,7 @@ export default function WorkSessionBarTerminal() {
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 text-foreground/40 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
+          <input spellCheck={false}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

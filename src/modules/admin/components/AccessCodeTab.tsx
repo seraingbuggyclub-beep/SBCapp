@@ -60,7 +60,7 @@ export default function AccessCodeTab({
               Combinaison active (4 à 8 chiffres ou lettres)
             </label>
             <div className="flex items-center gap-3">
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={lockCode}
                 disabled={!canEditConfig || isSimulated}

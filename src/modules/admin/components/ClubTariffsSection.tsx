@@ -108,9 +108,9 @@ export default function ClubTariffsSection({ canEdit }: Props) {
           <select value={category} onChange={(e) => setCategory(e.target.value as ClubTariffCategory)} className="sm:col-span-2 bg-surface border border-[#353535] rounded px-2 py-1.5 text-white">
             {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Libellé (ex: Engagement course)" required className="sm:col-span-4 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white" />
+          <input spellCheck={true} lang="fr" type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Libellé (ex: Engagement course)" required className="sm:col-span-4 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white" />
           <input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required className="sm:col-span-2 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white font-bold" />
-          <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optionnel)" className="sm:col-span-2 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-foreground/80" />
+          <input spellCheck={true} lang="fr" type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optionnel)" className="sm:col-span-2 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-foreground/80" />
           <div className="sm:col-span-2 flex gap-1.5">
             <button type="submit" disabled={saving} className="flex-1 px-2.5 py-1.5 rounded bg-primary text-black font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50">
               {editingId ? <Save className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}

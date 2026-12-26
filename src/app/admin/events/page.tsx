@@ -329,7 +329,7 @@ export default function AdminEventsPage() {
             <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/50 mb-1">
               Mot de passe Admin
             </label>
-            <input
+            <input spellCheck={false}
               type="password"
               required
               value={adminPass}

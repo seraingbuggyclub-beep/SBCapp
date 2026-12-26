@@ -25,7 +25,7 @@ export default function FbaWithoutSection({
         <label className="block text-xs font-mono font-bold text-white uppercase mb-1.5">
           Numéro de licence FBA en cours de validité (Obligatoire) *
         </label>
-        <input
+        <input spellCheck={false}
           type="text"
           value={licenseNumber}
           onChange={(e) => onLicenseNumberChange(e.target.value)}

@@ -233,7 +233,7 @@ export default function TrackClosureModal({
               <span>Motif de fermeture <span className="text-foreground/40 font-normal">(facultatif)</span></span>
             </label>
             
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}

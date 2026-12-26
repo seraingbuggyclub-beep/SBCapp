@@ -179,7 +179,7 @@ export default function ProfileForm() {
                 <Phone className="w-3.5 h-3.5 text-primary" />
                 Numéro de téléphone <span className="text-primary">*</span>
               </label>
-              <input
+              <input spellCheck={false}
                 type="tel"
                 required
                 value={phone}
@@ -221,7 +221,7 @@ export default function ProfileForm() {
               <MapPin className="w-3.5 h-3.5 text-primary" />
               Rue et Numéro <span className="text-primary">*</span>
             </label>
-            <input
+            <input spellCheck={false}
               type="text"
               required
               value={streetNumber}
@@ -237,7 +237,7 @@ export default function ProfileForm() {
               <label className="text-[11px] font-mono uppercase tracking-wider text-foreground/70 flex items-center gap-1.5">
                 Code Postal <span className="text-primary">*</span>
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 value={zipCode}
@@ -252,7 +252,7 @@ export default function ProfileForm() {
               <label className="text-[11px] font-mono uppercase tracking-wider text-foreground/70 flex items-center gap-1.5">
                 Ville <span className="text-primary">*</span>
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 value={city}
@@ -275,7 +275,7 @@ export default function ProfileForm() {
                 <Hash className="w-3.5 h-3.5 text-primary" />
                 Numéro de Transpondeur Personnel (Optionnel)
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={transponderNumber}
                 onChange={(e) => setTransponderNumber(e.target.value)}

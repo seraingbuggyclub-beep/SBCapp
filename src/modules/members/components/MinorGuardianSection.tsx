@@ -55,7 +55,7 @@ export default function MinorGuardianSection({
           </label>
           <div className="relative">
             <User className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-foreground/40 pointer-events-none" />
-            <input
+            <input spellCheck={false}
               type="text"
               required
               value={guardianName}
@@ -72,7 +72,7 @@ export default function MinorGuardianSection({
           </label>
           <div className="relative">
             <Mail className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-foreground/40 pointer-events-none" />
-            <input
+            <input spellCheck={false}
               type="email"
               required
               value={guardianEmail}

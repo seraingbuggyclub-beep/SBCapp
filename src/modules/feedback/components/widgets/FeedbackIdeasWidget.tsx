@@ -641,7 +641,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                   Objet du signalement *
                 </label>
-                <input
+                <input spellCheck={true} lang="fr"
                   type="text"
                   required
                   placeholder="Ex: Prise 220V défectueuse stand numéro 4..."
@@ -656,7 +656,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                   Détails & Constat *
                 </label>
-                <textarea
+                <textarea spellCheck={true} lang="fr"
                   required
                   rows={3}
                   placeholder="Expliquez avec précision le problème rencontré et le lieu exact..."
@@ -810,7 +810,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                   Titre de l'idée *
                 </label>
-                <input
+                <input spellCheck={true} lang="fr"
                   type="text"
                   required
                   placeholder="Ex: Installation d'un compresseur d'air supplémentaire..."
@@ -824,7 +824,7 @@ export default function FeedbackIdeasWidget({ member }: FeedbackIdeasWidgetProps
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                   Explication détaillée *
                 </label>
-                <textarea
+                <textarea spellCheck={true} lang="fr"
                   required
                   rows={4}
                   placeholder="Décrivez comment cela profiterait aux membres du club et à la piste..."

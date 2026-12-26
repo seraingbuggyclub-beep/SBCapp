@@ -260,7 +260,7 @@ export default function AsblAgFormModal({
                 <label className="block text-[10px] uppercase font-bold text-foreground/60 mb-1">
                   Titre de l’AG *
                 </label>
-                <input
+                <input spellCheck={true} lang="fr"
                   type="text"
                   required
                   value={title}
@@ -303,7 +303,7 @@ export default function AsblAgFormModal({
                 <label className="block text-[10px] uppercase font-bold text-foreground/60 mb-1">
                   Lieu de la réunion
                 </label>
-                <input
+                <input spellCheck={true} lang="fr"
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
@@ -359,7 +359,7 @@ export default function AsblAgFormModal({
             </div>
 
             <div className="flex gap-2 pt-1">
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={newAgendaPoint}
                 onChange={(e) => setNewAgendaPoint(e.target.value)}
@@ -404,7 +404,7 @@ export default function AsblAgFormModal({
               {resolutions.map((res, idx) => (
                 <div key={idx} className="p-3 rounded-lg bg-[#1a1a1a] border border-[#303030] space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <input
+                    <input spellCheck={true} lang="fr"
                       type="text"
                       required
                       value={res.title}
@@ -422,7 +422,7 @@ export default function AsblAgFormModal({
                     </button>
                   </div>
 
-                  <input
+                  <input spellCheck={true} lang="fr"
                     type="text"
                     value={res.description || ''}
                     onChange={(e) => handleUpdateResolution(idx, { description: e.target.value })}
@@ -487,7 +487,7 @@ export default function AsblAgFormModal({
               <FileText className="w-3.5 h-3.5 text-primary" />
               4. Compte-Rendu & Débats de Séance (PV)
             </h4>
-            <textarea
+            <textarea spellCheck={true} lang="fr"
               rows={4}
               value={contentNotes}
               onChange={(e) => setContentNotes(e.target.value)}

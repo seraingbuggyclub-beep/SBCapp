@@ -434,7 +434,7 @@ export default function BarStockManager() {
           {/* Recherche */}
           <div className="relative">
             <Search className="w-4 h-4 text-foreground/40 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <input spellCheck={false}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -577,7 +577,7 @@ export default function BarStockManager() {
 
           <div className="space-y-1.5">
             <label className="text-foreground/70 block">Fournisseur / Motif :</label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={entryReason}
               onChange={(e) => setEntryReason(e.target.value)}
@@ -767,7 +767,7 @@ export default function BarStockManager() {
 
             <div className="space-y-1">
               <label className="text-foreground/70 block">Nom de l'article * :</label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={editingItem.name || ''}
                 onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
@@ -857,7 +857,7 @@ export default function BarStockManager() {
                 </select>
               ) : (
                 <div className="space-y-1">
-                  <input
+                  <input spellCheck={true} lang="fr"
                     type="text"
                     autoFocus
                     value={customCategoryInput}

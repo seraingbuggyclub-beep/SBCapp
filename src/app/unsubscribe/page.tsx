@@ -91,7 +91,7 @@ function UnsubscribeContent() {
                 <label className="text-foreground/70 block uppercase text-[10px]">
                   Token de désinscription (issu du footer de l'email) :
                 </label>
-                <input
+                <input spellCheck={false}
                   type="text"
                   value={inputToken}
                   onChange={(e) => setInputToken(e.target.value)}

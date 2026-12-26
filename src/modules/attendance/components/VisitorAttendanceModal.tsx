@@ -96,7 +96,7 @@ export default function VisitorAttendanceModal({
             <label className="text-foreground/70 block uppercase text-[10px]">
               Nom & Prénom du Pilote * :
             </label>
-            <input
+            <input spellCheck={false}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -110,7 +110,7 @@ export default function VisitorAttendanceModal({
             <label className="text-foreground/70 block uppercase text-[10px]">
               Numéro de Licence FBA * :
             </label>
-            <input
+            <input spellCheck={false}
               type="text"
               value={licenseNumber}
               onChange={(e) => setLicenseNumber(e.target.value)}

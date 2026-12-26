@@ -207,7 +207,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                 Prénom *
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 value={firstName}
@@ -220,7 +220,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                 Nom *
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 required
                 value={lastName}
@@ -238,7 +238,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
                   Lié au compte
                 </span>
               </div>
-              <input
+              <input spellCheck={false}
                 type="email"
                 disabled
                 value={member?.email || ''}
@@ -252,7 +252,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               </label>
               <div className="relative">
                 <Phone className="w-3.5 h-3.5 text-foreground/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
+                <input spellCheck={false}
                   type="tel"
                   required
                   value={phone}
@@ -297,7 +297,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                 Rue et Numéro
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={streetNumber}
                 onChange={(e) => setStreetNumber(e.target.value)}
@@ -310,7 +310,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                 Code Postal
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={zipCode}
                 onChange={(e) => setZipCode(e.target.value)}
@@ -323,7 +323,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               <label className="block text-[10px] font-mono uppercase tracking-wider text-foreground/60 mb-1">
                 Ville
               </label>
-              <input
+              <input spellCheck={false}
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
@@ -403,7 +403,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               </div>
               <div className="relative">
                 <Hash className="w-3.5 h-3.5 text-foreground/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
+                <input spellCheck={false}
                   type="text"
                   value={licenseNumber}
                   onChange={(e) => setLicenseNumber(e.target.value)}
@@ -422,7 +422,7 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
               </label>
               <div className="relative">
                 <Radio className="w-3.5 h-3.5 text-foreground/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
+                <input spellCheck={false}
                   type="text"
                   value={transponderNumber}
                   onChange={(e) => setTransponderNumber(e.target.value)}

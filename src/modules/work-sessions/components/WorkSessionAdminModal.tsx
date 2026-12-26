@@ -112,7 +112,7 @@ export default function WorkSessionAdminModal({
             <label className="block text-foreground/70 font-semibold mb-1 uppercase tracking-wider">
               Titre de la session *
             </label>
-            <input
+            <input spellCheck={true} lang="fr"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -126,7 +126,7 @@ export default function WorkSessionAdminModal({
             <label className="block text-foreground/70 font-semibold mb-1 uppercase tracking-wider">
               Description & Tâches prévues
             </label>
-            <textarea
+            <textarea spellCheck={true} lang="fr"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -225,7 +225,7 @@ export default function WorkSessionAdminModal({
               ))}
             </div>
             <div className="flex gap-2">
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={newMeal}
                 onChange={(e) => setNewMeal(e.target.value)}

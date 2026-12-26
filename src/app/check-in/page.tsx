@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { PresenceSession } from '@/types/models';
 
 export default function CheckInPage() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, hasAcceptedAgreements, roiNeedsRevalidation } = useAuth();
   const { simulatedProfile } = useSimulation();
   const effectiveProfile = simulatedProfile || profile;
   const activeUserId = simulatedProfile?.id || user?.id;
@@ -138,8 +138,14 @@ export default function CheckInPage() {
   }
 
   // Engagements ROI / Assurance non acceptés -> Blocage strict
-  const hasAgreements = Boolean(effectiveProfile?.roi_accepted && effectiveProfile?.insurance_ack);
+  const hasAgreements = simulatedProfile
+    ? Boolean(simulatedProfile.roi_accepted && simulatedProfile.insurance_ack)
+    : hasAcceptedAgreements;
   if (!hasAgreements) {
+    const targetHref = roiNeedsRevalidation && !simulatedProfile ? '/documents/roi' : '/dashboard#engagements-section';
+    const buttonLabel = roiNeedsRevalidation && !simulatedProfile
+      ? 'Lire et revalider le ROI'
+      : 'Valider mes engagements sur le Dashboard';
     return (
       <div className="max-w-md mx-auto py-10 space-y-6 text-center">
         <div className="premium-card p-6 md:p-8 rounded-lg border-2 border-secondary bg-secondary/10 shadow-[0_0_30px_rgba(255,50,0,0.2)]">
@@ -150,10 +156,12 @@ export default function CheckInPage() {
             Engagements Obligatoires Requis
           </h3>
           <p className="text-xs text-foreground/80 leading-relaxed mb-6 font-mono">
-            Pour être couvert par l&apos;assurance FBA et activer l&apos;enregistrement de présence, vous devez obligatoirement accepter le <strong>Règlement d&apos;Ordre Intérieur (ROI)</strong> et les <strong>conditions d&apos;assurance FBA</strong> sur votre profil.
+            {roiNeedsRevalidation && !simulatedProfile
+              ? 'Une nouvelle version du Règlement d\u2019Ordre Intérieur (ROI) a été publiée. Vous devez la revalider avant d\u2019effectuer un check-in piste.'
+              : <>Pour être couvert par l&apos;assurance FBA et activer l&apos;enregistrement de présence, vous devez obligatoirement accepter le <strong>Règlement d&apos;Ordre Intérieur (ROI)</strong> et les <strong>conditions d&apos;assurance FBA</strong> sur votre profil.</>}
           </p>
-          <Link href="/dashboard#engagements-section" className="premium-btn text-xs w-full flex items-center justify-center">
-            <span className="transform skew-x-8">Valider mes engagements sur le Dashboard</span>
+          <Link href={targetHref} className="premium-btn text-xs w-full flex items-center justify-center">
+            <span className="transform skew-x-8">{buttonLabel}</span>
           </Link>
         </div>
         <FbaDisclaimer />

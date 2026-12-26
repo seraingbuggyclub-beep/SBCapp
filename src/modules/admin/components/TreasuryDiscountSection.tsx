@@ -65,7 +65,7 @@ export default function TreasuryDiscountSection({
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="space-y-1 sm:col-span-2">
               <label className="text-foreground/70 block">Libellé de la promotion :</label>
-              <input
+              <input spellCheck={true} lang="fr"
                 type="text"
                 value={discountLabel}
                 onChange={(e) => onChangeDiscountLabel(e.target.value)}

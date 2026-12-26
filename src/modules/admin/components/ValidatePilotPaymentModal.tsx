@@ -10,21 +10,18 @@ import { getPilotPaymentContext, validatePilotPaymentReceived } from '../pilot-p
 type FormulaType = 'with_fba' | 'without_fba' | 'special';
 type MethodType = 'virement' | 'cash' | 'autre';
 
-interface ValidatePilotPaymentModalProps {
+interface Props {
   member: MemberProfile | null;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function ValidatePilotPaymentModal({
-  member,
-  onClose,
-  onSuccess,
-}: ValidatePilotPaymentModalProps) {
+export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }: Props) {
   const currentYear = new Date().getFullYear();
   const todayIso = new Date().toISOString().split('T')[0];
 
   const [year, setYear] = useState(currentYear);
+  const [manualYear, setManualYear] = useState<number | undefined>(undefined);
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [pricing, setPricing] = useState<MembershipPricing | null>(null);
   const [formula, setFormula] = useState<FormulaType>('with_fba');
@@ -38,13 +35,19 @@ export default function ValidatePilotPaymentModal({
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
+    setManualYear(undefined);
+    setReceivedDate(todayIso);
+  }, [member?.id, todayIso]);
+
+  useEffect(() => {
     if (!member) return;
     let active = true;
     setLoadingCtx(true);
     setErrorMsg('');
-    getPilotPaymentContext(member.id, year).then((res) => {
+    getPilotPaymentContext(member.id, manualYear).then((res) => {
       if (!active) return;
       setPricing(res.pricing);
+      setYear(res.resolvedYear);
       if (res.payment) {
         setPaymentId(res.payment.id);
         setFormula(res.payment.formula);
@@ -55,10 +58,7 @@ export default function ValidatePilotPaymentModal({
         if (m === 'virement' || m === 'cash' || m === 'autre') setPaymentMethod(m);
       } else {
         setPaymentId(null);
-        const calc = calculateMembershipAmount(res.pricing, {
-          formula: 'with_fba',
-          includesChampionship: false,
-        });
+        const calc = calculateMembershipAmount(res.pricing, { formula: 'with_fba', includesChampionship: false });
         setFormula('with_fba');
         setSpecialRateId('');
         setIncludesChamp(false);
@@ -67,16 +67,11 @@ export default function ValidatePilotPaymentModal({
       setLoadingCtx(false);
     });
     return () => { active = false; };
-  }, [member, year]);
+  }, [member, manualYear]);
 
   const recalc = (f: FormulaType, srId: string, champ: boolean) => {
     if (!pricing) return;
-    const calc = calculateMembershipAmount(pricing, {
-      formula: f,
-      specialRateId: srId || undefined,
-      includesChampionship: champ,
-    });
-    setAmount(String(calc.total));
+    setAmount(String(calculateMembershipAmount(pricing, { formula: f, specialRateId: srId || undefined, includesChampionship: champ }).total));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,26 +80,18 @@ export default function ValidatePilotPaymentModal({
     setSubmitting(true);
     setErrorMsg('');
     const res = await validatePilotPaymentReceived({
-      memberId: member.id,
-      paymentId,
-      year,
-      formula,
+      memberId: member.id, paymentId, year, formula,
       specialRateId: formula === 'special' ? specialRateId || null : null,
-      amount: Number(amount),
-      paymentMethod,
-      receivedDate,
-      includesChampionship: includesChamp,
+      amount: Number(amount), paymentMethod, receivedDate, includesChampionship: includesChamp,
     });
     setSubmitting(false);
-    if (!res.success) {
-      setErrorMsg(res.error || 'Erreur lors de la validation.');
-      return;
-    }
+    if (!res.success) { setErrorMsg(res.error || 'Erreur lors de la validation.'); return; }
     onSuccess();
     onClose();
   };
 
   if (!member) return null;
+  const isRegularization = member.payment_status === 'paid';
 
   return (
     <ModalPortal isOpen={Boolean(member)} onClose={onClose}>
@@ -113,7 +100,9 @@ export default function ValidatePilotPaymentModal({
           <div className="flex items-center gap-2">
             <Banknote className="w-5 h-5 text-primary" />
             <div>
-              <h3 className="font-anybody font-black text-base uppercase text-white sport-skew">Valider paiement reçu</h3>
+              <h3 className="font-anybody font-black text-base uppercase text-white sport-skew">
+                {isRegularization ? 'Régulariser écriture' : 'Valider paiement reçu'}
+              </h3>
               <p className="text-[11px] font-mono text-foreground/60">{member.last_name?.toUpperCase()} {member.first_name}</p>
             </div>
           </div>
@@ -134,7 +123,7 @@ export default function ValidatePilotPaymentModal({
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1">
                   <span className="text-[10px] text-foreground/60 uppercase">Saison</span>
-                  <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white">
+                  <select value={year} onChange={(e) => setManualYear(Number(e.target.value))} className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white">
                     <option value={currentYear}>{currentYear}</option>
                     <option value={currentYear + 1}>{currentYear + 1}</option>
                     <option value={currentYear - 1}>{currentYear - 1}</option>
@@ -189,7 +178,7 @@ export default function ValidatePilotPaymentModal({
                 <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-lg border border-[#353535] text-foreground/70 hover:text-white cursor-pointer">Annuler</button>
                 <button type="submit" disabled={submitting} className="premium-btn text-xs px-4 py-2 flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span className="transform skew-x-8">{submitting ? 'Validation...' : 'Valider paiement'}</span>
+                  <span className="transform skew-x-8">{submitting ? 'Enregistrement...' : isRegularization ? 'Créer écriture' : 'Valider paiement'}</span>
                 </button>
               </div>
             </>

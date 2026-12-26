@@ -331,7 +331,7 @@ export default function AdminPage() {
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
-            <span className="transform skew-x-8">Trésorerie & Cotisations</span>
+            <span className="transform skew-x-8">Tarifs du club</span>
           </button>
         )}
 

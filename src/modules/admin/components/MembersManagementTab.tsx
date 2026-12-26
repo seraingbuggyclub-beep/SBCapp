@@ -23,9 +23,10 @@ import {
   RefreshCw,
   Coffee,
   Printer,
+  Receipt,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { MemberProfile, UserRole, ModulePermissionsMap, getErrorMessage } from '@/types/models';
+import { MemberProfile, UserRole, ModulePermissionsMap, MembershipPaymentItem, getErrorMessage } from '@/types/models';
 import { PermissionsMatrix } from './PermissionsMatrix';
 import { getMemberQrPayload, getMemberQrTheme } from '@/modules/members/utils/qrcode';
 import { blacklistAndRevokeMember } from '../blacklist-actions';
@@ -43,6 +44,9 @@ import MemberFamilyInfoBlock from './MemberFamilyInfoBlock';
 import MembersPrintModal from './MembersPrintModal';
 import MembersKpiStrip from './MembersKpiStrip';
 import ValidatePilotPaymentModal from './ValidatePilotPaymentModal';
+import PilotTreasuryActions from './PilotTreasuryActions';
+import { TreasuryFbaPendingBanner } from './TreasuryFbaAlertBadge';
+import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -79,6 +83,18 @@ export default function MembersManagementTab({
   const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
   const [paymentModalMember, setPaymentModalMember] = useState<MemberProfile | null>(null);
   const [kpiRefreshKey, setKpiRefreshKey] = useState<number>(0);
+  const [paymentsByMember, setPaymentsByMember] = useState<Record<string, MembershipPaymentItem>>({});
+  const [fbaPendingCount, setFbaPendingCount] = useState<number>(0);
+
+  React.useEffect(() => {
+    let active = true;
+    getPilotPaymentsByMemberMap().then((res) => {
+      if (!active) return;
+      setPaymentsByMember(res.byMember);
+      setFbaPendingCount(res.fbaPendingCount);
+    });
+    return () => { active = false; };
+  }, [kpiRefreshKey, members.length]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -268,6 +284,7 @@ export default function MembersManagementTab({
 
   return (
     <div className="space-y-6">
+      <TreasuryFbaPendingBanner count={fbaPendingCount} />
       <MembersKpiStrip refreshKey={kpiRefreshKey} />
 
       {/* Alertes d'action */}
@@ -447,10 +464,23 @@ export default function MembersManagementTab({
                     {/* Statut de Cotisation & Buvette */}
                     <td className="px-5 py-3.5 space-y-1.5">
                       {member.payment_status === 'paid' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>En ordre</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>En ordre</span>
+                          </span>
+                          {canEditMembers && (
+                            <button
+                              type="button"
+                              onClick={() => setPaymentModalMember(member)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] font-bold text-foreground/70 hover:text-primary cursor-pointer"
+                              title="Créer ou vérifier l'écriture comptable liée (anti-doublon)"
+                            >
+                              <Receipt className="w-2.5 h-2.5" />
+                              <span>Régulariser écriture</span>
+                            </button>
+                          )}
+                        </div>
                       ) : (
                         <button
                           type="button"
@@ -475,6 +505,18 @@ export default function MembersManagementTab({
                           </span>
                         </button>
                       )}
+
+                      <PilotTreasuryActions
+                        payment={paymentsByMember[member.id]}
+                        canEdit={canEditMembers}
+                        onSuccess={(text) => {
+                          setActionSuccess(text);
+                          setKpiRefreshKey((k) => k + 1);
+                          if (onRefreshMembers) onRefreshMembers();
+                          setTimeout(() => setActionSuccess(''), 4000);
+                        }}
+                        onError={(text) => setActionError(text)}
+                      />
 
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${

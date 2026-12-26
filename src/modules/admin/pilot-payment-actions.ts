@@ -35,9 +35,7 @@ export async function getPilotesKpis(
   try {
     const supabase = await createClient();
     const auth = await assertAdmin(supabase);
-    if (!auth.authorized) {
-      return { data: empty, error: auth.error || 'Accès refusé.' };
-    }
+    if (!auth.authorized) return { data: empty, error: auth.error || 'Accès refusé.' };
 
     const { data, error } = await supabase
       .from('membership_payments')
@@ -45,64 +43,111 @@ export async function getPilotesKpis(
       .eq('year', year);
 
     if (error) return { data: empty, error: error.message };
-
     const rows = data || [];
-    const totalCollected = rows
-      .filter((r) => r.status === 'paid')
-      .reduce((sum, r) => sum + Number(r.amount || 0), 0);
-    const paidCount = rows.filter((r) => r.status === 'paid').length;
-    const pendingCount = rows.filter((r) => r.status === 'pending').length;
-
     return {
-      data: { year, totalCollected, paidCount, pendingCount },
+      data: {
+        year,
+        totalCollected: rows.filter((r) => r.status === 'paid').reduce((s, r) => s + Number(r.amount || 0), 0),
+        paidCount: rows.filter((r) => r.status === 'paid').length,
+        pendingCount: rows.filter((r) => r.status === 'pending').length,
+      },
       error: null,
     };
   } catch (err: unknown) {
-    return {
-      data: empty,
-      error: err instanceof Error ? err.message : 'Erreur chargement KPIs',
-    };
+    return { data: empty, error: err instanceof Error ? err.message : 'Erreur chargement KPIs' };
+  }
+}
+
+export async function getPilotPaymentsByMemberMap(): Promise<{
+  byMember: Record<string, MembershipPaymentItem>;
+  fbaPendingCount: number;
+}> {
+  try {
+    const supabase = await createClient();
+    const auth = await assertAdmin(supabase);
+    if (!auth.authorized) return { byMember: {}, fbaPendingCount: 0 };
+
+    const { data, error } = await supabase
+      .from('membership_payments')
+      .select('*')
+      .order('year', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    if (error || !data) return { byMember: {}, fbaPendingCount: 0 };
+    const rows = data as unknown as MembershipPaymentItem[];
+    const byMember: Record<string, MembershipPaymentItem> = {};
+    let fbaPendingCount = 0;
+
+    for (const r of rows) {
+      if (r.fba_verification_status === 'unverified_pending_review') fbaPendingCount += 1;
+      if (!byMember[r.user_id]) byMember[r.user_id] = r;
+    }
+    return { byMember, fbaPendingCount };
+  } catch {
+    return { byMember: {}, fbaPendingCount: 0 };
   }
 }
 
 export async function getPilotPaymentContext(
   memberId: string,
-  year: number = new Date().getFullYear()
+  requestedYear?: number
 ): Promise<{
   payment: MembershipPaymentItem | null;
   pricing: MembershipPricing;
+  resolvedYear: number;
   error: string | null;
 }> {
-  const { data: pricing } = await getClubMembershipPricing(year);
+  const defaultYear = new Date().getFullYear();
   try {
     const parsedId = z.string().uuid().safeParse(memberId);
     if (!parsedId.success) {
-      return { payment: null, pricing, error: 'Identifiant pilote invalide.' };
+      const { data: pricing } = await getClubMembershipPricing(requestedYear ?? defaultYear);
+      return { payment: null, pricing, resolvedYear: requestedYear ?? defaultYear, error: 'Identifiant pilote invalide.' };
     }
 
     const supabase = await createClient();
     const auth = await assertAdmin(supabase);
     if (!auth.authorized) {
-      return { payment: null, pricing, error: auth.error || 'Accès refusé.' };
+      const { data: pricing } = await getClubMembershipPricing(requestedYear ?? defaultYear);
+      return { payment: null, pricing, resolvedYear: requestedYear ?? defaultYear, error: auth.error || 'Accès refusé.' };
     }
 
-    const { data, error } = await supabase
-      .from('membership_payments')
-      .select('*')
-      .eq('user_id', parsedId.data)
-      .eq('year', year)
-      .maybeSingle();
+    let resolvedYear = requestedYear ?? defaultYear;
+    if (requestedYear === undefined) {
+      const { data: pendingRow } = await supabase
+        .from('membership_payments')
+        .select('year')
+        .eq('user_id', parsedId.data)
+        .eq('status', 'pending')
+        .order('year', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (pendingRow?.year) resolvedYear = pendingRow.year;
+    }
 
-    if (error) return { payment: null, pricing, error: error.message };
+    const [{ data: pricing }, { data: payment, error }] = await Promise.all([
+      getClubMembershipPricing(resolvedYear),
+      supabase
+        .from('membership_payments')
+        .select('*')
+        .eq('user_id', parsedId.data)
+        .eq('year', resolvedYear)
+        .maybeSingle(),
+    ]);
+
+    if (error) return { payment: null, pricing, resolvedYear, error: error.message };
     return {
-      payment: (data as unknown as MembershipPaymentItem) || null,
+      payment: (payment as unknown as MembershipPaymentItem) || null,
       pricing,
+      resolvedYear,
       error: null,
     };
   } catch (err: unknown) {
+    const { data: pricing } = await getClubMembershipPricing(requestedYear ?? defaultYear);
     return {
       payment: null,
       pricing,
+      resolvedYear: requestedYear ?? defaultYear,
       error: err instanceof Error ? err.message : 'Erreur chargement cotisation',
     };
   }
@@ -114,10 +159,7 @@ export async function validatePilotPaymentReceived(
   try {
     const parsed = validatePilotPaymentSchema.safeParse(input);
     if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message || 'Données de paiement invalides.',
-      };
+      return { success: false, error: parsed.error.issues[0]?.message || 'Données de paiement invalides.' };
     }
 
     const supabase = await createClient();
@@ -127,43 +169,30 @@ export async function validatePilotPaymentReceived(
     }
 
     const rpcClient = supabase as unknown as {
-      rpc: (
-        fn: string,
-        args: Record<string, unknown>
-      ) => Promise<{ data: unknown; error: { message: string } | null }>;
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
     };
 
-    const { error: rpcErr } = await rpcClient.rpc(
-      'validate_pilot_payment_with_date_atomic',
-      {
-        p_member_id: parsed.data.memberId,
-        p_payment_id: parsed.data.paymentId || null,
-        p_year: parsed.data.year,
-        p_formula: parsed.data.formula,
-        p_special_rate_id:
-          parsed.data.formula === 'special' ? parsed.data.specialRateId || null : null,
-        p_amount: parsed.data.amount,
-        p_payment_method: parsed.data.paymentMethod,
-        p_received_date: parsed.data.receivedDate,
-        p_includes_championship: parsed.data.includesChampionship,
-      }
-    );
+    const { error: rpcErr } = await rpcClient.rpc('validate_pilot_payment_with_date_atomic', {
+      p_member_id: parsed.data.memberId,
+      p_payment_id: parsed.data.paymentId || null,
+      p_year: parsed.data.year,
+      p_formula: parsed.data.formula,
+      p_special_rate_id: parsed.data.formula === 'special' ? parsed.data.specialRateId || null : null,
+      p_amount: parsed.data.amount,
+      p_payment_method: parsed.data.paymentMethod,
+      p_received_date: parsed.data.receivedDate,
+      p_includes_championship: parsed.data.includesChampionship,
+    });
 
-    if (rpcErr) {
-      return { success: false, error: rpcErr.message };
-    }
+    if (rpcErr) return { success: false, error: rpcErr.message };
 
     revalidatePath('/');
     revalidatePath('/dashboard');
     revalidatePath('/admin');
     revalidatePath('/admin/comptabilite');
     revalidatePath('/check-in');
-
     return { success: true, error: null };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Erreur validation paiement',
-    };
+    return { success: false, error: err instanceof Error ? err.message : 'Erreur validation paiement' };
   }
 }

@@ -10,7 +10,10 @@ import TreasuryPricingPeriodsSection from './TreasuryPricingPeriodsSection';
 import TreasuryAnnualRegToggle from './TreasuryAnnualRegToggle';
 import ClubTariffsSection from './ClubTariffsSection';
 import { getTodayIso } from '@/modules/payments/utils/pricing';
-import { Tag, RefreshCw, Plus, Trash2, Save, Sparkles, Scale } from 'lucide-react';
+import { Tag, RefreshCw, Plus, Trash2, Save, Sparkles, Scale, Mail } from 'lucide-react';
+import { getEmailTemplateByKey } from '@/modules/emails/actions';
+import { renderEmailTemplate } from '@/lib/email/resend';
+import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
 
 interface TreasuryTabProps {
   canEdit: boolean;
@@ -22,6 +25,19 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [savingPricing, setSavingPricing] = useState(false);
+  const [openN1Email, setOpenN1Email] = useState<{ subject: string; body: string } | null>(null);
+
+  const handleOpenPreregEmail = async () => {
+    const nextYear = currentYear + 1;
+    const vars = { prenom: 'Pilote', nom: '', saison: String(nextYear), date_fin: `31-12-${nextYear}` };
+    const tpl = await getEmailTemplateByKey('preregistration_open');
+    setOpenN1Email({
+      subject: tpl ? renderEmailTemplate(tpl.subject, vars) : `SBC ASBL — Ouverture des inscriptions saison ${nextYear}`,
+      body: tpl
+        ? renderEmailTemplate(tpl.body, vars)
+        : `Bonjour,\n\nLes préinscriptions pour la saison ${nextYear} sont désormais ouvertes !\nRendez-vous sur votre espace membre pour choisir votre formule.\n\nLe Comité — Seraing Buggy Club ASBL`,
+    });
+  };
 
   const [priceWithFba, setPriceWithFba] = useState(85);
   const [priceWithoutFba, setPriceWithoutFba] = useState(55);
@@ -132,7 +148,13 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
             Paramétrage des cotisations (sbc_membership_pricing) et des autres tarifs officiels (courses, options, divers).
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <button type="button" onClick={handleOpenPreregEmail} className="px-3.5 py-2 rounded-lg bg-primary/15 border border-primary/40 hover:bg-primary/25 text-xs font-anybody font-bold uppercase text-primary flex items-center gap-1.5 sport-skew cursor-pointer">
+              <Mail className="w-3.5 h-3.5" />
+              <span className="transform skew-x-8">Prévenir ouverture {currentYear + 1}</span>
+            </button>
+          )}
           <Link href="/admin/comptabilite" className="px-3.5 py-2 rounded-lg bg-surface-high border border-[#353535] hover:border-primary text-xs font-anybody font-bold uppercase text-foreground/80 hover:text-white flex items-center gap-1.5 sport-skew">
             <Scale className="w-3.5 h-3.5 text-primary" />
             <span className="transform skew-x-8">Grand Livre Comptable</span>
@@ -200,6 +222,16 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
       </form>
 
       <ClubTariffsSection canEdit={canEdit && !isSimulated} />
+
+      <EmailPreviewModal
+        isOpen={Boolean(openN1Email)}
+        onClose={() => setOpenN1Email(null)}
+        title={`Ouverture des inscriptions ${currentYear + 1}`}
+        initialSubject={openN1Email?.subject || ''}
+        initialBody={openN1Email?.body || ''}
+        audience="all"
+        onSent={(text) => { setMsg({ text, type: 'success' }); setTimeout(() => setMsg(null), 5000); }}
+      />
     </div>
   );
 }

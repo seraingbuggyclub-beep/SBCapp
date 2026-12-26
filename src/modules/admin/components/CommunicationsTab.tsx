@@ -8,7 +8,10 @@ import {
   deleteAnnouncement,
   togglePinAnnouncement,
 } from '@/modules/announcements/actions';
-import { ClubAnnouncement, AnnouncementFormData, AnnouncementCategory } from '@/types/models';
+import { ClubAnnouncement, AnnouncementFormData, AnnouncementCategory, MemberProfile } from '@/types/models';
+import { EmailAudienceTarget, getEmailTemplateByKey } from '@/modules/emails/actions';
+import { renderEmailTemplate } from '@/lib/email/resend';
+import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
 import {
   Radio,
   Plus,
@@ -25,14 +28,16 @@ import {
   Wrench,
   Flag,
   Users,
+  Mail,
 } from 'lucide-react';
 
 interface CommunicationsTabProps {
   canEdit: boolean;
   isSimulated: boolean;
+  members?: MemberProfile[];
 }
 
-export default function CommunicationsTab({ canEdit, isSimulated }: CommunicationsTabProps) {
+export default function CommunicationsTab({ canEdit, isSimulated, members = [] }: CommunicationsTabProps) {
   const [announcements, setAnnouncements] = useState<ClubAnnouncement[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -44,6 +49,10 @@ export default function CommunicationsTab({ canEdit, isSimulated }: Communicatio
   const [category, setCategory] = useState<AnnouncementCategory>('info_piste');
   const [isPinned, setIsPinned] = useState(false);
   const [authorName, setAuthorName] = useState('Comité SBC');
+  const [sendByEmail, setSendByEmail] = useState(false);
+  const [emailAudience, setEmailAudience] = useState<EmailAudienceTarget>('members');
+  const [emailMemberId, setEmailMemberId] = useState('');
+  const [emailPreview, setEmailPreview] = useState<{ subject: string; body: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchNews = useCallback(async () => {
@@ -116,6 +125,14 @@ export default function CommunicationsTab({ canEdit, isSimulated }: Communicatio
         showMessage('error', `Erreur création : ${error}`);
       } else if (data) {
         showMessage('success', 'Annonce publiée sur le Pit-Lane !');
+        if (sendByEmail) {
+          const tpl = await getEmailTemplateByKey('pit_lane_brief');
+          const vars = { prenom: 'Pilote', nom: '', titre: payload.title, contenu: payload.content };
+          setEmailPreview({
+            subject: tpl ? renderEmailTemplate(tpl.subject, vars) : `SBC ASBL — Info Pit-Lane : ${payload.title}`,
+            body: tpl ? renderEmailTemplate(tpl.body, vars) : `Bonjour,\n\n${payload.content}\n\nSportivement,\nLe Comité — Seraing Buggy Club ASBL`,
+          });
+        }
         resetForm();
         fetchNews();
       }
@@ -270,7 +287,7 @@ export default function CommunicationsTab({ canEdit, isSimulated }: Communicatio
             </div>
 
             {/* Switch Épinglé */}
-            <div className="flex items-center gap-3 sm:pt-4">
+            <div className="flex flex-col gap-2 sm:pt-4">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -283,8 +300,61 @@ export default function CommunicationsTab({ canEdit, isSimulated }: Communicatio
                   Épingler en haut du Brief (Urgent / Prioritaire)
                 </span>
               </label>
+
+              {!editingId && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={sendByEmail}
+                      onChange={(e) => setSendByEmail(e.target.checked)}
+                      className="rounded border-[#353535] text-primary focus:ring-primary"
+                    />
+                    <span className="text-xs text-primary font-bold flex items-center gap-1">
+                      <Mail className="w-3.5 h-3.5" />
+                      Envoyer aussi par mail
+                    </span>
+                  </label>
+                  {sendByEmail && (
+                    <>
+                      <select
+                        value={emailAudience}
+                        onChange={(e) => setEmailAudience(e.target.value as EmailAudienceTarget)}
+                        className="bg-background border border-[#353535] rounded px-2 py-1 text-white text-[11px]"
+                      >
+                        <option value="members">Membres</option>
+                        <option value="all">Tous les inscrits</option>
+                        <option value="single">Une personne précise</option>
+                      </select>
+                      {emailAudience === 'single' && (
+                        <select
+                          value={emailMemberId}
+                          onChange={(e) => setEmailMemberId(e.target.value)}
+                          className="bg-background border border-[#353535] rounded px-2 py-1 text-white text-[11px] max-w-[180px]"
+                        >
+                          <option value="">Choisir pilote...</option>
+                          {members.map((m) => (
+                            <option key={m.id} value={m.id}>{m.last_name?.toUpperCase()} {m.first_name}</option>
+                          ))}
+                        </select>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
+
+          <EmailPreviewModal
+            isOpen={Boolean(emailPreview)}
+            onClose={() => setEmailPreview(null)}
+            title="Envoyer le Brief Pit-Lane par mail"
+            initialSubject={emailPreview?.subject || ''}
+            initialBody={emailPreview?.body || ''}
+            audience={emailAudience}
+            memberId={emailAudience === 'single' ? emailMemberId : null}
+            onSent={(text) => showMessage('success', text)}
+          />
 
           <div className="pt-3">
             <button

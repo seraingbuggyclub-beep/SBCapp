@@ -53,3 +53,26 @@ export function formatDateTime(date: string | Date | null | undefined): string {
     return '-';
   }
 }
+
+/**
+ * Formate une date ISO (YYYY-MM-DD ou timestamptz) au format belge jj-mm-aaaa
+ * sans décalage de fuseau horaire.
+ * @example formatDateBE("2026-12-25") => "25-12-2026"
+ */
+export function formatDateBE(date: string | Date | null | undefined): string {
+  if (!date) return '-';
+  if (typeof date === 'string') {
+    const m = date.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  }
+  try {
+    const d = typeof date === 'string' ? new Date(date) : date;
+    if (isNaN(d.getTime())) return '-';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  } catch {
+    return '-';
+  }
+}

@@ -9,6 +9,7 @@ import {
 } from '@/types/models';
 import { deleteAccountingTransaction, generateAccountingExportData } from '../actions';
 import { ACCOUNTING_CATEGORY_OPTIONS, getAccountingCategoryLabel } from '../categories';
+import { formatDateBE } from '@/lib/utils/formatters';
 import {
   Search,
   Filter,
@@ -212,7 +213,7 @@ export default function AccountingLedgerTable({
                     <tr key={t.id} className="hover:bg-surface-high/30 transition-colors">
                       {/* Date */}
                       <td className="px-4 py-3 text-foreground/80 whitespace-nowrap">
-                        {t.date}
+                        {formatDateBE(t.date)}
                       </td>
 
                       {/* Type */}

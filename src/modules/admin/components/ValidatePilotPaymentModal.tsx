@@ -6,6 +6,9 @@ import ModalPortal from '@/components/ui/ModalPortal';
 import { MemberProfile, MembershipPricing } from '@/types/models';
 import { calculateMembershipAmount } from '@/modules/payments/utils/pricing';
 import { getPilotPaymentContext, validatePilotPaymentReceived } from '../pilot-payment-actions';
+import { getEmailTemplateByKey } from '@/modules/emails/actions';
+import { renderEmailTemplate } from '@/lib/email/resend';
+import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
 
 type FormulaType = 'with_fba' | 'without_fba' | 'special';
 type MethodType = 'virement' | 'cash' | 'autre';
@@ -33,6 +36,7 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
   const [loadingCtx, setLoadingCtx] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [emailModal, setEmailModal] = useState<{ subject: string; body: string } | null>(null);
 
   useEffect(() => {
     setManualYear(undefined);
@@ -87,10 +91,36 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
     setSubmitting(false);
     if (!res.success) { setErrorMsg(res.error || 'Erreur lors de la validation.'); return; }
     onSuccess();
-    onClose();
+    const vars = {
+      prenom: member.first_name || '',
+      nom: member.last_name || '',
+      saison: String(year),
+      montant: Number(amount).toFixed(2),
+      date_fin: `31-12-${year}`,
+    };
+    const tpl = await getEmailTemplateByKey('payment_validated');
+    const fallbackSubj = `SBC ASBL — Cotisation ${year} validée`;
+    const fallbackBody = `Bonjour ${vars.prenom} ${vars.nom},\n\nNous vous confirmons la bonne réception de votre cotisation de ${vars.montant} EUR pour la saison ${year}.\nVotre accès membre est actif jusqu'au ${vars.date_fin}.\n\nÀ très bientôt sur la piste !\nLe Comité — Seraing Buggy Club ASBL`;
+    setEmailModal({
+      subject: tpl ? renderEmailTemplate(tpl.subject, vars) : fallbackSubj,
+      body: tpl ? renderEmailTemplate(tpl.body, vars) : fallbackBody,
+    });
   };
 
   if (!member) return null;
+  if (emailModal) {
+    return (
+      <EmailPreviewModal
+        isOpen={true}
+        onClose={() => { setEmailModal(null); onClose(); }}
+        title="Mail de confirmation de paiement"
+        initialSubject={emailModal.subject}
+        initialBody={emailModal.body}
+        audience="single"
+        memberId={member.id}
+      />
+    );
+  }
   const isRegularization = member.payment_status === 'paid';
 
   return (

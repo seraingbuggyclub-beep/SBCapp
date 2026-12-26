@@ -14,6 +14,7 @@ import {
 import { AccountingTransaction } from '@/types/models';
 import { getAccountingLedger, getCashBookOpening, upsertCashBookOpening } from '../actions';
 import { getAccountingCategoryLabel } from '../categories';
+import { formatDateBE } from '@/lib/utils/formatters';
 
 interface CashBookViewProps {
   selectedYear: number;
@@ -202,7 +203,7 @@ export default function CashBookView({
                   const isIn = t.type === 'RECETTE';
                   return (
                     <tr key={t.id} className="hover:bg-surface-high/30 transition-colors">
-                      <td className="px-4 py-2.5 text-foreground/80 whitespace-nowrap">{t.date}</td>
+                      <td className="px-4 py-2.5 text-foreground/80 whitespace-nowrap">{formatDateBE(t.date)}</td>
                       <td className="px-4 py-2.5 text-foreground/70 whitespace-nowrap">{getAccountingCategoryLabel(t.category)}</td>
                       <td className="px-4 py-2.5 font-sans font-bold text-white">{t.description}</td>
                       <td className="px-4 py-2.5 text-right text-green-400 font-bold whitespace-nowrap">

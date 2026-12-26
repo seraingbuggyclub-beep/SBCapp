@@ -9,7 +9,7 @@ import {
 } from '@/modules/admin/actions';
 import { updateMemberRoleAndPermissions } from '@/modules/admin/referent-actions';
 import { createClient } from '@/lib/supabase/client';
-import { Shield, Users, Lock, Key, Ghost, ShieldAlert, RefreshCw, Radio, Flag, Coins, Lightbulb, AlertTriangle } from 'lucide-react';
+import { Shield, Users, Lock, Key, Ghost, ShieldAlert, RefreshCw, Radio, Flag, Coins, Lightbulb, AlertTriangle, Mail } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
@@ -25,8 +25,9 @@ import CommunicationsTab from '@/modules/admin/components/CommunicationsTab';
 import AdminTracksTab from '@/modules/tracks/components/AdminTracksTab';
 import TreasuryTab from '@/modules/admin/components/TreasuryTab';
 import AdminFeedbackTab from '@/modules/feedback/components/AdminFeedbackTab';
+import EmailTemplatesTab from '@/modules/emails/components/EmailTemplatesTab';
 
-type AdminTab = 'members' | 'blacklist' | 'treasury' | 'tracks' | 'communications' | 'feedback' | 'permissions' | 'cadenas';
+type AdminTab = 'members' | 'blacklist' | 'treasury' | 'tracks' | 'communications' | 'emails' | 'feedback' | 'permissions' | 'cadenas';
 
 export default function AdminPage() {
   const router = useRouter();
@@ -363,6 +364,20 @@ export default function AdminPage() {
           </button>
         )}
 
+        {(permissions.isAdmin || permissions.isSuperAdmin) && (
+          <button
+            onClick={() => setActiveTab('emails')}
+            className={`h-9 px-3 py-1.5 rounded font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'emails'
+                ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+                : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white hover:bg-surface-high'
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span className="transform skew-x-8">Mails modèles</span>
+          </button>
+        )}
+
         <button
           onClick={() => setActiveTab('feedback')}
           className={`h-9 px-3 py-1.5 rounded font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-1.5 cursor-pointer ${
@@ -462,6 +477,14 @@ export default function AdminPage() {
         <CommunicationsTab
           canEdit={permissions.can('news', 'edit') || permissions.isSuperAdmin || permissions.isAdmin}
           isSimulated={Boolean(simulatedProfile)}
+          members={members}
+        />
+      )}
+
+      {activeTab === 'emails' && (
+        <EmailTemplatesTab
+          members={members}
+          canEdit={permissions.isAdmin || permissions.isSuperAdmin}
         />
       )}
 

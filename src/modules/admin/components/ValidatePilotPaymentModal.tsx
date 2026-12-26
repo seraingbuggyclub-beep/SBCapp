@@ -6,7 +6,7 @@ import ModalPortal from '@/components/ui/ModalPortal';
 import { MemberProfile, MembershipPricing } from '@/types/models';
 import { calculateMembershipAmount } from '@/modules/payments/utils/pricing';
 import { getPilotPaymentContext, validatePilotPaymentReceived } from '../pilot-payment-actions';
-import { getEmailTemplateByKey } from '@/modules/emails/actions';
+import { getEmailTemplateByKey } from '@/modules/emails/template-actions';
 import { renderEmailTemplate } from '@/lib/email/resend';
 import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
 
@@ -117,6 +117,7 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
         initialSubject={emailModal.subject}
         initialBody={emailModal.body}
         audience="single"
+        category="URGENT_INFO"
         memberId={member.id}
       />
     );

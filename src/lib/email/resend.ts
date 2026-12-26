@@ -18,6 +18,7 @@ export interface SendClubEmailInput {
   recipients: string[];
   subject: string;
   body: string;
+  html?: string;
 }
 
 export interface SendClubEmailResult {
@@ -76,12 +77,14 @@ export async function sendClubEmail(input: SendClubEmailInput): Promise<SendClub
             bcc: uniqueRecipients,
             subject: input.subject.trim(),
             text: input.body,
+            ...(input.html ? { html: input.html } : {}),
           }
         : {
             from: fromEmail,
             to: [uniqueRecipients[0]],
             subject: input.subject.trim(),
             text: input.body,
+            ...(input.html ? { html: input.html } : {}),
           }
     );
 

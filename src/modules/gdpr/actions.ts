@@ -8,10 +8,7 @@ import { CLUB_CONFIG } from '@/config/club';
 import {
   ConsentUpdateInput,
   GdprProcessingActivity,
-  EmailLogItem,
   MemberConsentsStats,
-  SecuredEmailAudience,
-  EmailCategory,
 } from '@/types/models';
 
 /**
@@ -28,13 +25,9 @@ export async function updateMemberConsents(
 
     // Vérifier si l'utilisateur est le propriétaire ou un admin
     if (user.id !== memberId) {
-      const { data: adminCheck } = await supabase
-        .from('sbc_members')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-      if (adminCheck?.role !== 'admin') {
-        return { success: false, error: 'Action non autorisée' };
+      const auth = await assertAdmin(supabase, user);
+      if (!auth.authorized) {
+        return { success: false, error: auth.error || 'Action non autorisée' };
       }
     }
 
@@ -441,160 +434,5 @@ export async function getConsentsSummaryStats(): Promise<{
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur statistiques';
     return { stats: defaultStats, error: message };
-  }
-}
-
-/**
- * Calcule l'audience sécurisée (destinataires consentants) pour un email
- */
-export async function getSecuredEmailAudience(
-  category: EmailCategory
-): Promise<{ audience: SecuredEmailAudience; error: string | null }> {
-  try {
-    const supabase = await createClient();
-    const auth = await assertAdmin(supabase);
-    if (!auth.authorized) {
-      return {
-        audience: { count: 0, excludedCount: 0, category },
-        error: auth.error || 'Action réservée aux administrateurs',
-      };
-    }
-
-    // E-mails de gestion obligatoires / sécurité piste : envoyés sur base contractuelle/légale ASBL (sans filtre opt-in)
-    if (category === 'URGENT_INFO') {
-      const { count: totalCount, error } = await supabase
-        .from('sbc_members')
-        .select('id', { count: 'exact', head: true })
-        .not('email', 'is', null)
-        .neq('email', '');
-
-      if (error) throw error;
-
-      return {
-        audience: {
-          count: totalCount || 0,
-          excludedCount: 0,
-          category,
-        },
-        error: null,
-      };
-    }
-
-    const consentCol =
-      category === 'EVENTS'
-        ? 'consent_email_events'
-        : 'consent_email_club_news';
-
-    const { data: members, error } = await supabase
-      .from('sbc_members')
-      .select('id, email, ' + consentCol);
-
-    if (error) throw error;
-
-    let count = 0;
-    let excluded = 0;
-
-    (members || []).forEach((m) => {
-      // @ts-expect-error dynamic key access
-      if (m[consentCol] === true) count++;
-      else excluded++;
-    });
-
-    return {
-      audience: {
-        count,
-        excludedCount: excluded,
-        category,
-      },
-      error: null,
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Erreur calcul audience';
-    return {
-      audience: { count: 0, excludedCount: 0, category },
-      error: message,
-    };
-  }
-}
-
-/**
- * Envoie un email sécurisé aux membres consentants avec enregistrement du journal
- */
-export async function sendSecuredAdminEmail(
-  subject: string,
-  body: string,
-  category: EmailCategory
-): Promise<{ success: boolean; recipientsCount?: number; error: string | null }> {
-  try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Non authentifié' };
-
-    const { data: admin } = await supabase
-      .from('sbc_members')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    if (admin?.role !== 'admin') {
-      return { success: false, error: 'Action réservée aux administrateurs' };
-    }
-
-    const { audience } = await getSecuredEmailAudience(category);
-    if (audience.count === 0) {
-      return { success: false, error: 'Aucun destinataire consentant trouvé.' };
-    }
-
-    // Enregistrement dans le journal d'audit de sécurité
-    const { error: logErr } = await supabase
-      .from('email_logs')
-      .insert({
-        sender_id: user.id,
-        subject: subject.trim(),
-        category,
-        recipients_count: audience.count,
-        sent_at: new Date().toISOString(),
-      });
-
-    if (logErr) throw logErr;
-
-    revalidatePath('/admin/rgpd');
-
-    return { success: true, recipientsCount: audience.count, error: null };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Erreur envoi';
-    return { success: false, error: message };
-  }
-}
-
-/**
- * Récupère les logs d'envoi d'emails récents
- */
-export async function getEmailLogs(): Promise<{
-  data: EmailLogItem[];
-  error: string | null;
-}> {
-  try {
-    const supabase = await createClient();
-    const auth = await assertAdmin(supabase);
-    if (!auth.authorized) {
-      return { data: [], error: auth.error || 'Accès refusé.' };
-    }
-
-    const { data, error } = await supabase
-      .from('email_logs')
-      .select(`
-        *,
-        sender:sender_id (first_name, last_name)
-      `)
-      .order('sent_at', { ascending: false })
-      .limit(20);
-
-    if (error) throw error;
-
-    return { data: (data || []) as unknown as EmailLogItem[], error: null };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Erreur logs email';
-    return { data: [], error: message };
   }
 }

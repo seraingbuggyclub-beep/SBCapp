@@ -11,7 +11,7 @@ import TreasuryAnnualRegToggle from './TreasuryAnnualRegToggle';
 import ClubTariffsSection from './ClubTariffsSection';
 import { getTodayIso } from '@/modules/payments/utils/pricing';
 import { Tag, RefreshCw, Plus, Trash2, Save, Sparkles, Scale, Mail } from 'lucide-react';
-import { getEmailTemplateByKey } from '@/modules/emails/actions';
+import { getEmailTemplateByKey } from '@/modules/emails/template-actions';
 import { renderEmailTemplate } from '@/lib/email/resend';
 import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
 
@@ -230,6 +230,7 @@ export default function TreasuryTab({ canEdit, isSimulated = false }: TreasuryTa
         initialSubject={openN1Email?.subject || ''}
         initialBody={openN1Email?.body || ''}
         audience="all"
+        category="CLUB_NEWS"
         onSent={(text) => { setMsg({ text, type: 'success' }); setTimeout(() => setMsg(null), 5000); }}
       />
     </div>

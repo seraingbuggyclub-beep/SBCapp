@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import AdminNav from '@/components/admin/AdminNav';
-import AdminEmailShield from '@/modules/gdpr/components/AdminEmailShield';
 import ConsentsSummaryStatsView from '@/modules/gdpr/components/ConsentsSummaryStatsView';
 import GdprRegisterPrintModal from '@/modules/gdpr/components/GdprRegisterPrintModal';
 import {
@@ -18,14 +17,11 @@ import {
 import {
   ShieldCheck,
   FileText,
-  Mail,
   PieChart,
   Printer,
   RefreshCw,
   ArrowLeft,
   ShieldAlert,
-  Edit2,
-  Lock,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -33,7 +29,7 @@ export default function AdminGdprPage() {
   const { user, profile } = useAuth();
   const permissions = usePermissions(user, profile);
 
-  const [activeTab, setActiveTab] = useState<'register' | 'email_shield' | 'stats'>('register');
+  const [activeTab, setActiveTab] = useState<'register' | 'stats'>('register');
   const [activities, setActivities] = useState<GdprProcessingActivity[]>([]);
   const [stats, setStats] = useState<MemberConsentsStats>({
     totalMembers: 0,
@@ -106,7 +102,7 @@ export default function AdminGdprPage() {
               </h1>
             </div>
             <p className="text-xs font-mono text-foreground/50">
-              Registre des activités de traitement (Art. 30), outil d'email sécurisé et gestion des consentements.
+              Registre des activités de traitement (Art. 30) et gestion des consentements.
             </p>
           </div>
         </div>
@@ -147,18 +143,6 @@ export default function AdminGdprPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('email_shield')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded font-anybody font-extrabold uppercase text-xs tracking-wider transition-all sport-skew cursor-pointer ${
-            activeTab === 'email_shield'
-              ? 'bg-primary text-black shadow-[3px_3px_0px_#000]'
-              : 'bg-surface text-foreground/70 hover:text-white hover:bg-surface-high border border-[#353535]'
-          }`}
-        >
-          <Mail className="w-3.5 h-3.5 transform skew-x-8" />
-          <span className="transform skew-x-8">2. Email Shield Sécurisé</span>
-        </button>
-
-        <button
           onClick={() => setActiveTab('stats')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded font-anybody font-extrabold uppercase text-xs tracking-wider transition-all sport-skew cursor-pointer ${
             activeTab === 'stats'
@@ -167,7 +151,7 @@ export default function AdminGdprPage() {
           }`}
         >
           <PieChart className="w-3.5 h-3.5 transform skew-x-8" />
-          <span className="transform skew-x-8">3. Taux d'Opt-in & Consentements</span>
+          <span className="transform skew-x-8">2. Taux d&apos;opt-in &amp; consentements</span>
         </button>
       </div>
 
@@ -233,8 +217,6 @@ export default function AdminGdprPage() {
             ))}
           </div>
         </div>
-      ) : activeTab === 'email_shield' ? (
-        <AdminEmailShield />
       ) : (
         <ConsentsSummaryStatsView stats={stats} />
       )}

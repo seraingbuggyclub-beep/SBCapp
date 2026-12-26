@@ -9,7 +9,8 @@ import {
   togglePinAnnouncement,
 } from '@/modules/announcements/actions';
 import { ClubAnnouncement, AnnouncementFormData, AnnouncementCategory, MemberProfile } from '@/types/models';
-import { EmailAudienceTarget, getEmailTemplateByKey } from '@/modules/emails/actions';
+import { EmailAudienceTarget } from '@/modules/emails/actions';
+import { getEmailTemplateByKey } from '@/modules/emails/template-actions';
 import { renderEmailTemplate } from '@/lib/email/resend';
 import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
 import {
@@ -352,6 +353,7 @@ export default function CommunicationsTab({ canEdit, isSimulated, members = [] }
             initialSubject={emailPreview?.subject || ''}
             initialBody={emailPreview?.body || ''}
             audience={emailAudience}
+            category="CLUB_NEWS"
             memberId={emailAudience === 'single' ? emailMemberId : null}
             onSent={(text) => showMessage('success', text)}
           />

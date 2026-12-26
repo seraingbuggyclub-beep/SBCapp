@@ -40,7 +40,7 @@ const SVG_KEYWORD_RULES: Array<{ keywords: string[]; src: string; order: number 
   { keywords: ['cafe', 'coffee', 'expresso', 'espresso', 'cappuccino'], src: '/images/buvette/cafe.svg', order: 80 },
   { keywords: ['chips paprika', 'paprika'], src: '/images/buvette/chips-paprika.svg', order: 91 },
   { keywords: ['chips sel', 'chips nature', 'chips'], src: '/images/buvette/chips-sel.svg', order: 90 },
-  { keywords: ['gaufre', 'waffle'], src: '/images/buvette/gaufre.svg', order: 95 },
+  { keywords: ['gaufre', 'gauffre', 'waffle'], src: '/images/buvette/gaufre.svg', order: 95 },
   {
     keywords: ['inscription', 'course', 'engagement', 'pilote'],
     src: '/images/buvette/inscription-course.svg',

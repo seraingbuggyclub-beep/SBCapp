@@ -41,6 +41,8 @@ import ReferentPermissionsModal from './ReferentPermissionsModal';
 import MemberKeysManager from './MemberKeysManager';
 import MemberFamilyInfoBlock from './MemberFamilyInfoBlock';
 import MembersPrintModal from './MembersPrintModal';
+import MembersKpiStrip from './MembersKpiStrip';
+import ValidatePilotPaymentModal from './ValidatePilotPaymentModal';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -75,6 +77,8 @@ export default function MembersManagementTab({
   const [qrModalMember, setQrModalMember] = useState<MemberProfile | null>(null);
   const [referentModalMember, setReferentModalMember] = useState<MemberProfile | null>(null);
   const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
+  const [paymentModalMember, setPaymentModalMember] = useState<MemberProfile | null>(null);
+  const [kpiRefreshKey, setKpiRefreshKey] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -264,6 +268,8 @@ export default function MembersManagementTab({
 
   return (
     <div className="space-y-6">
+      <MembersKpiStrip refreshKey={kpiRefreshKey} />
+
       {/* Alertes d'action */}
       {actionSuccess && (
         <div className="p-3 rounded bg-success/15 border border-success/30 text-success text-xs font-mono flex items-center gap-2 animate-fade-in">
@@ -440,80 +446,72 @@ export default function MembersManagementTab({
 
                     {/* Statut de Cotisation & Buvette */}
                     <td className="px-5 py-3.5 space-y-1.5">
-                      {member.role === 'visitor' || member.role === 'daily_member' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-surface text-foreground/50 border-[#353535]">
-                          <span>Sans cotisation</span>
+                      {member.payment_status === 'paid' ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>En ordre</span>
                         </span>
                       ) : (
                         <button
-                          onClick={() => onUpdateStatus(member.id, member.payment_status || 'pending')}
+                          type="button"
+                          onClick={() => setPaymentModalMember(member)}
                           disabled={!canEditMembers}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 ${
-                            member.payment_status === 'paid'
-                              ? 'bg-success/15 text-success border-success/30 hover:bg-success/25'
-                              : member.payment_status === 'expired'
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 disabled:opacity-50 ${
+                            member.payment_status === 'expired'
                               ? 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25'
                               : 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/25'
                           }`}
-                          title="Cliquer pour basculer le statut"
+                          title="Ouvrir la validation de paiement avec date de réception"
                         >
-                          {member.payment_status === 'paid' ? (
-                            <>
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>En ordre</span>
-                            </>
-                          ) : member.payment_status === 'expired' ? (
-                            <>
-                              <XCircle className="w-3 h-3" />
-                              <span>Expiré</span>
-                            </>
+                          {member.payment_status === 'expired' ? (
+                            <XCircle className="w-3 h-3" />
                           ) : (
-                            <>
-                              <AlertTriangle className="w-3 h-3" />
-                              <span>En attente</span>
-                            </>
+                            <AlertTriangle className="w-3 h-3" />
                           )}
+                          <span>
+                            {member.membership_choice === 'annual' || member.role === 'member'
+                              ? 'Valider paiement'
+                              : 'Passer membre'}
+                          </span>
                         </button>
                       )}
 
-                      {(member.role === 'visitor' || member.role === 'daily_member' || member.buvette_status !== 'active') && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
-                            member.buvette_status === 'active'
-                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                              : member.buvette_status === 'suspended'
-                              ? 'bg-secondary/15 text-secondary border-secondary/30'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                          }`}>
-                            <Coffee className="w-2.5 h-2.5" />
-                            {member.buvette_status === 'active'
-                              ? 'Buvette active'
-                              : member.buvette_status === 'suspended'
-                              ? 'Buvette suspendue'
-                              : 'Buvette en attente'}
-                          </span>
-                          {canEditMembers && member.buvette_status !== 'active' && (
-                            <button
-                              type="button"
-                              disabled={buvetteLoadingId === member.id}
-                              onClick={() => handleBuvetteStatusChange(member.id, 'active')}
-                              className="px-2 py-0.5 rounded bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
-                            >
-                              {buvetteLoadingId === member.id ? '...' : 'Activer Buvette'}
-                            </button>
-                          )}
-                          {canEditMembers && member.buvette_status === 'active' && (member.role === 'visitor' || member.role === 'daily_member') && (
-                            <button
-                              type="button"
-                              disabled={buvetteLoadingId === member.id}
-                              onClick={() => handleBuvetteStatusChange(member.id, 'suspended')}
-                              className="px-2 py-0.5 rounded bg-surface hover:bg-secondary/20 border border-[#353535] text-foreground/60 hover:text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
-                            >
-                              Suspendre
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                          member.buvette_status === 'active'
+                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                            : member.buvette_status === 'suspended'
+                            ? 'bg-secondary/15 text-secondary border-secondary/30'
+                            : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        }`}>
+                          <Coffee className="w-2.5 h-2.5" />
+                          {member.buvette_status === 'active'
+                            ? 'Buvette active'
+                            : member.buvette_status === 'suspended'
+                            ? 'Buvette suspendue'
+                            : 'Buvette en attente'}
+                        </span>
+                        {canEditMembers && member.buvette_status !== 'active' && (
+                          <button
+                            type="button"
+                            disabled={buvetteLoadingId === member.id}
+                            onClick={() => handleBuvetteStatusChange(member.id, 'active')}
+                            className="px-2 py-0.5 rounded bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                          >
+                            {buvetteLoadingId === member.id ? '...' : 'Activer Buvette'}
+                          </button>
+                        )}
+                        {canEditMembers && member.buvette_status === 'active' && (
+                          <button
+                            type="button"
+                            disabled={buvetteLoadingId === member.id}
+                            onClick={() => handleBuvetteStatusChange(member.id, 'suspended')}
+                            className="px-2 py-0.5 rounded bg-surface hover:bg-secondary/20 border border-[#353535] text-foreground/60 hover:text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                          >
+                            Suspendre
+                          </button>
+                        )}
+                      </div>
                     </td>
 
                     {/* Rôle & Switcher de Rôle */}
@@ -912,6 +910,20 @@ export default function MembersManagementTab({
           if (onRefreshMembers) {
             onRefreshMembers();
           }
+        }}
+      />
+
+      {/* Modale de Validation de Paiement avec date de valeur */}
+      <ValidatePilotPaymentModal
+        member={paymentModalMember}
+        onClose={() => setPaymentModalMember(null)}
+        onSuccess={() => {
+          setActionSuccess('Paiement validé, statut membre mis à jour et écriture comptable créée.');
+          setKpiRefreshKey((k) => k + 1);
+          if (onRefreshMembers) {
+            onRefreshMembers();
+          }
+          setTimeout(() => setActionSuccess(''), 4000);
         }}
       />
     </div>

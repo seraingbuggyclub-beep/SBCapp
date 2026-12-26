@@ -1,0 +1,201 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { X, CheckCircle2, Calendar, AlertCircle, Banknote } from 'lucide-react';
+import ModalPortal from '@/components/ui/ModalPortal';
+import { MemberProfile, MembershipPricing } from '@/types/models';
+import { calculateMembershipAmount } from '@/modules/payments/utils/pricing';
+import { getPilotPaymentContext, validatePilotPaymentReceived } from '../pilot-payment-actions';
+
+type FormulaType = 'with_fba' | 'without_fba' | 'special';
+type MethodType = 'virement' | 'cash' | 'autre';
+
+interface ValidatePilotPaymentModalProps {
+  member: MemberProfile | null;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export default function ValidatePilotPaymentModal({
+  member,
+  onClose,
+  onSuccess,
+}: ValidatePilotPaymentModalProps) {
+  const currentYear = new Date().getFullYear();
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const [year, setYear] = useState(currentYear);
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+  const [pricing, setPricing] = useState<MembershipPricing | null>(null);
+  const [formula, setFormula] = useState<FormulaType>('with_fba');
+  const [specialRateId, setSpecialRateId] = useState('');
+  const [includesChamp, setIncludesChamp] = useState(false);
+  const [amount, setAmount] = useState('85');
+  const [paymentMethod, setPaymentMethod] = useState<MethodType>('virement');
+  const [receivedDate, setReceivedDate] = useState(todayIso);
+  const [loadingCtx, setLoadingCtx] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!member) return;
+    let active = true;
+    setLoadingCtx(true);
+    setErrorMsg('');
+    getPilotPaymentContext(member.id, year).then((res) => {
+      if (!active) return;
+      setPricing(res.pricing);
+      if (res.payment) {
+        setPaymentId(res.payment.id);
+        setFormula(res.payment.formula);
+        setSpecialRateId(res.payment.special_rate_id || '');
+        setIncludesChamp(Boolean(res.payment.includes_belgian_championship));
+        setAmount(String(Number(res.payment.amount || 0)));
+        const m = res.payment.payment_method;
+        if (m === 'virement' || m === 'cash' || m === 'autre') setPaymentMethod(m);
+      } else {
+        setPaymentId(null);
+        const calc = calculateMembershipAmount(res.pricing, {
+          formula: 'with_fba',
+          includesChampionship: false,
+        });
+        setFormula('with_fba');
+        setSpecialRateId('');
+        setIncludesChamp(false);
+        setAmount(String(calc.total));
+      }
+      setLoadingCtx(false);
+    });
+    return () => { active = false; };
+  }, [member, year]);
+
+  const recalc = (f: FormulaType, srId: string, champ: boolean) => {
+    if (!pricing) return;
+    const calc = calculateMembershipAmount(pricing, {
+      formula: f,
+      specialRateId: srId || undefined,
+      includesChampionship: champ,
+    });
+    setAmount(String(calc.total));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!member) return;
+    setSubmitting(true);
+    setErrorMsg('');
+    const res = await validatePilotPaymentReceived({
+      memberId: member.id,
+      paymentId,
+      year,
+      formula,
+      specialRateId: formula === 'special' ? specialRateId || null : null,
+      amount: Number(amount),
+      paymentMethod,
+      receivedDate,
+      includesChampionship: includesChamp,
+    });
+    setSubmitting(false);
+    if (!res.success) {
+      setErrorMsg(res.error || 'Erreur lors de la validation.');
+      return;
+    }
+    onSuccess();
+    onClose();
+  };
+
+  if (!member) return null;
+
+  return (
+    <ModalPortal isOpen={Boolean(member)} onClose={onClose}>
+      <div className="w-full max-w-md bg-[#0f0f0f] border border-[#353535] rounded-2xl overflow-hidden shadow-2xl">
+        <div className="p-4 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
+          <div className="flex items-center gap-2">
+            <Banknote className="w-5 h-5 text-primary" />
+            <div>
+              <h3 className="font-anybody font-black text-base uppercase text-white sport-skew">Valider paiement reçu</h3>
+              <p className="text-[11px] font-mono text-foreground/60">{member.last_name?.toUpperCase()} {member.first_name}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-1 text-foreground/50 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 font-mono text-xs">
+          {errorMsg && (
+            <div className="p-2.5 rounded-lg bg-secondary/15 border border-secondary/40 text-secondary flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" /><span>{errorMsg}</span>
+            </div>
+          )}
+
+          {loadingCtx ? (
+            <p className="text-foreground/50 text-center py-6">Chargement du tarif...</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="text-[10px] text-foreground/60 uppercase">Saison</span>
+                  <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white">
+                    <option value={currentYear}>{currentYear}</option>
+                    <option value={currentYear + 1}>{currentYear + 1}</option>
+                    <option value={currentYear - 1}>{currentYear - 1}</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[10px] text-foreground/60 uppercase flex items-center gap-1"><Calendar className="w-3 h-3 text-primary" /> Date de réception</span>
+                  <input type="date" value={receivedDate} onChange={(e) => setReceivedDate(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white" />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] text-foreground/60 uppercase">Formule</span>
+                <select value={formula} onChange={(e) => { const n = e.target.value as FormulaType; setFormula(n); recalc(n, specialRateId, includesChamp); }} className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white">
+                  <option value="with_fba">Cotisation + Assurance FBA</option>
+                  <option value="without_fba">Cotisation Seule (Licence FBA)</option>
+                  <option value="special">Tarif Spécial</option>
+                </select>
+              </label>
+
+              {formula === 'special' && pricing?.special_rates?.length ? (
+                <label className="block space-y-1">
+                  <span className="text-[10px] text-foreground/60 uppercase">Tarif spécial</span>
+                  <select value={specialRateId} onChange={(e) => { setSpecialRateId(e.target.value); recalc(formula, e.target.value, includesChamp); }} className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white">
+                    <option value="">Sélectionner...</option>
+                    {pricing.special_rates.map((r) => <option key={r.id} value={r.id}>{r.label} ({r.amount} €)</option>)}
+                  </select>
+                </label>
+              ) : null}
+
+              <label className="flex items-center gap-2 text-foreground/80 cursor-pointer">
+                <input type="checkbox" checked={includesChamp} onChange={(e) => { setIncludesChamp(e.target.checked); recalc(formula, specialRateId, e.target.checked); }} className="accent-primary" />
+                <span>Option Championnat de Belgique</span>
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="text-[10px] text-foreground/60 uppercase">Montant (€)</span>
+                  <input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white font-bold" />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[10px] text-foreground/60 uppercase">Mode</span>
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as MethodType)} className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white">
+                    <option value="virement">Virement</option>
+                    <option value="cash">Espèces</option>
+                    <option value="autre">Autre</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#292929]">
+                <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-lg border border-[#353535] text-foreground/70 hover:text-white cursor-pointer">Annuler</button>
+                <button type="submit" disabled={submitting} className="premium-btn text-xs px-4 py-2 flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="transform skew-x-8">{submitting ? 'Validation...' : 'Valider paiement'}</span>
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      </div>
+    </ModalPortal>
+  );
+}

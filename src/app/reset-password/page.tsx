@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { KeyRound, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { strongPasswordSchema, isStrongPassword } from '@/modules/members/schemas/password.schema';
+import PasswordStrengthIndicator from '@/modules/members/components/PasswordStrengthIndicator';
 
 const resetPasswordSchema = z
   .object({
-    password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères.'),
-    confirmPassword: z.string().min(8, 'La confirmation doit contenir au moins 8 caractères.'),
+    password: strongPasswordSchema,
+    confirmPassword: z.string().min(1, 'Veuillez confirmer le nouveau mot de passe.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],
@@ -124,7 +126,7 @@ export default function ResetPasswordPage() {
     }, 1800);
   };
 
-  const passwordsMatch = password.length >= 8 && password === confirmPassword;
+  const passwordsMatch = isStrongPassword(password) && password === confirmPassword;
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
@@ -192,6 +194,7 @@ export default function ResetPasswordPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrengthIndicator password={password} />
             </div>
 
             <div>

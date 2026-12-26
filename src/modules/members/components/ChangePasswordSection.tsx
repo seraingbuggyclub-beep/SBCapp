@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { z } from 'zod';
 import { Lock, KeyRound, Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { strongPasswordSchema, isStrongPassword } from '../schemas/password.schema';
+import PasswordStrengthIndicator from './PasswordStrengthIndicator';
 
 const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Veuillez saisir votre mot de passe actuel.'),
-    newPassword: z.string().min(8, 'Le nouveau mot de passe doit contenir au moins 8 caractères.'),
-    confirmPassword: z.string().min(8, 'La confirmation doit contenir au moins 8 caractères.'),
+    newPassword: strongPasswordSchema,
+    confirmPassword: z.string().min(1, 'Veuillez confirmer le nouveau mot de passe.'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     path: ['confirmPassword'],
@@ -32,7 +34,7 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
 
   const canSubmit =
     currentPassword.length > 0 &&
-    newPassword.length >= 8 &&
+    isStrongPassword(newPassword) &&
     newPassword === confirmPassword &&
     !submitting;
 
@@ -100,13 +102,13 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
   };
 
   return (
-    <div className="mt-8 pt-6 border-t border-[#353535] space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-primary">
-          <Lock className="w-4 h-4" />
-          <h4 className="font-anybody font-bold text-sm uppercase tracking-wider text-white">
-            4. Sécurité &amp; mot de passe
-          </h4>
+    <div className="mt-6 premium-card p-6 md:p-8 rounded-lg border border-[#353535] space-y-5">
+      <div className="flex items-center justify-between gap-2 border-b border-[#353535] pb-4">
+        <div className="flex items-center gap-2.5">
+          <Lock className="w-5 h-5 text-primary" />
+          <h3 className="font-anybody font-black text-xl uppercase tracking-tight sport-skew text-white">
+            Sécurité &amp; mot de passe
+          </h3>
         </div>
         <button
           type="button"
@@ -171,6 +173,7 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
                 className="w-full bg-background border border-[#353535] rounded pl-8 pr-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-sans"
               />
             </div>
+            <PasswordStrengthIndicator password={newPassword} />
           </div>
 
           <div>
@@ -198,24 +201,24 @@ export default function ChangePasswordSection({ email }: ChangePasswordSectionPr
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-4 pt-3">
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="w-full sm:w-auto premium-btn text-xs px-8 py-3 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <Lock className="w-4 h-4" />
+            <span className="transform skew-x-8">
+              {submitting ? 'Mise à jour...' : 'Mettre à jour le mot de passe'}
+            </span>
+          </button>
+
           <Link
             href="/forgot-password"
             className="text-[11px] font-mono text-foreground/50 hover:text-primary transition-colors"
           >
             Mot de passe oublié ?
           </Link>
-
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="premium-btn text-xs px-5 py-2 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span className="transform skew-x-8">
-              {submitting ? 'Mise à jour...' : 'Mettre à jour le mot de passe'}
-            </span>
-          </button>
         </div>
       </form>
     </div>

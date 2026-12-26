@@ -165,7 +165,8 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
   };
 
   return (
-    <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535] space-y-6">
+    <>
+      <div className="premium-card p-6 md:p-8 rounded-lg border border-[#353535] space-y-6">
       <div className="flex items-center justify-between border-b border-[#353535] pb-4">
         <div className="flex items-center gap-2.5">
           <User className="w-5 h-5 text-primary" />
@@ -527,8 +528,9 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
           </button>
         </div>
       </form>
-
-      {member?.email && <ChangePasswordSection email={member.email} />}
     </div>
+
+    {member?.email && <ChangePasswordSection email={member.email} />}
+    </>
   );
 }

@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { createMemberProfileSchema, SignUpRole } from '../schemas/auth.schema';
+import { strongPasswordSchema, isStrongPassword } from '../schemas/password.schema';
+import PasswordStrengthIndicator from './PasswordStrengthIndicator';
 import { checkBlacklistStatus } from '@/modules/admin/blacklist-actions';
 import { getActivePublicMembershipPricing } from '@/modules/payments/actions';
 import { isMinorAge } from '../utils/age';
@@ -131,6 +133,11 @@ export default function AuthForm() {
 
       if (!preValidation.success) {
         throw new Error(preValidation.error.issues[0]?.message || 'Veuillez vérifier les champs saisis.');
+      }
+
+      const pwdCheck = strongPasswordSchema.safeParse(password);
+      if (!pwdCheck.success) {
+        throw new Error(pwdCheck.error.issues[0]?.message || 'Mot de passe trop faible.');
       }
 
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -298,7 +305,7 @@ export default function AuthForm() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {!isSignUp && (
+            {!isSignUp ? (
               <div className="flex justify-end mt-1.5">
                 <Link
                   href="/forgot-password"
@@ -307,13 +314,15 @@ export default function AuthForm() {
                   Mot de passe oublié ?
                 </Link>
               </div>
+            ) : (
+              <PasswordStrengthIndicator password={password} />
             )}
           </div>
         </div>
 
         {isSignUp && <SignUpFields role={regRole} state={fields} onChange={updateField} />}
 
-        <button type="submit" disabled={loading} className="w-full premium-btn text-sm flex items-center justify-center gap-2 mt-5 cursor-pointer disabled:opacity-50">
+        <button type="submit" disabled={loading || (isSignUp && !isStrongPassword(password))} className="w-full premium-btn text-sm flex items-center justify-center gap-2 mt-5 cursor-pointer disabled:opacity-50">
           <span className="transform skew-x-8 flex items-center gap-2">
             {isSignUp ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
             {loading ? 'Chargement...' : isSignUp ? "S'inscrire" : 'Se connecter'}

@@ -45,11 +45,11 @@ import MembersPrintModal from './MembersPrintModal';
 import MembersKpiStrip from './MembersKpiStrip';
 import ValidatePilotPaymentModal from './ValidatePilotPaymentModal';
 import PilotTreasuryActions from './PilotTreasuryActions';
-import { TreasuryFbaPendingBanner } from './TreasuryFbaAlertBadge';
+import { TreasuryFbaPendingBanner, FbaAlertPilotItem } from './TreasuryFbaAlertBadge';
 import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
 import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions';
-import { FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
+import { FBA_STATUS_LABELS, FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -88,6 +88,7 @@ export default function MembersManagementTab({
   const [kpiRefreshKey, setKpiRefreshKey] = useState<number>(0);
   const [paymentsByMember, setPaymentsByMember] = useState<Record<string, MembershipPaymentItem>>({});
   const [fbaPendingCount, setFbaPendingCount] = useState<number>(0);
+  const [fbaPendingUserIds, setFbaPendingUserIds] = useState<string[]>([]);
   const [lastFbaSyncRun, setLastFbaSyncRun] = useState<FbaSyncRunSummary | null>(null);
 
   React.useEffect(() => {
@@ -96,20 +97,34 @@ export default function MembersManagementTab({
       if (!active) return;
       setPaymentsByMember(res.byMember);
       setFbaPendingCount(res.fbaPendingCount);
+      setFbaPendingUserIds(res.fbaPendingUserIds);
       setLastFbaSyncRun(syncRun);
     });
     return () => { active = false; };
   }, [kpiRefreshKey, members.length]);
 
-  const fbaAlertCounts = useMemo(() => {
+  const fbaAlertSummary = useMemo(() => {
     let missingCount = 0;
     let mismatchCount = 0;
+    const pendingSet = new Set(fbaPendingUserIds);
+    const pilots: FbaAlertPilotItem[] = [];
+
     for (const m of members) {
-      if (m.fba_verification_status === 'missing_from_registry') missingCount += 1;
-      else if (isFbaAlertStatus(m.fba_verification_status)) mismatchCount += 1;
+      const fullName = `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email || 'Pilote';
+      const status = m.fba_verification_status;
+      if (status === 'missing_from_registry') {
+        missingCount += 1;
+        pilots.push({ id: m.id, fullName, reason: 'Disparue', severity: 'missing' });
+      } else if (isFbaAlertStatus(status)) {
+        mismatchCount += 1;
+        pilots.push({ id: m.id, fullName, reason: FBA_STATUS_LABELS[status], severity: 'warning' });
+      } else if (pendingSet.has(m.id)) {
+        pilots.push({ id: m.id, fullName, reason: 'Paiement à contrôler', severity: 'warning' });
+      }
     }
-    return { missingCount, mismatchCount };
-  }, [members]);
+
+    return { missingCount, mismatchCount, pilots };
+  }, [members, fbaPendingUserIds]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -302,8 +317,13 @@ export default function MembersManagementTab({
     <div className="space-y-6">
       <TreasuryFbaPendingBanner
         count={fbaPendingCount}
-        missingCount={fbaAlertCounts.missingCount}
-        mismatchCount={fbaAlertCounts.mismatchCount}
+        missingCount={fbaAlertSummary.missingCount}
+        mismatchCount={fbaAlertSummary.mismatchCount}
+        alertPilots={fbaAlertSummary.pilots}
+        onSelectPilot={(pilotName) => {
+          setRoleFilter('all');
+          setSearchQuery(pilotName);
+        }}
         lastSyncRun={lastFbaSyncRun}
       />
       <MembersKpiStrip refreshKey={kpiRefreshKey} />

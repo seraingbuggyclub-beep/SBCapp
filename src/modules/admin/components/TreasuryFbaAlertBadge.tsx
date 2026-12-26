@@ -1,14 +1,23 @@
 'use client';
 
 import React from 'react';
-import { ShieldAlert, ShieldCheck, AlertTriangle, Clock } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, AlertTriangle, Clock, Search } from 'lucide-react';
 import { FbaVerificationStatus } from '@/types/models';
 import { FbaSyncRunSummary } from '@/modules/members/fba/fba-schemas';
+
+export interface FbaAlertPilotItem {
+  id: string;
+  fullName: string;
+  reason: string;
+  severity: 'missing' | 'warning';
+}
 
 interface TreasuryFbaPendingBannerProps {
   count: number;
   missingCount?: number;
   mismatchCount?: number;
+  alertPilots?: FbaAlertPilotItem[];
+  onSelectPilot?: (pilotName: string) => void;
   lastSyncRun?: FbaSyncRunSummary | null;
 }
 
@@ -16,44 +25,89 @@ export function TreasuryFbaPendingBanner({
   count,
   missingCount = 0,
   mismatchCount = 0,
+  alertPilots = [],
+  onSelectPilot,
   lastSyncRun = null,
 }: TreasuryFbaPendingBannerProps) {
-  const totalAlerts = Math.max(count, missingCount + mismatchCount);
+  const totalAlerts = Math.max(alertPilots.length, count, missingCount + mismatchCount);
 
   return (
     <div className="space-y-2">
       {totalAlerts > 0 && (
-        <div className="p-3.5 rounded-xl bg-yellow-500/15 border border-yellow-500/40 text-yellow-300 font-mono text-xs flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <strong className="uppercase text-yellow-400 block">
-              Contrôle FBA requis ({totalAlerts} dossier{totalAlerts > 1 ? 's' : ''})
-            </strong>
-            <span className="block text-[11px] text-foreground/85">
-              {missingCount > 0 && (
-                <>
-                  <strong className="text-secondary">
-                    {missingCount} numéro{missingCount > 1 ? 's' : ''} disparu{missingCount > 1 ? 's' : ''} du registre
-                  </strong>
-                  {' • '}
-                </>
-              )}
-              {mismatchCount > 0 && (
-                <>
+        <div className="p-3.5 rounded-xl bg-yellow-500/15 border border-yellow-500/40 text-yellow-300 font-mono text-xs space-y-2.5">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <strong className="uppercase text-yellow-400 block">
+                Contrôle FBA requis ({totalAlerts} dossier{totalAlerts > 1 ? 's' : ''})
+              </strong>
+              <span className="block text-[11px] text-foreground/85">
+                {missingCount > 0 && (
+                  <>
+                    <strong className="text-secondary">
+                      {missingCount} numéro{missingCount > 1 ? 's' : ''} disparu{missingCount > 1 ? 's' : ''} du registre
+                    </strong>
+                    {' • '}
+                  </>
+                )}
+                {mismatchCount > 0 && (
+                  <>
+                    <span>
+                      {mismatchCount} écart{mismatchCount > 1 ? 's' : ''} / introuvable{mismatchCount > 1 ? 's' : ''}
+                    </span>
+                    {' • '}
+                  </>
+                )}
+                {count > 0 && (
                   <span>
-                    {mismatchCount} écart{mismatchCount > 1 ? 's' : ''} / introuvable{mismatchCount > 1 ? 's' : ''}
+                    {count} paiement{count > 1 ? 's' : ''} saison active en attente de contrôle
                   </span>
-                  {' • '}
-                </>
-              )}
-              {count > 0 && (
-                <span>
-                  {count} paiement{count > 1 ? 's' : ''} saison active en attente de contrôle
-                </span>
-              )}
-              . Les licences valides d&apos;autres clubs sont acceptées et leur club réel s&apos;affiche sous chaque matricule. Toute interdiction de piste reste une décision manuelle du comité.
-            </span>
+                )}
+                . Les licences valides d&apos;autres clubs sont acceptées et leur club réel s&apos;affiche sous chaque matricule. Toute interdiction de piste reste une décision manuelle du comité.
+              </span>
+            </div>
           </div>
+
+          {alertPilots.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pl-8">
+              {alertPilots.map((pilot) => {
+                const isMissing = pilot.severity === 'missing';
+                const chipClass = isMissing
+                  ? 'bg-secondary/20 border-secondary/50 text-white hover:bg-secondary/35'
+                  : 'bg-background/60 border-yellow-500/40 text-foreground/90 hover:bg-yellow-500/20';
+
+                if (onSelectPilot) {
+                  return (
+                    <button
+                      key={pilot.id}
+                      type="button"
+                      onClick={() => onSelectPilot(pilot.fullName)}
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-mono transition-colors cursor-pointer ${chipClass}`}
+                      title={`Filtrer sur ${pilot.fullName}`}
+                    >
+                      <Search className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                      <span className="font-bold">{pilot.fullName}</span>
+                      <span className={isMissing ? 'text-secondary' : 'text-yellow-300'}>
+                        {pilot.reason}
+                      </span>
+                    </button>
+                  );
+                }
+
+                return (
+                  <span
+                    key={pilot.id}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-mono ${chipClass}`}
+                  >
+                    <span className="font-bold">{pilot.fullName}</span>
+                    <span className={isMissing ? 'text-secondary' : 'text-yellow-300'}>
+                      {pilot.reason}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

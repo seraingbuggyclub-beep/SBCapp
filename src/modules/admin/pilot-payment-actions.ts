@@ -61,11 +61,12 @@ export async function getPilotesKpis(
 export async function getPilotPaymentsByMemberMap(): Promise<{
   byMember: Record<string, MembershipPaymentItem>;
   fbaPendingCount: number;
+  fbaPendingUserIds: string[];
 }> {
   try {
     const supabase = await createClient();
     const auth = await assertAdmin(supabase);
-    if (!auth.authorized) return { byMember: {}, fbaPendingCount: 0 };
+    if (!auth.authorized) return { byMember: {}, fbaPendingCount: 0, fbaPendingUserIds: [] };
 
     const { data, error } = await supabase
       .from('membership_payments')
@@ -73,9 +74,10 @@ export async function getPilotPaymentsByMemberMap(): Promise<{
       .order('year', { ascending: false })
       .order('created_at', { ascending: false });
 
-    if (error || !data) return { byMember: {}, fbaPendingCount: 0 };
+    if (error || !data) return { byMember: {}, fbaPendingCount: 0, fbaPendingUserIds: [] };
     const rows = data as unknown as MembershipPaymentItem[];
     const byMember: Record<string, MembershipPaymentItem> = {};
+    const fbaPendingUserIds: string[] = [];
     let fbaPendingCount = 0;
 
     const currentYear = new Date().getFullYear();
@@ -84,12 +86,13 @@ export async function getPilotPaymentsByMemberMap(): Promise<{
         byMember[r.user_id] = r;
         if (r.year >= currentYear && r.fba_verification_status === 'unverified_pending_review') {
           fbaPendingCount += 1;
+          fbaPendingUserIds.push(r.user_id);
         }
       }
     }
-    return { byMember, fbaPendingCount };
+    return { byMember, fbaPendingCount, fbaPendingUserIds };
   } catch {
-    return { byMember: {}, fbaPendingCount: 0 };
+    return { byMember: {}, fbaPendingCount: 0, fbaPendingUserIds: [] };
   }
 }
 

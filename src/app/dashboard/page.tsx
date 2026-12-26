@@ -171,6 +171,8 @@ export default function DashboardPage() {
         isPaid={isPaid}
         hasAgreements={hasAgreements}
         memberPayment={dash.memberPayment}
+        latestFbaSyncAt={dash.latestFbaSyncAt}
+        onFbaWarningAcknowledged={refreshAuth}
         onOpenPayment={(forPendingYear) => {
           if (forPendingYear) {
             dash.setPaymentTargetYear(

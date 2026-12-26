@@ -78,9 +78,14 @@ export async function getPilotPaymentsByMemberMap(): Promise<{
     const byMember: Record<string, MembershipPaymentItem> = {};
     let fbaPendingCount = 0;
 
+    const currentYear = new Date().getFullYear();
     for (const r of rows) {
-      if (r.fba_verification_status === 'unverified_pending_review') fbaPendingCount += 1;
-      if (!byMember[r.user_id]) byMember[r.user_id] = r;
+      if (!byMember[r.user_id]) {
+        byMember[r.user_id] = r;
+        if (r.year >= currentYear && r.fba_verification_status === 'unverified_pending_review') {
+          fbaPendingCount += 1;
+        }
+      }
     }
     return { byMember, fbaPendingCount };
   } catch {

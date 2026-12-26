@@ -46,7 +46,10 @@ import MembersKpiStrip from './MembersKpiStrip';
 import ValidatePilotPaymentModal from './ValidatePilotPaymentModal';
 import PilotTreasuryActions from './PilotTreasuryActions';
 import { TreasuryFbaPendingBanner } from './TreasuryFbaAlertBadge';
+import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
+import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions';
+import { FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -85,16 +88,28 @@ export default function MembersManagementTab({
   const [kpiRefreshKey, setKpiRefreshKey] = useState<number>(0);
   const [paymentsByMember, setPaymentsByMember] = useState<Record<string, MembershipPaymentItem>>({});
   const [fbaPendingCount, setFbaPendingCount] = useState<number>(0);
+  const [lastFbaSyncRun, setLastFbaSyncRun] = useState<FbaSyncRunSummary | null>(null);
 
   React.useEffect(() => {
     let active = true;
-    getPilotPaymentsByMemberMap().then((res) => {
+    Promise.all([getPilotPaymentsByMemberMap(), getLatestFbaSyncRunAdmin()]).then(([res, syncRun]) => {
       if (!active) return;
       setPaymentsByMember(res.byMember);
       setFbaPendingCount(res.fbaPendingCount);
+      setLastFbaSyncRun(syncRun);
     });
     return () => { active = false; };
   }, [kpiRefreshKey, members.length]);
+
+  const fbaAlertCounts = useMemo(() => {
+    let missingCount = 0;
+    let mismatchCount = 0;
+    for (const m of members) {
+      if (m.fba_verification_status === 'missing_from_registry') missingCount += 1;
+      else if (isFbaAlertStatus(m.fba_verification_status)) mismatchCount += 1;
+    }
+    return { missingCount, mismatchCount };
+  }, [members]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -138,6 +153,7 @@ export default function MembersManagementTab({
         setActionError(res.error || 'Erreur lors de la synchronisation globale FBA');
       } else {
         setActionSuccess(res.message || `${res.updatedCount} licences FBA synchronisées.`);
+        setKpiRefreshKey((k) => k + 1);
         if (onRefreshMembers) {
           onRefreshMembers();
         }
@@ -284,7 +300,12 @@ export default function MembersManagementTab({
 
   return (
     <div className="space-y-6">
-      <TreasuryFbaPendingBanner count={fbaPendingCount} />
+      <TreasuryFbaPendingBanner
+        count={fbaPendingCount}
+        missingCount={fbaAlertCounts.missingCount}
+        mismatchCount={fbaAlertCounts.mismatchCount}
+        lastSyncRun={lastFbaSyncRun}
+      />
       <MembersKpiStrip refreshKey={kpiRefreshKey} />
 
       {/* Alertes d'action */}
@@ -431,34 +452,15 @@ export default function MembersManagementTab({
                       )}
                     </td>
 
-                    {/* Licence */}
+                    {/* Licence & Club FBA réel */}
                     <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        {member.license_number || member.fba_license_number ? (
-                          <span className="font-bold text-white bg-surface px-2 py-0.5 rounded border border-[#353535] text-[11px]">
-                            {formatLicenseBadge(member.fba_license_number || member.license_number)}
-                          </span>
-                        ) : (
-                          <span className="text-foreground/30 italic text-[11px]">Aucune</span>
-                        )}
-
-                        {canEditMembers && (
-                          <button
-                            type="button"
-                            onClick={() => handleSyncMemberFba(member.id)}
-                            disabled={syncingMemberId === member.id}
-                            className="p-1 rounded hover:bg-primary/15 text-foreground/40 hover:text-primary transition-colors cursor-pointer"
-                            title="Synchroniser la licence FBA de ce membre"
-                          >
-                            <RefreshCw className={`w-3 h-3 ${syncingMemberId === member.id ? 'animate-spin text-primary' : ''}`} />
-                          </button>
-                        )}
-                      </div>
-                      {member.fba_synced_at && (
-                        <div className="text-[9px] text-success mt-0.5">
-                          <span>✓ Synchro {new Date(member.fba_synced_at).toLocaleDateString('fr-BE')}</span>
-                        </div>
-                      )}
+                      <MemberFbaCell
+                        member={member}
+                        canEditMembers={canEditMembers}
+                        isSyncing={syncingMemberId === member.id}
+                        onSync={handleSyncMemberFba}
+                        formatLicenseBadge={formatLicenseBadge}
+                      />
                     </td>
 
                     {/* Statut de Cotisation & Buvette */}

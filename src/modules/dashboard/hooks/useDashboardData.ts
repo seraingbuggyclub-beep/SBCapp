@@ -15,6 +15,7 @@ import {
   MembershipPricing,
   getErrorMessage,
 } from '@/types/models';
+import { getLatestSuccessfulFbaSyncAt } from '@/modules/members/fba/fba-ack-actions';
 import { MemberRegistrationItem } from '../components/DashboardEventsAndDocs';
 
 interface UseDashboardDataParams {
@@ -43,6 +44,7 @@ export function useDashboardData({
   const [memberPayment, setMemberPayment] = useState<MembershipPaymentItem | null>(null);
   const [nextYearPayment, setNextYearPayment] = useState<MembershipPaymentItem | null>(null);
   const [nextYearPricing, setNextYearPricing] = useState<MembershipPricing | null>(null);
+  const [latestFbaSyncAt, setLatestFbaSyncAt] = useState<string | null>(null);
 
   const isMountedRef = useRef(true);
   const autoOpenedPaymentRef = useRef(false);
@@ -104,11 +106,13 @@ export function useDashboardData({
       getMemberMembershipPayment(activeUserId, currentYear + 1),
       getClubMembershipPricing(currentYear + 1),
       getActivePublicMembershipPricing(),
-    ]).then(([curRes, nextRes, nextPricingRes, activePublicRes]) => {
+      getLatestSuccessfulFbaSyncAt(),
+    ]).then(([curRes, nextRes, nextPricingRes, activePublicRes, fbaSyncAt]) => {
       if (!isMountedRef.current) return;
       setMemberPayment(curRes.data);
       setNextYearPayment(nextRes.data);
       setNextYearPricing(nextPricingRes.data);
+      setLatestFbaSyncAt(fbaSyncAt);
       const targetActiveYear = activePublicRes.data?.year || currentYear;
       setActivePublicYear(targetActiveYear);
       setPaymentTargetYear(targetActiveYear);
@@ -163,5 +167,6 @@ export function useDashboardData({
     memberPayment,
     nextYearPayment,
     nextYearPricing,
+    latestFbaSyncAt,
   };
 }

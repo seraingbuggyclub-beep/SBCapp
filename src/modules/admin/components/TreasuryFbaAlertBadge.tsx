@@ -1,23 +1,85 @@
 'use client';
 
 import React from 'react';
-import { ShieldAlert, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, AlertTriangle, Clock } from 'lucide-react';
 import { FbaVerificationStatus } from '@/types/models';
+import { FbaSyncRunSummary } from '@/modules/members/fba/fba-schemas';
 
-export function TreasuryFbaPendingBanner({ count }: { count: number }) {
-  if (count <= 0) return null;
+interface TreasuryFbaPendingBannerProps {
+  count: number;
+  missingCount?: number;
+  mismatchCount?: number;
+  lastSyncRun?: FbaSyncRunSummary | null;
+}
+
+export function TreasuryFbaPendingBanner({
+  count,
+  missingCount = 0,
+  mismatchCount = 0,
+  lastSyncRun = null,
+}: TreasuryFbaPendingBannerProps) {
+  const totalAlerts = Math.max(count, missingCount + mismatchCount);
 
   return (
-    <div className="p-3.5 rounded-xl bg-yellow-500/15 border border-yellow-500/40 text-yellow-300 font-mono text-xs flex items-center gap-3">
-      <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0" />
-      <div>
-        <strong className="uppercase text-yellow-400">
-          Contrôle FBA requis ({count} dossier{count > 1 ? 's' : ''})
-        </strong>
-        <span className="block text-[11px] text-foreground/80">
-          {count} pilote{count > 1 ? 's ont' : ' a'} choisi la cotisation sans FBA avec une licence non trouvée automatiquement. Vérifiez leur affiliation sur fba-rc.be ou réclamez le complément d&apos;assurance.
-        </span>
-      </div>
+    <div className="space-y-2">
+      {totalAlerts > 0 && (
+        <div className="p-3.5 rounded-xl bg-yellow-500/15 border border-yellow-500/40 text-yellow-300 font-mono text-xs flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <strong className="uppercase text-yellow-400 block">
+              Contrôle FBA requis ({totalAlerts} dossier{totalAlerts > 1 ? 's' : ''})
+            </strong>
+            <span className="block text-[11px] text-foreground/85">
+              {missingCount > 0 && (
+                <>
+                  <strong className="text-secondary">
+                    {missingCount} numéro{missingCount > 1 ? 's' : ''} disparu{missingCount > 1 ? 's' : ''} du registre
+                  </strong>
+                  {' • '}
+                </>
+              )}
+              {mismatchCount > 0 && (
+                <>
+                  <span>
+                    {mismatchCount} écart{mismatchCount > 1 ? 's' : ''} / introuvable{mismatchCount > 1 ? 's' : ''}
+                  </span>
+                  {' • '}
+                </>
+              )}
+              {count > 0 && (
+                <span>
+                  {count} paiement{count > 1 ? 's' : ''} saison active en attente de contrôle
+                </span>
+              )}
+              . Les licences valides d&apos;autres clubs sont acceptées et leur club réel s&apos;affiche sous chaque matricule. Toute interdiction de piste reste une décision manuelle du comité.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {lastSyncRun && (
+        <div className="px-3 py-2 rounded-lg bg-surface-dim border border-[#353535] text-[10px] font-mono text-foreground/60 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1">
+            <Clock className="w-3 h-3 text-primary" />
+            Dernier scan ({lastSyncRun.trigger_type === 'cron' ? 'auto mensuel' : 'manuel'}) :{' '}
+            <strong className="text-foreground/85">
+              {new Date(lastSyncRun.finished_at || lastSyncRun.started_at).toLocaleString('fr-BE')}
+            </strong>
+          </span>
+          {lastSyncRun.status === 'success' ? (
+            <span>
+              {lastSyncRun.registry_total} licences / {lastSyncRun.clubs_count} clubs •{' '}
+              <span className="text-green-400">{lastSyncRun.verified_count} OK</span> •{' '}
+              <span className="text-yellow-300">{lastSyncRun.mismatch_count} écart(s)</span> •{' '}
+              <span className="text-secondary">{lastSyncRun.missing_count} disparue(s)</span>
+            </span>
+          ) : (
+            <span className="text-secondary">
+              Échec : {lastSyncRun.error_message || 'registre indisponible'}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

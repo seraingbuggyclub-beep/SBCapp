@@ -58,6 +58,20 @@ export interface MemberProfile extends Omit<MemberRow, 'permissions' | 'referent
   buvette_status: BuvetteStatus;
   permissions?: ModulePermissionsMap | null;
   referent_permissions?: ReferentPermissions | null;
+  fba_club_name?: string | null;
+  fba_member_type?: string | null;
+  fba_verification_status?:
+    | 'unknown'
+    | 'verified'
+    | 'name_mismatch'
+    | 'license_mismatch'
+    | 'ambiguous'
+    | 'not_found'
+    | 'missing_from_registry';
+  fba_missing_since?: string | null;
+  fba_last_error_detail?: string | null;
+  fba_warning_ack_at?: string | null;
+  fba_warning_ack_status?: string | null;
 }
 
 export interface MemberProfileUpdateInput {

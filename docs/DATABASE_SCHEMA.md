@@ -231,3 +231,25 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - `official_document_acceptances` : `SELECT` propriétaire ou admin ; `INSERT` propriétaire autorisé uniquement sur la `current_version` d'un document `'publie'`.
 5. **Initialisation :**
    - ROI et Charte de bienveillance insérés en v1 **`'brouillon'`** (`has_draft = true`, format `A3 portrait`, aucune notification). Le ROI intègre le marqueur dynamique `{{LISTE_REFERENTS}}`.
+
+---
+
+## 17. Vérification FBA v2 & Cron Mensuel (`supabase/migration_fba_verification_v2.sql`)
+
+1. **Nouvelles colonnes sur `public.sbc_members` :**
+   - `fba_club_name` (`text`) : nom officiel exact du club retourné par `fba-rc.be` (plus aucun mapping codé en dur).
+   - `fba_member_type` (`text`) : type d'affiliation (`full`, etc.).
+   - `fba_verification_status` (`text NOT NULL DEFAULT 'unknown'`, `CHECK IN ('unknown', 'verified', 'name_mismatch', 'license_mismatch', 'ambiguous', 'not_found', 'missing_from_registry')`), indexé.
+   - `fba_missing_since` (`timestamptz`) : première date constatée de disparition d'une licence précédemment vérifiée.
+   - `fba_last_error_detail` (`text`) : détail factuel de l'anomalie (écart nom/numéro, homonymes).
+   - `fba_warning_ack_at` (`timestamptz`) et `fba_warning_ack_status` (`text`) : traçabilité de prise de connaissance du bandeau pilote.
+2. **Table d'audit `public.fba_sync_runs` :**
+   - Journalise chaque exécution (`trigger_type`: `'manual' | 'cron'`, `status`: `'running' | 'success' | 'partial' | 'failed'`, `registry_total`, `clubs_count`, `checked_count`, `verified_count`, `mismatch_count`, `missing_count`, `error_message`, `triggered_by`, `started_at`, `finished_at`).
+   - RLS activée : `SELECT` et `ALL` réservés à `public.is_sbc_admin()`.
+3. **RPC `public.get_latest_fba_sync_at()` :**
+   - `STABLE SECURITY DEFINER`, `EXECUTE` réservé à `authenticated`.
+   - Expose uniquement `finished_at` du dernier scan `'success'` afin de réafficher mensuellement le bandeau pilote sans ouvrir la lecture de `fba_sync_runs`.
+4. **Durcissement `public.sbc_protect_sensitive_member_columns()` :**
+   - Verrouille désormais `fba_license_number`, `fba_synced_at`, `fba_club_name`, `fba_member_type`, `fba_verification_status`, `fba_missing_since` et `fba_last_error_detail` en `INSERT`/`UPDATE` pour les non-admins.
+5. **Planification mensuelle (`pg_cron` + `pg_net`) :**
+   - Job `sbc-monthly-fba-sync` (`0 4 1 * *` UTC) appelant `POST <app_url>/api/cron/fba-sync` avec `Authorization: Bearer <cron_secret>` lu depuis `vault.decrypted_secrets`.

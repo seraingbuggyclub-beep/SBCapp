@@ -1,28 +1,19 @@
 'use server';
 
-import { fetchAllFbaMembers, FbaScrapedMember } from './fba-sync';
+import { matchFbaRegistryMember } from './fba/fba-matcher';
+import { FbaMemberVerificationStatus, FbaScrapedMember } from './fba/fba-schemas';
+import { fetchFbaRegistrySnapshot } from './fba/fba-scraper';
 
 export interface FbaVerificationResult {
   status: 'verified' | 'unverified_pending_review';
+  detailStatus?: FbaMemberVerificationStatus;
+  detail?: string | null;
   matchedMember: FbaScrapedMember | null;
 }
 
-function normalizeLicense(value: string): string {
-  return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-function normalizeName(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
 /**
- * Vérifie une licence FBA par numéro de licence OU par Prénom + Nom.
+ * Vérifie une licence FBA lors du parcours d'adhésion via le moteur unique
+ * (croisement numéro + nom/prénom, résolution dynamique de tous les clubs).
  * Ne bloque jamais le flux en cas de timeout ou d'indisponibilité de fba-rc.be.
  */
 export async function verifyFbaLicenseCandidate(params: {
@@ -31,36 +22,44 @@ export async function verifyFbaLicenseCandidate(params: {
   lastName?: string | null;
 }): Promise<FbaVerificationResult> {
   try {
-    const allMembers = await fetchAllFbaMembers();
-    if (!allMembers.length) {
-      return { status: 'unverified_pending_review', matchedMember: null };
+    const snapshot = await fetchFbaRegistrySnapshot();
+    if (snapshot.error || !snapshot.members.length) {
+      return {
+        status: 'unverified_pending_review',
+        detailStatus: 'unknown',
+        detail: snapshot.error || 'Registre FBA indisponible.',
+        matchedMember: null,
+      };
     }
 
-    const targetLicense = params.licenseNumber ? normalizeLicense(params.licenseNumber) : '';
-    if (targetLicense) {
-      const byLicense = allMembers.find(
-        (m) => m.licenseNumber && normalizeLicense(m.licenseNumber) === targetLicense
-      );
-      if (byLicense) {
-        return { status: 'verified', matchedMember: byLicense };
-      }
+    const match = matchFbaRegistryMember(snapshot.members, {
+      licenseNumber: params.licenseNumber,
+      firstName: params.firstName,
+      lastName: params.lastName,
+      previouslyVerified: false,
+    });
+
+    if (match.status === 'verified' && match.matchedMember) {
+      return {
+        status: 'verified',
+        detailStatus: 'verified',
+        detail: null,
+        matchedMember: match.matchedMember,
+      };
     }
 
-    const normFirst = params.firstName ? normalizeName(params.firstName) : '';
-    const normLast = params.lastName ? normalizeName(params.lastName) : '';
-    if (normFirst && normLast) {
-      const byName = allMembers.find((m) => {
-        const f = normalizeName(m.firstName);
-        const l = normalizeName(m.lastName);
-        return (f === normFirst && l === normLast) || (f === normLast && l === normFirst);
-      });
-      if (byName) {
-        return { status: 'verified', matchedMember: byName };
-      }
-    }
-
-    return { status: 'unverified_pending_review', matchedMember: null };
+    return {
+      status: 'unverified_pending_review',
+      detailStatus: match.status,
+      detail: match.detail,
+      matchedMember: match.matchedMember,
+    };
   } catch {
-    return { status: 'unverified_pending_review', matchedMember: null };
+    return {
+      status: 'unverified_pending_review',
+      detailStatus: 'unknown',
+      detail: 'Erreur lors de la vérification FBA.',
+      matchedMember: null,
+    };
   }
 }

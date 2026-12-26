@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Lock, MapPin, ShieldCheck, Trophy } from 'lucide-react';
 import SupplementDueBanner from '@/modules/payments/components/SupplementDueBanner';
+import FbaAlertBanner from '@/modules/members/components/FbaAlertBanner';
 import { MemberProfile, MembershipPaymentItem } from '@/types/models';
 
 interface DashboardBannersAndHeaderProps {
@@ -12,6 +13,8 @@ interface DashboardBannersAndHeaderProps {
   isPaid: boolean;
   hasAgreements: boolean;
   memberPayment: MembershipPaymentItem | null;
+  latestFbaSyncAt?: string | null;
+  onFbaWarningAcknowledged?: () => void;
   onOpenPayment: (forPendingYear: boolean) => void;
 }
 
@@ -21,6 +24,8 @@ export default function DashboardBannersAndHeader({
   isPaid,
   hasAgreements,
   memberPayment,
+  latestFbaSyncAt = null,
+  onFbaWarningAcknowledged,
   onOpenPayment,
 }: DashboardBannersAndHeaderProps) {
   return (
@@ -50,6 +55,16 @@ export default function DashboardBannersAndHeader({
           </a>
         </div>
       )}
+
+      {/* Avertissement automatique FBA (licence invalide, introuvable ou disparue) */}
+      <FbaAlertBanner
+        profile={effectiveProfile}
+        latestSyncAt={latestFbaSyncAt}
+        paymentRejectedSupplement={
+          memberPayment?.fba_verification_status === 'rejected_supplement_due'
+        }
+        onAcknowledged={onFbaWarningAcknowledged}
+      />
 
       {/* Bannière dédiée si complément d'assurance FBA réclamé par le comité */}
       {memberPayment?.fba_verification_status === 'rejected_supplement_due' ? (

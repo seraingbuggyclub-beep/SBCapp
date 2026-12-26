@@ -5,6 +5,7 @@ import { User, CheckCircle2, AlertTriangle, Phone, Save, Radio, ShieldCheck, Has
 import { MemberProfile, MemberProfileUpdateInput, getErrorMessage } from '@/types/models';
 import { isMinorAge } from '../utils/age';
 import MinorGuardianSection from './MinorGuardianSection';
+import ChangePasswordSection from './ChangePasswordSection';
 import { updateMemberProfile } from '@/modules/members/actions';
 import { syncMyFbaLicense } from '@/modules/members/fba-sync';
 import { formatDate } from '@/lib/utils/formatters';
@@ -526,6 +527,8 @@ export default function ProfileEditForm({ member, onProfileUpdated }: ProfileEdi
           </button>
         </div>
       </form>
+
+      {member?.email && <ChangePasswordSection email={member.email} />}
     </div>
   );
 }

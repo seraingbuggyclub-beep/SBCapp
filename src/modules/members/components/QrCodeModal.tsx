@@ -14,7 +14,7 @@ interface QrCodeModalProps {
 }
 
 export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProps) {
-  const [sunMode, setSunMode] = useState(false);
+  const [sunMode, setSunMode] = useState(true);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -23,6 +23,7 @@ export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProp
       }
     };
     if (isOpen) {
+      setSunMode(true);
       window.addEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'hidden';
     }

@@ -40,15 +40,21 @@ export async function getPilotesKpis(
 
     const { data, error } = await supabase
       .from('membership_payments')
-      .select('amount, status, sbc_members(email, license_number, fba_license_number)')
+      .select('amount, status, sbc_members:user_id (email, license_number, fba_license_number)')
       .eq('year', year);
 
     if (error) return { data: empty, error: error.message };
     const rows = ((data || []) as unknown as Array<{
       amount: number;
       status: string;
-      sbc_members?: { email?: string | null; license_number?: string | null; fba_license_number?: string | null } | null;
-    }>).filter((r) => !isSimulatorTestAccount(r.sbc_members));
+      sbc_members?:
+        | { email?: string | null; license_number?: string | null; fba_license_number?: string | null }
+        | Array<{ email?: string | null; license_number?: string | null; fba_license_number?: string | null }>
+        | null;
+    }>).filter((r) => {
+      const m = Array.isArray(r.sbc_members) ? r.sbc_members[0] : r.sbc_members;
+      return !isSimulatorTestAccount(m || undefined);
+    });
     return {
       data: {
         year,
@@ -75,7 +81,7 @@ export async function getPilotPaymentsByMemberMap(): Promise<{
 
     const { data, error } = await supabase
       .from('membership_payments')
-      .select('*, sbc_members(first_name, last_name, email, phone, license_number, fba_license_number)')
+      .select('*, sbc_members:user_id (first_name, last_name, email, phone, license_number, fba_license_number)')
       .order('year', { ascending: false })
       .order('created_at', { ascending: false });
 

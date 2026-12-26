@@ -498,7 +498,11 @@ export default function MembersManagementTab({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30">
                             <CheckCircle2 className="w-3 h-3" />
-                            <span>En ordre</span>
+                            <span>
+                              {paymentsByMember[member.id]?.status === 'paid' && paymentsByMember[member.id]?.year
+                                ? `En ordre (${paymentsByMember[member.id].year})`
+                                : 'En ordre'}
+                            </span>
                           </span>
                           {canEditMembers && (
                             <button

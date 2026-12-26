@@ -22,13 +22,19 @@ export default function MembersKpiStrip({
     pendingCount: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setErrorMsg(null);
     getPilotesKpis(selectedYear).then((res) => {
       if (!active) return;
-      setKpis(res.data);
+      if (res.error) {
+        setErrorMsg(res.error);
+      } else {
+        setKpis(res.data);
+      }
       setLoading(false);
     });
     return () => {
@@ -53,6 +59,11 @@ export default function MembersKpiStrip({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {errorMsg && (
+          <div className="sm:col-span-3 p-2.5 rounded-lg bg-secondary/15 border border-secondary/40 text-secondary text-xs font-mono">
+            Erreur chargement KPIs : {errorMsg}
+          </div>
+        )}
         <div className="p-3.5 rounded-xl bg-surface border border-green-500/30 flex items-center justify-between shadow-[3px_3px_0px_#000]">
           <div className="space-y-0.5">
             <span className="text-[10px] font-mono text-foreground/50 uppercase block">

@@ -73,7 +73,7 @@ export async function requestPasswordReset(
     }
 
     const hashedToken = linkData.properties.hashed_token;
-    const resetLink = `${baseUrl}/reset-password?token_hash=${encodeURIComponent(hashedToken)}&type=recovery`;
+    const resetLink = `${baseUrl}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=recovery&next=${encodeURIComponent('/reset-password')}`;
 
     // Récupérer le prénom (optionnel) et le modèle éditable
     const [{ data: member }, { data: tpl }] = await Promise.all([

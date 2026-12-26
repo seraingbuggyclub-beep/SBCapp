@@ -228,7 +228,13 @@ export async function getMemberMembershipPayment(
  */
 export async function submitMembershipPaymentChoice(
   input: MembershipChoiceInput
-): Promise<{ success: boolean; error: string | null; data?: MembershipPaymentItem }> {
+): Promise<{
+  success: boolean;
+  error: string | null;
+  data?: MembershipPaymentItem;
+  fbaClubName?: string | null;
+  fbaOutcome?: 'verified' | 'unavailable';
+}> {
   try {
     const parsedResult = submitMembershipChoiceSchema.safeParse(input);
     if (!parsedResult.success) {
@@ -277,10 +283,16 @@ export async function submitMembershipPaymentChoice(
     // 1. Récupération des tarifs de l'année
     const { data: pricing } = await getClubMembershipPricing(parsed.year);
 
-    // 2. Vérification FBA & Décharge légale si formule sans assurance club
+    // 2. Vérification FBA live & Décharge légale si formule sans assurance club
     let fbaVerificationStatus: 'not_applicable' | 'verified' | 'unverified_pending_review' = 'not_applicable';
     let fbaWaiverAccepted = false;
     let fbaWaiverAcceptedAt: string | null = null;
+    let verifiedFbaData: {
+      licenseNumber?: string | null;
+      clubName?: string | null;
+      memberType?: string | null;
+    } | null = null;
+    let fbaOutcome: 'verified' | 'unavailable' | undefined;
     const nowIso = new Date().toISOString();
 
     if (parsed.formula === 'without_fba') {
@@ -298,7 +310,25 @@ export async function submitMembershipPaymentChoice(
         firstName: memberRow?.first_name,
         lastName: memberRow?.last_name,
       });
+
+      if (verifyRes.outcome === 'rejected') {
+        return {
+          success: false,
+          error:
+            verifyRes.errorMessage ||
+            'Licence FBA non valide. Corrigez votre saisie ou choisissez la formule avec assurance FBA.',
+        };
+      }
+
       fbaVerificationStatus = verifyRes.status;
+      fbaOutcome = verifyRes.outcome;
+      if (verifyRes.outcome === 'verified') {
+        verifiedFbaData = {
+          licenseNumber: verifyRes.licenseNumber,
+          clubName: verifyRes.clubName,
+          memberType: verifyRes.memberType,
+        };
+      }
     }
 
     // 2bis. Vérification du compte principal pour le Tarif Famille
@@ -352,7 +382,7 @@ export async function submitMembershipPaymentChoice(
       special_rate_id: parsed.special_rate_id || null,
       primary_member_id: resolvedPrimaryMemberId,
       includes_fba: includesFba,
-      license_number: parsed.license_number?.trim() || null,
+      license_number: verifiedFbaData?.licenseNumber || parsed.license_number?.trim() || null,
       includes_belgian_championship: parsed.includes_belgian_championship,
       applied_discount: calculation.discount,
       amount: calculation.total,
@@ -383,8 +413,25 @@ export async function submitMembershipPaymentChoice(
       });
     }
 
-    // Si un numéro de licence a été fourni, mettre également à jour le profil membre
-    if (parsed.license_number?.trim()) {
+    // Si un numéro de licence a été vérifié ou fourni, mettre à jour le profil membre
+    if (verifiedFbaData?.licenseNumber) {
+      const { createAdminClient } = await import('@/lib/supabase/admin');
+      const adminClient = createAdminClient();
+      await adminClient
+        .from('sbc_members')
+        .update({
+          license_number: verifiedFbaData.licenseNumber,
+          fba_license_number: verifiedFbaData.licenseNumber,
+          fba_club_name: verifiedFbaData.clubName || null,
+          fba_member_type: verifiedFbaData.memberType || null,
+          fba_verification_status: 'verified',
+          fba_missing_since: null,
+          fba_last_error_detail: null,
+          fba_synced_at: nowIso,
+          updated_at: nowIso,
+        })
+        .eq('id', parsed.user_id);
+    } else if (parsed.license_number?.trim()) {
       await supabase
         .from('sbc_members')
         .update({ license_number: parsed.license_number.trim() })
@@ -401,7 +448,13 @@ export async function submitMembershipPaymentChoice(
     revalidatePath('/dashboard');
     revalidatePath('/admin');
 
-    return { success: true, error: null, data: data as unknown as MembershipPaymentItem };
+    return {
+      success: true,
+      error: null,
+      data: data as unknown as MembershipPaymentItem,
+      fbaClubName: verifiedFbaData?.clubName || null,
+      fbaOutcome,
+    };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur inattendue';
     return { success: false, error: message };

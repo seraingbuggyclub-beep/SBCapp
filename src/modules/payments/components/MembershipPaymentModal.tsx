@@ -215,7 +215,11 @@ export default function MembershipPaymentModal({
       }
       if (res.data?.fba_verification_status === 'unverified_pending_review') {
         setSuccessMsg(
-          'Choix enregistré. Licence non trouvée automatiquement : votre dossier sera vérifié par le comité. Vous pouvez effectuer le virement ci-dessous.'
+          'Choix enregistré. Le site fba-rc.be ne répond pas actuellement : votre numéro de licence sera vérifié ultérieurement par le comité. Vous pouvez effectuer le virement ci-dessous.'
+        );
+      } else if (res.fbaOutcome === 'verified' && res.fbaClubName) {
+        setSuccessMsg(
+          `Licence FBA confirmée (${res.fbaClubName}). Vous pouvez maintenant effectuer le virement bancaire ci-dessous.`
         );
       } else {
         setSuccessMsg('Choix de cotisation enregistré. Vous pouvez maintenant effectuer le virement bancaire ci-dessous.');

@@ -60,7 +60,7 @@ export default function FbaWithoutSection({
       {verificationStatus === 'unverified_pending_review' && (
         <div className="p-2.5 rounded-lg bg-yellow-500/15 border border-yellow-500/40 text-yellow-300 text-[11px] font-mono flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>Licence non trouvée automatiquement : votre dossier sera vérifié par le comité.</span>
+          <span>Le site fba-rc.be n&apos;a pas répondu : votre numéro de licence sera vérifié ultérieurement par le comité.</span>
         </div>
       )}
 

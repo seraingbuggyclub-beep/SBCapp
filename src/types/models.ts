@@ -501,16 +501,21 @@ export type AccountingTransactionRow = Tables<'accounting_transactions'>;
 export type AccountingType = 'RECETTE' | 'DEPENSE';
 export type AccountingCategory =
   | 'COTISATION'
+  | 'COURSE'
   | 'BUVETTE'
+  | 'ACHAT_BUVETTE'
   | 'ACHAT_MATERIEL'
   | 'TRAVAUX_PISTE'
+  | 'CARBURANT_TONTE'
+  | 'ENERGIE_ELECTRICITE'
   | 'ASSURANCE_FBA'
   | 'FRAIS_DIVERS'
   | 'DEPOT_BANQUE'
-  | 'RETRAIT_CAISSE';
+  | 'RETRAIT_CAISSE'
+  | 'REMBOURSEMENT';
 
 export type AccountingPaymentMethod = 'ESPECES' | 'BANQUE' | 'PAYCONIQ';
-export type AccountingSourceType = 'MANUAL' | 'MEMBERSHIP' | 'BAR_SESSION';
+export type AccountingSourceType = 'MANUAL' | 'MEMBERSHIP' | 'BAR_SESSION' | 'EVENT_REGISTRATION';
 
 export interface AccountingTransaction {
   id: string;

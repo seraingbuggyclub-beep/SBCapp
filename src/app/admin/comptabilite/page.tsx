@@ -8,6 +8,7 @@ import AccountingDashboard from '@/modules/accounting/components/AccountingDashb
 import AccountingLedgerTable from '@/modules/accounting/components/AccountingLedgerTable';
 import AccountingTransactionModal from '@/modules/accounting/components/AccountingTransactionModal';
 import AccountingAgReportModal from '@/modules/accounting/components/AccountingAgReportModal';
+import CashBookView from '@/modules/accounting/components/CashBookView';
 import {
   AccountingTransaction,
   AccountingMetrics,
@@ -36,6 +37,8 @@ export default function AdminComptabilitePage() {
   const permissions = usePermissions(user, profile);
 
   const currentYear = new Date().getFullYear();
+  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook'>('ledger');
+  const [cashBookRefreshKey, setCashBookRefreshKey] = useState<number>(0);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [typeFilter, setTypeFilter] = useState<'ALL' | AccountingType>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | AccountingCategory>('ALL');
@@ -77,6 +80,7 @@ export default function AdminComptabilitePage() {
     if (metricsRes.metrics) {
       setMetrics(metricsRes.metrics);
     }
+    setCashBookRefreshKey((k) => k + 1);
     setLoading(false);
   }, [selectedYear, typeFilter, categoryFilter, methodFilter, searchQuery]);
 
@@ -162,32 +166,71 @@ export default function AdminComptabilitePage() {
         </div>
       </div>
 
-      {/* 1. KPIs Financiers */}
-      <AccountingDashboard
-        metrics={metrics}
-        selectedYear={selectedYear}
-      />
+      {/* Onglets Grand Livre / Livre de caisse */}
+      <div className="flex items-center gap-2 border-b border-[#353535] pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('ledger')}
+          className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+            activeTab === 'ledger'
+              ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+              : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+          }`}
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5" />
+          <span className="transform skew-x-8">Grand Livre</span>
+        </button>
 
-      {/* 2. Grand Livre Journal & Filtres */}
-      <AccountingLedgerTable
-        transactions={transactions}
-        selectedYear={selectedYear}
-        onYearChange={setSelectedYear}
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-        categoryFilter={categoryFilter}
-        onCategoryFilterChange={setCategoryFilter}
-        methodFilter={methodFilter}
-        onMethodFilterChange={setMethodFilter}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onEdit={(t) => {
-          setEditingTransaction(t);
-          setTransactionModalOpen(true);
-        }}
-        onRefresh={loadData}
-        onOpenAgReport={() => setAgReportOpen(true)}
-      />
+        <button
+          type="button"
+          onClick={() => setActiveTab('cashbook')}
+          className={`px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+            activeTab === 'cashbook'
+              ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+              : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+          }`}
+        >
+          <Coins className="w-3.5 h-3.5" />
+          <span className="transform skew-x-8">Livre de caisse</span>
+        </button>
+      </div>
+
+      {activeTab === 'ledger' ? (
+        <>
+          {/* 1. KPIs Financiers */}
+          <AccountingDashboard
+            metrics={metrics}
+            selectedYear={selectedYear}
+          />
+
+          {/* 2. Grand Livre Journal & Filtres */}
+          <AccountingLedgerTable
+            transactions={transactions}
+            selectedYear={selectedYear}
+            onYearChange={setSelectedYear}
+            typeFilter={typeFilter}
+            onTypeFilterChange={setTypeFilter}
+            categoryFilter={categoryFilter}
+            onCategoryFilterChange={setCategoryFilter}
+            methodFilter={methodFilter}
+            onMethodFilterChange={setMethodFilter}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onEdit={(t) => {
+              setEditingTransaction(t);
+              setTransactionModalOpen(true);
+            }}
+            onRefresh={loadData}
+            onOpenAgReport={() => setAgReportOpen(true)}
+          />
+        </>
+      ) : (
+        <CashBookView
+          selectedYear={selectedYear}
+          onYearChange={setSelectedYear}
+          refreshKey={cashBookRefreshKey}
+        />
+      )}
 
       {/* Modale de Saisie / Édition d'écriture */}
       <AccountingTransactionModal

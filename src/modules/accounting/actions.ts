@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import {
   AccountingTransaction,
   AccountingMetrics,
@@ -377,5 +378,78 @@ export async function generateAccountingExportData(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur export CSV';
     return { csvContent: '', error: message };
+  }
+}
+
+const cashBookOpeningSchema = z.object({
+  year: z.number().int().min(2020).max(2100),
+  amount: z.number().finite().min(-100000).max(1000000),
+});
+
+type CashBookTableClient = {
+  from: (table: string) => {
+    select: (cols: string) => {
+      eq: (col: string, val: number) => {
+        maybeSingle: () => Promise<{ data: { opening_balance: number } | null; error: { message: string } | null }>;
+      };
+    };
+    upsert: (payload: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
+  };
+};
+
+export async function getCashBookOpening(
+  year: number
+): Promise<{ openingBalance: number; error: string | null }> {
+  const parsed = z.number().int().min(2020).max(2100).safeParse(year);
+  if (!parsed.success) return { openingBalance: 0, error: 'Exercice invalide.' };
+  try {
+    const raw = await createClient();
+    const auth = await assertAdmin(raw);
+    if (!auth.authorized) return { openingBalance: 0, error: auth.error || 'Accès refusé.' };
+
+    const sb = raw as unknown as CashBookTableClient;
+    const { data, error } = await sb
+      .from('cash_book_openings')
+      .select('opening_balance')
+      .eq('year', parsed.data)
+      .maybeSingle();
+
+    if (error) return { openingBalance: 0, error: error.message };
+    return { openingBalance: Number(data?.opening_balance || 0), error: null };
+  } catch (err: unknown) {
+    return { openingBalance: 0, error: err instanceof Error ? err.message : 'Erreur lecture solde' };
+  }
+}
+
+export async function upsertCashBookOpening(
+  year: number,
+  amount: number
+): Promise<{ success: boolean; error: string | null }> {
+  const parsed = cashBookOpeningSchema.safeParse({ year, amount });
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message || 'Solde invalide.' };
+  }
+  try {
+    const raw = await createClient();
+    const auth = await assertAdmin(raw);
+    if (!auth.authorized) return { success: false, error: auth.error || 'Accès refusé.' };
+
+    const sb = raw as unknown as CashBookTableClient;
+    const { error } = await sb
+      .from('cash_book_openings')
+      .upsert(
+        {
+          year: parsed.data.year,
+          opening_balance: parsed.data.amount,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'year' }
+      );
+
+    if (error) return { success: false, error: error.message };
+    revalidatePath('/admin/comptabilite');
+    return { success: true, error: null };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'Erreur sauvegarde solde' };
   }
 }

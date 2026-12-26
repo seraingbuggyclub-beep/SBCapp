@@ -8,6 +8,7 @@ import {
   AccountingPaymentMethod,
 } from '@/types/models';
 import { deleteAccountingTransaction, generateAccountingExportData } from '../actions';
+import { ACCOUNTING_CATEGORY_OPTIONS, getAccountingCategoryLabel } from '../categories';
 import {
   Search,
   Filter,
@@ -87,19 +88,7 @@ export default function AccountingLedgerTable({
     }
   };
 
-  const getCategoryLabel = (cat: AccountingCategory): string => {
-    const map: { [k in AccountingCategory]: string } = {
-      COTISATION: 'Cotisations',
-      BUVETTE: 'Buvette',
-      ACHAT_MATERIEL: 'Achat Matériel',
-      TRAVAUX_PISTE: 'Travaux Piste',
-      ASSURANCE_FBA: 'Assurance FBA',
-      FRAIS_DIVERS: 'Frais Divers',
-      DEPOT_BANQUE: 'Dépôt Banque',
-      RETRAIT_CAISSE: 'Retrait Caisse',
-    };
-    return map[cat] || cat;
-  };
+  const getCategoryLabel = getAccountingCategoryLabel;
 
   return (
     <div className="space-y-4 font-mono text-xs">
@@ -148,13 +137,11 @@ export default function AccountingLedgerTable({
             className="bg-background border border-[#353535] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-primary cursor-pointer"
           >
             <option value="ALL">Toutes les catégories</option>
-            <option value="COTISATION">Cotisations</option>
-            <option value="BUVETTE">Buvette</option>
-            <option value="ACHAT_MATERIEL">Achat Matériel</option>
-            <option value="TRAVAUX_PISTE">Travaux Piste</option>
-            <option value="ASSURANCE_FBA">Assurance FBA</option>
-            <option value="DEPOT_BANQUE">Dépôt Banque</option>
-            <option value="FRAIS_DIVERS">Frais Divers</option>
+            {ACCOUNTING_CATEGORY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
 
           {/* Moyen de Paiement */}

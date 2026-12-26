@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AccountingMetrics, AccountingTransaction } from '@/types/models';
+import { AG_INCOME_CATEGORIES, AG_EXPENSE_CATEGORIES } from '../categories';
 import { CLUB_CONFIG } from '@/config/club';
 import { X, Printer, Scale, Building2, Coins, CheckCircle2 } from 'lucide-react';
 
@@ -29,18 +30,8 @@ export default function AccountingAgReportModal({
   const isPositiveNet = metrics.netResult >= 0;
 
   // Calcul des sous-totaux par catégorie pour l'AG
-  const incomeCategories = [
-    { key: 'COTISATION', label: 'Cotisations & Affiliations Membres' },
-    { key: 'BUVETTE', label: 'Buvette, Restauration & Consommations' },
-    { key: 'FRAIS_DIVERS', label: 'Autres Recettes & Événements' },
-  ];
-
-  const expenseCategories = [
-    { key: 'ACHAT_MATERIEL', label: 'Achats Outillage & Matériel Stands' },
-    { key: 'TRAVAUX_PISTE', label: 'Entretien Piste, Moquette, Drainage & Essence' },
-    { key: 'ASSURANCE_FBA', label: 'Assurances RC & Affiliation FBA' },
-    { key: 'FRAIS_DIVERS', label: 'Frais Divers & Administratifs' },
-  ];
+  const incomeCategories = AG_INCOME_CATEGORIES;
+  const expenseCategories = AG_EXPENSE_CATEGORIES;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in print:p-0 print:bg-white">

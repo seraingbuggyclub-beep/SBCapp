@@ -12,6 +12,7 @@ import {
   createAccountingTransaction,
   updateAccountingTransaction,
 } from '../actions';
+import { ACCOUNTING_CATEGORY_OPTIONS } from '../categories';
 import ModalPortal from '@/components/ui/ModalPortal';
 import {
   X,
@@ -186,13 +187,52 @@ export default function AccountingTransactionModal({
                   type="button"
                   onClick={() => applyPreset({
                     type: 'DEPENSE',
-                    category: 'TRAVAUX_PISTE',
+                    category: 'ACHAT_BUVETTE',
                     paymentMethod: 'BANQUE',
-                    description: 'Essence / Entretien débroussailleuse & tonte',
+                    description: 'Réassort boissons / snacks buvette',
                   })}
                   className="px-2.5 py-1 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] text-foreground/80 hover:text-white transition-colors cursor-pointer"
                 >
-                  Essence Débroussailleuse
+                  Achats Buvette
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => applyPreset({
+                    type: 'DEPENSE',
+                    category: 'CARBURANT_TONTE',
+                    paymentMethod: 'ESPECES',
+                    description: 'Essence / Entretien tondeuse & débroussailleuse',
+                  })}
+                  className="px-2.5 py-1 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] text-foreground/80 hover:text-white transition-colors cursor-pointer"
+                >
+                  Carburant &amp; Tonte
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => applyPreset({
+                    type: 'DEPENSE',
+                    category: 'ENERGIE_ELECTRICITE',
+                    paymentMethod: 'BANQUE',
+                    description: 'Facture électricité / énergie piste & buvette',
+                  })}
+                  className="px-2.5 py-1 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] text-foreground/80 hover:text-white transition-colors cursor-pointer"
+                >
+                  Énergie / Électricité
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => applyPreset({
+                    type: 'DEPENSE',
+                    category: 'REMBOURSEMENT',
+                    paymentMethod: 'BANQUE',
+                    description: 'Remboursement pilote / avance membre',
+                  })}
+                  className="px-2.5 py-1 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] text-foreground/80 hover:text-white transition-colors cursor-pointer"
+                >
+                  Remboursement
                 </button>
 
                 <button
@@ -293,14 +333,11 @@ export default function AccountingTransactionModal({
                 onChange={(e) => setCategory(e.target.value as AccountingCategory)}
                 className="w-full bg-background border border-[#353535] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-primary cursor-pointer font-sans"
               >
-                <option value="ACHAT_MATERIEL">Achat Matériel / Outillage</option>
-                <option value="TRAVAUX_PISTE">Travaux Piste / Aménagements</option>
-                <option value="COTISATION">Cotisation Membre</option>
-                <option value="BUVETTE">Buvette / Restauration</option>
-                <option value="ASSURANCE_FBA">Assurance & Affiliation FBA</option>
-                <option value="FRAIS_DIVERS">Frais Divers / Administratif</option>
-                <option value="DEPOT_BANQUE">Dépôt Caisse vers Banque</option>
-                <option value="RETRAIT_CAISSE">Retrait Fond de Caisse</option>
+                {ACCOUNTING_CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 

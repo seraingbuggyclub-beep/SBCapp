@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { assertAdmin } from '@/lib/auth/assert-role';
 import { getClubMembershipPricing } from '@/modules/payments/actions';
 import { MembershipPaymentItem, MembershipPricing } from '@/types/models';
+import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 
 const validatePilotPaymentSchema = z.object({
   memberId: z.string().uuid('Identifiant pilote invalide.'),
@@ -39,11 +40,15 @@ export async function getPilotesKpis(
 
     const { data, error } = await supabase
       .from('membership_payments')
-      .select('amount, status')
+      .select('amount, status, sbc_members(email, license_number, fba_license_number)')
       .eq('year', year);
 
     if (error) return { data: empty, error: error.message };
-    const rows = data || [];
+    const rows = ((data || []) as unknown as Array<{
+      amount: number;
+      status: string;
+      sbc_members?: { email?: string | null; license_number?: string | null; fba_license_number?: string | null } | null;
+    }>).filter((r) => !isSimulatorTestAccount(r.sbc_members));
     return {
       data: {
         year,
@@ -70,7 +75,7 @@ export async function getPilotPaymentsByMemberMap(): Promise<{
 
     const { data, error } = await supabase
       .from('membership_payments')
-      .select('*')
+      .select('*, sbc_members(first_name, last_name, email, phone, license_number, fba_license_number)')
       .order('year', { ascending: false })
       .order('created_at', { ascending: false });
 
@@ -82,6 +87,7 @@ export async function getPilotPaymentsByMemberMap(): Promise<{
 
     const currentYear = new Date().getFullYear();
     for (const r of rows) {
+      if (isSimulatorTestAccount(r.sbc_members)) continue;
       if (!byMember[r.user_id]) {
         byMember[r.user_id] = r;
         if (r.year >= currentYear && r.fba_verification_status === 'unverified_pending_review') {

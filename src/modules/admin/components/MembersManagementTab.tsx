@@ -50,6 +50,7 @@ import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
 import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions';
 import { FBA_STATUS_LABELS, FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
+import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -103,13 +104,18 @@ export default function MembersManagementTab({
     return () => { active = false; };
   }, [kpiRefreshKey, members.length]);
 
+  const realMembers = useMemo(
+    () => members.filter((m) => !isSimulatorTestAccount(m)),
+    [members]
+  );
+
   const fbaAlertSummary = useMemo(() => {
     let missingCount = 0;
     let mismatchCount = 0;
     const pendingSet = new Set(fbaPendingUserIds);
     const pilots: FbaAlertPilotItem[] = [];
 
-    for (const m of members) {
+    for (const m of realMembers) {
       const fullName = `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email || 'Pilote';
       const status = m.fba_verification_status;
       if (status === 'missing_from_registry') {
@@ -124,7 +130,7 @@ export default function MembersManagementTab({
     }
 
     return { missingCount, mismatchCount, pilots };
-  }, [members, fbaPendingUserIds]);
+  }, [realMembers, fbaPendingUserIds]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -206,7 +212,7 @@ export default function MembersManagementTab({
   };
 
   const filteredMembers = useMemo(() => {
-    return members.filter((m) => {
+    return realMembers.filter((m) => {
       const q = searchQuery.toLowerCase();
       const matchName = `${m.first_name || ''} ${m.last_name || ''}`.toLowerCase().includes(q);
       const matchEmail = (m.email || '').toLowerCase().includes(q);
@@ -223,7 +229,7 @@ export default function MembersManagementTab({
       }
       return m.role === roleFilter;
     });
-  }, [members, searchQuery, roleFilter]);
+  }, [realMembers, searchQuery, roleFilter]);
 
   const getRoleBadgeClass = (role?: string) => {
     switch (role) {
@@ -398,7 +404,7 @@ export default function MembersManagementTab({
               onChange={(e) => setRoleFilter(e.target.value)}
               className="bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-primary"
             >
-              <option value="all">Tous ({members.length})</option>
+              <option value="all">Tous ({realMembers.length})</option>
               <option value="pending_validation">À valider</option>
               <option value="member">Membres annuels</option>
               <option value="daily_member">One Day</option>

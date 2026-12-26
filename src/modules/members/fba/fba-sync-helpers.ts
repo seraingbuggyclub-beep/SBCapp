@@ -1,9 +1,11 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { isPlaceholderLicense, matchFbaRegistryMember } from './fba-matcher';
+import { isSimulatorTestAccount } from '../utils/test-accounts';
 import { FbaScrapedMember } from './fba-schemas';
 
 export interface MemberSyncRow {
   id: string;
+  email?: string | null;
   role: string | null;
   membership_choice?: string | null;
   first_name: string | null;
@@ -19,6 +21,9 @@ export function getPreviousCandidateLicense(member: MemberSyncRow): string | nul
 }
 
 export function shouldSyncMemberRow(row: MemberSyncRow): boolean {
+  if (isSimulatorTestAccount(row)) {
+    return false;
+  }
   if (row.role === 'member' || row.role === 'referent' || row.role === 'admin') {
     return true;
   }

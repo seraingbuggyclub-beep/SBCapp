@@ -42,27 +42,30 @@ export function TreasuryFbaPendingBanner({
                 Contrôle FBA requis ({totalAlerts} dossier{totalAlerts > 1 ? 's' : ''})
               </strong>
               <span className="block text-[11px] text-foreground/85">
-                {missingCount > 0 && (
-                  <>
-                    <strong className="text-secondary">
+                {[
+                  missingCount > 0 ? (
+                    <strong key="missing" className="text-secondary">
                       {missingCount} numéro{missingCount > 1 ? 's' : ''} disparu{missingCount > 1 ? 's' : ''} du registre
                     </strong>
-                    {' • '}
-                  </>
-                )}
-                {mismatchCount > 0 && (
-                  <>
-                    <span>
+                  ) : null,
+                  mismatchCount > 0 ? (
+                    <span key="mismatch">
                       {mismatchCount} écart{mismatchCount > 1 ? 's' : ''} / introuvable{mismatchCount > 1 ? 's' : ''}
                     </span>
-                    {' • '}
-                  </>
-                )}
-                {count > 0 && (
-                  <span>
-                    {count} paiement{count > 1 ? 's' : ''} saison active en attente de contrôle
-                  </span>
-                )}
+                  ) : null,
+                  count > 0 ? (
+                    <span key="pending">
+                      {count} paiement{count > 1 ? 's' : ''} saison active en attente de contrôle
+                    </span>
+                  ) : null,
+                ]
+                  .filter(Boolean)
+                  .map((part, idx) => (
+                    <React.Fragment key={idx}>
+                      {idx > 0 && ' • '}
+                      {part}
+                    </React.Fragment>
+                  ))}
                 . Les licences valides d&apos;autres clubs sont acceptées et leur club réel s&apos;affiche sous chaque matricule. Toute interdiction de piste reste une décision manuelle du comité.
               </span>
             </div>

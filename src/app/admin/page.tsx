@@ -16,6 +16,7 @@ import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import AdminNav from '@/components/admin/AdminNav';
 import { useAuth } from '@/hooks/useAuth';
 import { MemberProfile, UserRole, ModulePermissionsMap } from '@/types/models';
+import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 
 import MembersManagementTab from '@/modules/admin/components/MembersManagementTab';
 import BlacklistTab from '@/modules/admin/components/BlacklistTab';
@@ -300,7 +301,9 @@ export default function AdminPage() {
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span className="transform skew-x-8">Pilotes ({members.length})</span>
+            <span className="transform skew-x-8">
+              Pilotes ({members.filter((m) => !isSimulatorTestAccount(m)).length})
+            </span>
           </button>
         )}
 

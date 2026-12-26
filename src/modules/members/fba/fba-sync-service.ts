@@ -91,7 +91,7 @@ export async function runFbaGlobalSync(params: {
   const { data: allCandidates, error: membersErr } = await supabase
     .from('sbc_members')
     .select(
-      'id, role, membership_choice, first_name, last_name, license_number, fba_license_number, fba_verification_status, fba_missing_since'
+      'id, email, role, membership_choice, first_name, last_name, license_number, fba_license_number, fba_verification_status, fba_missing_since'
     )
     .or(
       'role.in.(member,referent,admin),membership_choice.eq.annual,fba_license_number.not.is.null,license_number.not.is.null'

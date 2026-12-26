@@ -72,7 +72,7 @@ export default function MembersPrintModal({ isOpen, onClose, members }: MembersP
       .filter((m) => {
         if (m.payment_status !== 'paid') return false;
         if (m.role === 'visitor' || m.role === 'daily_member') return false;
-        if (isSimulatorTestAccount(m.email)) return false;
+        if (isSimulatorTestAccount(m)) return false;
         if (m.email && blockedEmails.has(normalizeText(m.email))) return false;
         if (m.first_name && m.last_name) {
           const key = `${normalizeText(m.last_name)}|${normalizeText(m.first_name)}`;

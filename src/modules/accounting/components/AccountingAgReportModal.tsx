@@ -3,7 +3,7 @@
 import React from 'react';
 import { AccountingMetrics, AccountingTransaction } from '@/types/models';
 import { AG_INCOME_CATEGORIES, AG_EXPENSE_CATEGORIES } from '../categories';
-import { CLUB_CONFIG } from '@/config/club';
+import { useClubSettings } from '@/hooks/useClubSettings';
 import { X, Printer, Scale, Building2, Coins, CheckCircle2 } from 'lucide-react';
 
 interface AccountingAgReportModalProps {
@@ -21,6 +21,7 @@ export default function AccountingAgReportModal({
   transactions,
   selectedYear,
 }: AccountingAgReportModalProps) {
+  const { settings } = useClubSettings();
   if (!isOpen) return null;
 
   const handlePrint = () => {
@@ -28,6 +29,10 @@ export default function AccountingAgReportModal({
   };
 
   const isPositiveNet = metrics.netResult >= 0;
+  const mvtsSign = metrics.bankMovementNet >= 0 ? '+' : '';
+  const bankTitle = settings.bank_name
+    ? `Solde réel attendu en banque (${settings.bank_name} / Payconiq)`
+    : 'Solde réel attendu en banque (Virements / Payconiq)';
 
   // Calcul des sous-totaux par catégorie pour l'AG
   const incomeCategories = AG_INCOME_CATEGORIES;
@@ -70,13 +75,13 @@ export default function AccountingAgReportModal({
           <div className="border-b-2 border-black pb-4 flex justify-between items-start">
             <div>
               <h1 className="text-2xl font-black uppercase tracking-tight text-black">
-                {CLUB_CONFIG.name}
+                {settings.club_name}
               </h1>
               <p className="text-zinc-600 text-xs font-mono">
-                BCE : <strong>{CLUB_CONFIG.bce}</strong> • {CLUB_CONFIG.rpm}
+                BCE : <strong>{settings.bce_number}</strong> • {settings.rpm_text}
               </p>
               <p className="text-zinc-600 text-xs">
-                Siège Social : {CLUB_CONFIG.address.full} • Tél : {CLUB_CONFIG.contact.phone}
+                Siège Social : {settings.address_full} • Tél : {settings.phone}
               </p>
             </div>
 
@@ -183,8 +188,11 @@ export default function AccountingAgReportModal({
               </div>
 
               <div className="p-3 rounded-lg border border-zinc-200">
-                <span className="text-zinc-500 uppercase text-[10px] block">Compte Bancaire (Belfius / Payconiq)</span>
-                <strong className="text-lg text-black">{metrics.bankBalance.toFixed(2)} €</strong>
+                <span className="text-zinc-500 uppercase text-[10px] block">{bankTitle}</span>
+                <strong className="text-lg text-black">{metrics.expectedBankBalance.toFixed(2)} €</strong>
+                <span className="text-zinc-500 text-[10px] block font-mono">
+                  Report : {metrics.bankOpeningBalance.toFixed(2)} € | Mvts {selectedYear} : {mvtsSign}{metrics.bankMovementNet.toFixed(2)} €
+                </span>
               </div>
             </div>
           </div>

@@ -1,13 +1,13 @@
 import type { ComponentType } from 'react';
 import {
   Users, ShieldAlert, ShieldCheck, Trophy, Flag, Key, Scale, Coins,
-  Coffee, Radio, Mail, FileText, Lightbulb, Landmark, Lock, Ghost,
+  Coffee, Radio, Mail, FileText, Lightbulb, Landmark, Lock, Ghost, Settings,
 } from 'lucide-react';
 import type { ReferentPermissions } from '@/types/models';
 
 export type AdminTabKey =
   | 'members' | 'blacklist' | 'treasury' | 'tracks' | 'communications'
-  | 'emails' | 'documents' | 'feedback' | 'permissions' | 'cadenas';
+  | 'emails' | 'documents' | 'feedback' | 'permissions' | 'cadenas' | 'settings';
 
 export type AdminThemeId = 'members' | 'terrain' | 'finances' | 'buvette' | 'comms' | 'governance';
 
@@ -91,13 +91,14 @@ export const ADMIN_THEMES: AdminThemeConfig[] = [
       { id: 'asbl', label: 'Vie ASBL & AG', href: '/admin/asbl', icon: Landmark, isVisible: (p) => p.isAdmin },
       { id: 'rgpd', label: 'RGPD & APD', href: '/admin/rgpd', icon: Lock, isVisible: (p) => p.isAdmin },
       { id: 'permissions', label: 'Permissions & Simulateur', href: '/admin?tab=permissions', tab: 'permissions', icon: Ghost, isVisible: (p) => p.isAdmin },
+      { id: 'settings', label: 'Paramètres', href: '/admin?tab=settings', tab: 'settings', icon: Settings, isVisible: (p) => p.isAdmin },
     ],
   },
 ];
 
 const TAB_FALLBACK_ORDER: AdminTabKey[] = [
   'members', 'tracks', 'communications', 'feedback', 'blacklist',
-  'treasury', 'emails', 'documents', 'permissions', 'cadenas',
+  'treasury', 'emails', 'documents', 'permissions', 'cadenas', 'settings',
 ];
 
 export function isAdminTabKey(value: string | null): value is AdminTabKey {

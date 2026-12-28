@@ -17,13 +17,17 @@ import {
 interface AccountingDashboardProps {
   metrics: AccountingMetrics;
   selectedYear: number;
+  bankName?: string;
 }
 
 export default function AccountingDashboard({
   metrics,
   selectedYear,
+  bankName,
 }: AccountingDashboardProps) {
   const isPositiveNet = metrics.netResult >= 0;
+  const mvtsSign = metrics.bankMovementNet >= 0 ? '+' : '';
+  const bankLabel = bankName ? `${bankName} + Payconiq` : 'Virements + Payconiq';
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -48,11 +52,11 @@ export default function AccountingDashboard({
         </div>
       </div>
 
-      {/* 2. Solde Compte Bancaire */}
+      {/* 2. Solde réel attendu en banque */}
       <div className="p-4 rounded-xl bg-surface border border-blue-500/30 flex flex-col justify-between space-y-2 shadow-[3px_3px_0px_#000]">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono text-blue-400 uppercase font-bold tracking-wider">
-            Solde Compte Bancaire
+            Solde réel attendu en banque
           </span>
           <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400">
             <Building2 className="w-4 h-4" />
@@ -61,10 +65,13 @@ export default function AccountingDashboard({
 
         <div>
           <span className="font-anybody font-black text-2xl text-white">
-            {metrics.bankBalance.toFixed(2)} €
+            {metrics.expectedBankBalance.toFixed(2)} €
           </span>
           <p className="text-[10px] font-mono text-foreground/45 mt-0.5">
-            Belfius + Payconiq
+            Report : {metrics.bankOpeningBalance.toFixed(2)} € | Mvts : {mvtsSign}{metrics.bankMovementNet.toFixed(2)} €
+          </p>
+          <p className="text-[10px] font-mono text-blue-300/75 mt-0.5">
+            {bankLabel}
           </p>
         </div>
       </div>

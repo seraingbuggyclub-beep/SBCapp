@@ -29,7 +29,9 @@ import {
   getMemberMembershipPayment,
   submitMembershipPaymentChoice,
 } from '../actions';
-import { generateSepaQrPayload, SBC_BANK_DETAILS } from '../utils/sepa-qr';
+import { generateSepaQrPayload } from '../utils/sepa-qr';
+import { useClubSettings } from '@/hooks/useClubSettings';
+import { normalizeIban } from '@/modules/admin/settings-schema';
 import { calculateMembershipAmount } from '../utils/pricing';
 import FbaWithoutSection from './FbaWithoutSection';
 import PrimaryMemberPicker from './PrimaryMemberPicker';
@@ -50,6 +52,7 @@ export default function MembershipPaymentModal({
   targetYear,
 }: MembershipPaymentModalProps) {
   const currentYear = targetYear ?? new Date().getFullYear();
+  const { settings: clubSettings, loading: settingsLoading, bankAvailable } = useClubSettings();
 
   const [pricing, setPricing] = useState<MembershipPricing | null>(null);
   const [existingPayment, setExistingPayment] = useState<MembershipPaymentItem | null>(null);
@@ -163,13 +166,14 @@ export default function MembershipPaymentModal({
 
   // QR Code EPC SEPA
   const sepaQrPayload = useMemo(() => {
+    if (!bankAvailable) return '';
     return generateSepaQrPayload({
-      beneficiaryName: SBC_BANK_DETAILS.beneficiaryName,
-      iban: SBC_BANK_DETAILS.ibanRaw,
+      beneficiaryName: clubSettings.club_name,
+      iban: normalizeIban(clubSettings.bank_iban),
       amount: payableAmount,
       communication: communication,
     });
-  }, [payableAmount, communication]);
+  }, [bankAvailable, clubSettings.club_name, clubSettings.bank_iban, payableAmount, communication]);
 
   const handleCopy = (text: string, fieldName: string) => {
     navigator.clipboard.writeText(text);
@@ -543,6 +547,15 @@ export default function MembershipPaymentModal({
                   Effectuez votre virement bancaire
                 </label>
 
+                {settingsLoading ? (
+                  <div className="p-4 rounded-xl bg-surface border border-[#353535] text-center font-mono text-xs text-foreground/60">
+                    Chargement des coordonnées bancaires...
+                  </div>
+                ) : !bankAvailable ? (
+                  <div className="p-4 rounded-xl bg-secondary/10 border border-secondary/40 text-center font-mono text-xs text-secondary">
+                    Coordonnées bancaires temporairement indisponibles. Veuillez réessayer plus tard ou contacter le comité.
+                  </div>
+                ) : (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                   {/* Coordonnées */}
                   <div className="md:col-span-7 space-y-3 font-mono text-xs">
@@ -550,10 +563,10 @@ export default function MembershipPaymentModal({
                     <div className="p-3 rounded-xl bg-surface border border-[#353535] flex items-center justify-between">
                       <div>
                         <span className="text-[10px] text-foreground/45 uppercase block">Bénéficiaire</span>
-                        <strong className="text-white text-xs">{SBC_BANK_DETAILS.beneficiaryName}</strong>
+                        <strong className="text-white text-xs">{clubSettings.club_name}</strong>
                       </div>
                       <button
-                        onClick={() => handleCopy(SBC_BANK_DETAILS.beneficiaryName, 'name')}
+                        onClick={() => handleCopy(clubSettings.club_name, 'name')}
                         className="p-1.5 rounded bg-background hover:bg-surface-high text-foreground/60 hover:text-white cursor-pointer transition-colors"
                         title="Copier le nom"
                       >
@@ -564,11 +577,11 @@ export default function MembershipPaymentModal({
                     {/* IBAN */}
                     <div className="p-3 rounded-xl bg-surface border border-[#353535] flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-foreground/45 uppercase block">IBAN du Club ({SBC_BANK_DETAILS.bankName})</span>
-                        <strong className="text-primary font-mono text-sm tracking-wider">{SBC_BANK_DETAILS.iban}</strong>
+                        <span className="text-[10px] text-foreground/45 uppercase block">IBAN du Club ({clubSettings.bank_name})</span>
+                        <strong className="text-primary font-mono text-sm tracking-wider">{clubSettings.bank_iban}</strong>
                       </div>
                       <button
-                        onClick={() => handleCopy(SBC_BANK_DETAILS.iban, 'iban')}
+                        onClick={() => handleCopy(clubSettings.bank_iban, 'iban')}
                         className="p-1.5 rounded bg-background hover:bg-surface-high text-foreground/60 hover:text-white cursor-pointer transition-colors"
                         title="Copier l'IBAN"
                       >
@@ -610,10 +623,11 @@ export default function MembershipPaymentModal({
                     </div>
 
                     <p className="text-[9px] font-mono text-zinc-600 mt-2 leading-tight">
-                      Ouvrez votre app bancaire (Belfius, BNP, KBC, ING) et scannez ce code pour pré-remplir instantanément le virement.
+                      Ouvrez votre application bancaire et scannez ce code pour pré-remplir instantanément le virement.
                     </p>
                   </div>
                 </div>
+                )}
               </div>
 
               {/* Info Validation */}

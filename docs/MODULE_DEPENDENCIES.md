@@ -490,3 +490,16 @@ flowchart LR
    - `updateMemberRoleAndPermissions` exporté avec deux signatures différentes (`admin/actions.ts` et `admin/referent-actions.ts`).
    - ~~`fba-verify.ts` ne réutilise pas `matchFbaMember()` de `fba-sync.ts`.~~ *(unifié dans `src/modules/members/fba/fba-matcher.ts`.)*
    - Validation Zod absente sur la majorité des mutations (`accounting`, `announcements`, `asbl`, `attendance`, `buvette` hors self-service/image, `feedback`, `tracks`, `work-sessions`, `events` admin & update).
+
+---
+
+## Addendum (Parametres club & report bancaire)
+
+- **Nouvelle table singleton `public.sbc_club_settings`** (lecture publique `anon`/`authenticated`, ecriture `is_sbc_admin()`), separee de `sbc_club_config` (`lock_code`).
+- **Extension `public.cash_book_openings.bank_opening_balance`** pour le report a nouveau bancaire (2026 = `1198.95 €`), distinct de la caisse especes (`opening_balance`) et du resultat net d'exercice.
+- **Nouveaux fichiers :**
+  - `src/modules/admin/settings-schema.ts`, `src/modules/admin/settings-actions.ts`, `src/modules/admin/components/ClubSettingsTab.tsx` (onglet `Parametres` dans Gouvernance).
+  - `src/hooks/useClubSettings.ts` (consomme par `AppFooter`, `BarRechargeModal`, `MembershipPaymentModal`, `AccountingAgReportModal`, `/admin/comptabilite`).
+  - `src/modules/accounting/opening-actions.ts` (`getBankOpeningBalance`, `upsertBankOpeningBalance` avec Zod + `assertAdmin`).
+  - `src/modules/accounting/components/BankOpeningBalanceBar.tsx`.
+- **Suppression de `SBC_BANK_DETAILS` figé et de toute occurrence `Belfius` dans `src/`** : les coordonnees bancaires sont lues exclusivement depuis `sbc_club_settings` (message clair si indisponible).

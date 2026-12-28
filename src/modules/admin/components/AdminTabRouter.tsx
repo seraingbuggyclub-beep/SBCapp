@@ -13,6 +13,7 @@ import TreasuryTab from '@/modules/admin/components/TreasuryTab';
 import AdminFeedbackTab from '@/modules/feedback/components/AdminFeedbackTab';
 import EmailTemplatesTab from '@/modules/emails/components/EmailTemplatesTab';
 import AdminDocumentsTab from '@/modules/documents/components/AdminDocumentsTab';
+import ClubSettingsTab from '@/modules/admin/components/ClubSettingsTab';
 
 interface AdminTabRouterProps {
   activeTab: AdminTabKey;
@@ -125,6 +126,8 @@ export default function AdminTabRouter({
           onSaveLockCode={onSaveLockCode}
         />
       );
+    case 'settings':
+      return <ClubSettingsTab canEdit={isAdmin} isSimulated={isSimulated} />;
     default:
       return null;
   }

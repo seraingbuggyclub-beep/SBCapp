@@ -10,7 +10,9 @@ import {
   QrCode,
   Info,
 } from 'lucide-react';
-import { generateSepaQrPayload, SBC_BANK_DETAILS } from '@/modules/payments/utils/sepa-qr';
+import { generateSepaQrPayload } from '@/modules/payments/utils/sepa-qr';
+import { useClubSettings } from '@/hooks/useClubSettings';
+import { normalizeIban } from '@/modules/admin/settings-schema';
 import ModalPortal from '@/components/ui/ModalPortal';
 
 interface BarRechargeModalProps {
@@ -20,6 +22,7 @@ interface BarRechargeModalProps {
 }
 
 export default function BarRechargeModal({ member, isOpen, onClose }: BarRechargeModalProps) {
+  const { settings, loading: settingsLoading, bankAvailable } = useClubSettings();
   const [amount, setAmount] = useState<number>(20);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -29,12 +32,14 @@ export default function BarRechargeModal({ member, isOpen, onClose }: BarRecharg
 
   const communication = `SOLDE BUVETTE ${member.last_name.toUpperCase()} ${member.first_name.toUpperCase()}`;
 
-  const qrPayload = generateSepaQrPayload({
-    beneficiaryName: SBC_BANK_DETAILS.beneficiaryName,
-    iban: SBC_BANK_DETAILS.iban,
-    amount: amount > 0 ? amount : 20,
-    communication,
-  });
+  const qrPayload = bankAvailable
+    ? generateSepaQrPayload({
+        beneficiaryName: settings.club_name,
+        iban: settings.bank_iban,
+        amount: amount > 0 ? amount : 20,
+        communication,
+      })
+    : '';
 
   const handleCopy = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
@@ -133,50 +138,60 @@ export default function BarRechargeModal({ member, isOpen, onClose }: BarRecharg
           </div>
 
           {/* QR Code SEPA EPC */}
-          <div className="p-4 rounded-xl bg-surface border border-[#353535] text-center space-y-3">
-            <div className="flex items-center justify-center gap-2 text-primary font-bold text-[11px] uppercase">
-              <QrCode className="w-4 h-4" />
-              <span>Scan QR Bancaire (Belfius, BNP, KBC, ING...)</span>
+          {settingsLoading ? (
+            <div className="p-4 rounded-xl bg-surface border border-[#353535] text-center text-foreground/60">
+              Chargement des coordonnées bancaires...
             </div>
-
-            <div className="inline-block p-3 bg-white rounded-xl shadow-lg">
-              <QRCodeSVG
-                value={qrPayload}
-                size={160}
-                level="M"
-                fgColor="#000000"
-                bgColor="#FFFFFF"
-              />
+          ) : !bankAvailable ? (
+            <div className="p-4 rounded-xl bg-secondary/10 border border-secondary/40 text-center text-secondary">
+              Coordonnées bancaires temporairement indisponibles. Veuillez réessayer plus tard ou contacter le comité.
             </div>
-            <p className="text-[10px] text-foreground/50">
-              Scannez ce QR Code avec votre application bancaire habituelle pour pré-remplir le virement de {amount.toFixed(2)} €.
-            </p>
-          </div>
+          ) : (
+            <>
+              <div className="p-4 rounded-xl bg-surface border border-[#353535] text-center space-y-3">
+                <div className="flex items-center justify-center gap-2 text-primary font-bold text-[11px] uppercase">
+                  <QrCode className="w-4 h-4" />
+                  <span>Scan QR Bancaire (via votre application bancaire)</span>
+                </div>
 
-          {/* Coordonnées bancaires copiables */}
-          <div className="space-y-2 bg-surface-dim p-4 rounded-xl border border-[#353535]">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-[9px] uppercase text-foreground/45 block">Bénéficiaire</span>
-                <span className="font-bold text-white text-xs">{SBC_BANK_DETAILS.beneficiaryName}</span>
+                <div className="inline-block p-3 bg-white rounded-xl shadow-lg">
+                  <QRCodeSVG
+                    value={qrPayload}
+                    size={160}
+                    level="M"
+                    fgColor="#000000"
+                    bgColor="#FFFFFF"
+                  />
+                </div>
+                <p className="text-[10px] text-foreground/50">
+                  Scannez ce QR Code avec votre application bancaire habituelle pour pré-remplir le virement de {amount.toFixed(2)} €.
+                </p>
               </div>
-              <span className="text-[10px] text-foreground/50 font-mono">{SBC_BANK_DETAILS.bankName}</span>
-            </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[#353535]">
-              <div>
-                <span className="text-[9px] uppercase text-foreground/45 block">IBAN</span>
-                <span className="font-mono font-bold text-primary text-xs">{SBC_BANK_DETAILS.iban}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleCopy(SBC_BANK_DETAILS.ibanRaw, 'iban')}
-                className="px-2.5 py-1 rounded-lg bg-surface border border-[#353535] text-foreground/70 hover:text-white flex items-center gap-1.5 text-[10px]"
-              >
-                {copiedField === 'iban' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedField === 'iban' ? 'Copié !' : 'Copier'}</span>
-              </button>
-            </div>
+              {/* Coordonnées bancaires copiables */}
+              <div className="space-y-2 bg-surface-dim p-4 rounded-xl border border-[#353535]">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[9px] uppercase text-foreground/45 block">Bénéficiaire</span>
+                    <span className="font-bold text-white text-xs">{settings.club_name}</span>
+                  </div>
+                  <span className="text-[10px] text-foreground/50 font-mono">{settings.bank_name}</span>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-[#353535]">
+                  <div>
+                    <span className="text-[9px] uppercase text-foreground/45 block">IBAN</span>
+                    <span className="font-mono font-bold text-primary text-xs">{settings.bank_iban}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(normalizeIban(settings.bank_iban), 'iban')}
+                    className="px-2.5 py-1 rounded-lg bg-surface border border-[#353535] text-foreground/70 hover:text-white flex items-center gap-1.5 text-[10px]"
+                  >
+                    {copiedField === 'iban' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedField === 'iban' ? 'Copié !' : 'Copier'}</span>
+                  </button>
+                </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[#353535]">
               <div>
@@ -193,6 +208,8 @@ export default function BarRechargeModal({ member, isOpen, onClose }: BarRecharg
               </button>
             </div>
           </div>
+          </>
+          )}
 
           <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-start gap-2.5 text-[10px] text-foreground/70">
             <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />

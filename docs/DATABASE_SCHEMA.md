@@ -253,3 +253,19 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Verrouille désormais `fba_license_number`, `fba_synced_at`, `fba_club_name`, `fba_member_type`, `fba_verification_status`, `fba_missing_since` et `fba_last_error_detail` en `INSERT`/`UPDATE` pour les non-admins.
 5. **Planification mensuelle (`pg_cron` + `pg_net`) :**
    - Job `sbc-monthly-fba-sync` (`0 4 1 * *` UTC) appelant `POST <app_url>/api/cron/fba-sync` avec `Authorization: Bearer <cron_secret>` lu depuis `vault.decrypted_secrets`.
+
+---
+
+## 18. Paramètres Légaux/Bancaires & Report Bancaire (`supabase/migration_club_settings_and_bank_opening.sql`)
+
+1. **Nouvelle table singleton `public.sbc_club_settings` :**
+   - Isolée de `public.sbc_club_config` afin de ne jamais exposer `lock_code` ni les coordonnées geofence.
+   - Contrainte singleton : `id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1)`.
+   - Colonnes : `club_name`, `club_subtitle`, `affiliation_text`, `bce_number`, `rpm_text`, `address_full`, `phone`, `email`, `bank_name`, `bank_iban`, `updated_at`, `updated_by` (`ON DELETE SET NULL`).
+   - **Policies RLS :**
+     - `SELECT` : ouvert à `anon` et `authenticated` (`USING (true)`) pour alimenter le footer global, les documents légaux et les virements / QR codes SEPA.
+     - `INSERT / UPDATE / DELETE` : réservé à `public.is_sbc_admin()` (`USING` et `WITH CHECK`).
+2. **Extension de `public.cash_book_openings` :**
+   - Nouvelle colonne `bank_opening_balance numeric(10,2) NOT NULL DEFAULT 0.00` (initialisée à `1198.95` pour l'exercice `2026`).
+   - Le report à nouveau bancaire est distinct de `opening_balance` (caisse espèces) et ne crée aucune écriture fictive dans `accounting_transactions`.
+   - **Policy RLS :** inchangée (`public.is_sbc_admin()`).

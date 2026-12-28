@@ -105,6 +105,9 @@ export async function getAccountingMetrics(
   const defaultMetrics: AccountingMetrics = {
     cashBalance: 0,
     bankBalance: 0,
+    bankOpeningBalance: 0,
+    bankMovementNet: 0,
+    expectedBankBalance: 0,
     totalIncome: 0,
     totalExpense: 0,
     netResult: 0,
@@ -166,14 +169,33 @@ export async function getAccountingMetrics(
     });
 
     const cashBalance = cashIncome - cashExpense;
-    // Compte bancaire regroupe virements bancaires et encaissements Payconiq
-    const bankBalance = (bankIncome + payconiqIncome) - (bankExpense + payconiqExpense);
+    // Compte bancaire regroupe virements bancaires et encaissements Payconiq (strictement separe des especes)
+    const bankMovementNet = (bankIncome + payconiqIncome) - (bankExpense + payconiqExpense);
+    const { data: openingRow } = await (supabase as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: number) => {
+            maybeSingle: () => Promise<{ data: { bank_opening_balance?: number } | null }>;
+          };
+        };
+      };
+    })
+      .from('cash_book_openings')
+      .select('bank_opening_balance')
+      .eq('year', year)
+      .maybeSingle();
+    const bankOpeningBalance = Number(openingRow?.bank_opening_balance || 0);
+    const expectedBankBalance = bankOpeningBalance + bankMovementNet;
+    const bankBalance = bankMovementNet;
     const netResult = totalIncome - totalExpense;
 
     return {
       metrics: {
         cashBalance,
         bankBalance,
+        bankOpeningBalance,
+        bankMovementNet,
+        expectedBankBalance,
         totalIncome,
         totalExpense,
         netResult,

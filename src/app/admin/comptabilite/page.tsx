@@ -9,7 +9,9 @@ import AccountingTransactionModal from '@/modules/accounting/components/Accounti
 import AccountingAgReportModal from '@/modules/accounting/components/AccountingAgReportModal';
 import CashBookView from '@/modules/accounting/components/CashBookView';
 import PendingPaymentsPanel from '@/modules/accounting/components/PendingPaymentsPanel';
+import BankOpeningBalanceBar from '@/modules/accounting/components/BankOpeningBalanceBar';
 import { useAdminAlerts } from '@/hooks/useAdminAlerts';
+import { useClubSettings } from '@/hooks/useClubSettings';
 import {
   AccountingTransaction,
   AccountingMetrics,
@@ -39,6 +41,7 @@ export default function AdminComptabilitePage() {
   const permissions = usePermissions(user, profile);
 
   const currentYear = new Date().getFullYear();
+  const { settings: clubSettings } = useClubSettings();
   const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'pending'>('ledger');
   const { pendingPaymentsCount } = useAdminAlerts(Boolean(user && (permissions.isAdmin || permissions.isSuperAdmin)));
   const [cashBookRefreshKey, setCashBookRefreshKey] = useState<number>(0);
@@ -52,6 +55,9 @@ export default function AdminComptabilitePage() {
   const [metrics, setMetrics] = useState<AccountingMetrics>({
     cashBalance: 0,
     bankBalance: 0,
+    bankOpeningBalance: 0,
+    bankMovementNet: 0,
+    expectedBankBalance: 0,
     totalIncome: 0,
     totalExpense: 0,
     netResult: 0,
@@ -230,6 +236,14 @@ export default function AdminComptabilitePage() {
           <AccountingDashboard
             metrics={metrics}
             selectedYear={selectedYear}
+            bankName={clubSettings.bank_name}
+          />
+
+          <BankOpeningBalanceBar
+            selectedYear={selectedYear}
+            bankOpeningBalance={metrics.bankOpeningBalance}
+            bankName={clubSettings.bank_name}
+            onSaved={loadData}
           />
 
           {/* 2. Grand Livre Journal & Filtres */}

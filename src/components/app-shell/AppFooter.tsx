@@ -12,13 +12,16 @@ import {
   Scale,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '@/config/club';
+import { useClubSettings } from '@/hooks/useClubSettings';
 import ModalPortal from '@/components/ui/ModalPortal';
 import { createClient } from '@/lib/supabase/client';
 
 export default function AppFooter() {
+  const { settings } = useClubSettings();
   const [showRoiModal, setShowRoiModal] = useState(false);
   const [roiPublished, setRoiPublished] = useState(false);
   const currentYear = new Date().getFullYear();
+  const phoneHref = `tel:${settings.phone.replace(/[^+\d]/g, '')}`;
 
   useEffect(() => {
     let active = true;
@@ -45,13 +48,13 @@ export default function AppFooter() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
                 <span className="font-anybody font-black text-sm uppercase text-white tracking-wider sport-skew">
-                  {CLUB_CONFIG.name}
+                  {settings.club_name}
                 </span>
               </div>
               <p className="text-[11px] text-foreground/65 leading-relaxed font-sans">
-                {CLUB_CONFIG.legalForm} • Fondée en {CLUB_CONFIG.foundationYear}
+                {settings.club_subtitle}
                 <br />
-                Club officiel affilié à la <strong>{CLUB_CONFIG.affiliation.name}</strong>.
+                {settings.affiliation_text}
               </p>
             </div>
 
@@ -59,22 +62,22 @@ export default function AppFooter() {
               <div className="flex items-start gap-2">
                 <Building2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
                 <span>
-                  <strong>N° BCE / TVA :</strong> {CLUB_CONFIG.bce} ({CLUB_CONFIG.rpm})
+                  <strong>N° BCE / TVA :</strong> {settings.bce_number} ({settings.rpm_text})
                 </span>
               </div>
               <div className="flex items-start gap-2">
                 <MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
                 <span>
-                  <strong>Siège social :</strong> {CLUB_CONFIG.address.full}
+                  <strong>Siège social :</strong> {settings.address_full}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-primary shrink-0" />
                 <a
-                  href={`tel:${CLUB_CONFIG.contact.phoneRaw}`}
+                  href={phoneHref}
                   className="hover:text-primary hover:underline transition-colors"
                 >
-                  {CLUB_CONFIG.contact.phone}
+                  {settings.phone}
                 </a>
               </div>
             </div>
@@ -117,7 +120,7 @@ export default function AppFooter() {
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] text-foreground/65 pt-1">
             <div>
-              © {currentYear} <strong>{CLUB_CONFIG.name}</strong> • BCE {CLUB_CONFIG.bce} • Tous droits réservés.
+              © {currentYear} <strong>{settings.club_name}</strong> • BCE {settings.bce_number} • Tous droits réservés.
             </div>
             <div className="flex items-center gap-2">
               <span>Plateforme Officielle Membres et Terrains</span>
@@ -138,7 +141,7 @@ export default function AppFooter() {
                 <h3 className="font-anybody font-black text-lg uppercase tracking-tight text-white sport-skew">
                   Règlement d&apos;Ordre Intérieur (ROI) et CGU
                 </h3>
-                <p className="text-[10px] text-primary">{CLUB_CONFIG.name} • BCE {CLUB_CONFIG.bce}</p>
+                <p className="text-[10px] text-primary">{settings.club_name} • BCE {settings.bce_number}</p>
               </div>
             </div>
             <button
@@ -152,9 +155,9 @@ export default function AppFooter() {
 
           <div className="space-y-4 font-sans text-xs text-foreground/90 leading-relaxed">
             <div className="p-3 rounded-lg bg-[#181818] border border-[#2c2c2c] space-y-1 font-mono text-[11px]">
-              <p><strong>Association :</strong> {CLUB_CONFIG.name}</p>
-              <p><strong>Siège social :</strong> {CLUB_CONFIG.address.full}</p>
-              <p><strong>Affiliation fédérale :</strong> {CLUB_CONFIG.affiliation.name}</p>
+              <p><strong>Association :</strong> {settings.club_name}</p>
+              <p><strong>Siège social :</strong> {settings.address_full}</p>
+              <p><strong>Affiliation fédérale :</strong> {settings.affiliation_text}</p>
             </div>
             <div className="space-y-3">
               <h4 className="font-bold text-white uppercase font-mono text-[11px] border-b border-[#282828] pb-1">

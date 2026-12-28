@@ -551,6 +551,9 @@ export interface AccountingTransaction {
 export interface AccountingMetrics {
   cashBalance: number;
   bankBalance: number;
+  bankOpeningBalance: number;
+  bankMovementNet: number;
+  expectedBankBalance: number;
   totalIncome: number;
   totalExpense: number;
   netResult: number;

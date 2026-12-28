@@ -39,6 +39,8 @@ export interface ReferentPermissions {
   can_manage_track_events: boolean;
   can_create_edit_events?: boolean;
   can_manage_event_registrations?: boolean;
+  can_manage_race_results?: boolean;
+  can_edit_race_rules?: boolean;
   allowed_event_track_ids: string[];
   // Outils Terrain & Communication
   can_pos_bar?: boolean;

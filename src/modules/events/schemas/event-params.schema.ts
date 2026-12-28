@@ -62,6 +62,9 @@ export interface MealOptionParamRow {
   is_active: boolean;
 }
 
+export const registrationModeSchema = z.enum(['solo', 'equipe']);
+export type RegistrationMode = z.infer<typeof registrationModeSchema>;
+
 export const eventTitleParamSchema = z.object({
   id: z.string().uuid().optional(),
   name: z
@@ -75,6 +78,15 @@ export const eventTitleParamSchema = z.object({
     .optional(),
   has_round: z.boolean().default(false),
   display_order: z.number().int().min(0).default(0),
+  registration_mode: registrationModeSchema.default('solo'),
+  championship_rounds: z.number().int().min(1).max(50).nullable().optional(),
+  drop_rounds_enabled: z.boolean().default(false),
+  drop_rounds_count: z.number().int().min(0).max(20).default(0),
+  points_scale: z
+    .array(z.number().finite('Point invalide.').min(0, 'Point négatif interdit.'))
+    .max(100, 'Maximum 100 positions.')
+    .default([25, 18, 15, 12, 10, 8, 6, 4, 2, 1]),
+  rules_markdown: z.string().max(20000, 'Règlement trop long (max. 20 000 car.).').default(''),
 });
 
 export interface EventTitleParamRow {
@@ -84,4 +96,11 @@ export interface EventTitleParamRow {
   has_round: boolean;
   display_order: number;
   is_active: boolean;
+  registration_mode: RegistrationMode;
+  championship_rounds: number | null;
+  drop_rounds_enabled: boolean;
+  drop_rounds_count: number;
+  points_scale: number[];
+  rules_markdown: string;
+  rules_updated_at: string | null;
 }

@@ -47,6 +47,8 @@ export default function ReferentPermissionsModal({
     can_manage_track_events: false,
     can_create_edit_events: false,
     can_manage_event_registrations: false,
+    can_manage_race_results: false,
+    can_edit_race_rules: false,
     allowed_event_track_ids: [],
     can_view_members_registry: false,
     can_view_member_contact_details: false,
@@ -82,6 +84,8 @@ export default function ReferentPermissionsModal({
           can_manage_track_events: Boolean(rp?.can_manage_track_events),
           can_create_edit_events: Boolean(rp?.can_create_edit_events ?? rp?.can_manage_track_events),
           can_manage_event_registrations: Boolean(rp?.can_manage_event_registrations ?? rp?.can_manage_track_events),
+          can_manage_race_results: Boolean(rp?.can_manage_race_results),
+          can_edit_race_rules: Boolean(rp?.can_edit_race_rules),
           allowed_event_track_ids: rp?.allowed_event_track_ids || [],
           can_view_members_registry: Boolean(rp?.can_view_members_registry),
           can_view_member_contact_details: Boolean(rp?.can_view_member_contact_details),
@@ -133,7 +137,9 @@ export default function ReferentPermissionsModal({
       const hasEventPerms = Boolean(
         perms.can_manage_track_events ||
         perms.can_create_edit_events ||
-        perms.can_manage_event_registrations
+        perms.can_manage_event_registrations ||
+        perms.can_manage_race_results ||
+        perms.can_edit_race_rules
       );
 
       const sanitizedPerms: ReferentPermissions = {
@@ -399,6 +405,24 @@ export default function ReferentPermissionsModal({
                       className="rounded bg-background border-[#444] text-primary focus:ring-0 w-3.5 h-3.5 cursor-pointer"
                     />
                     <span>Gérer les inscriptions & pointages</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-foreground/80 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(perms.can_manage_race_results)}
+                      onChange={(e) => setPerms({ ...perms, can_manage_race_results: e.target.checked })}
+                      className="rounded bg-background border-[#444] text-primary focus:ring-0 w-3.5 h-3.5 cursor-pointer"
+                    />
+                    <span>Saisir et publier les résultats de courses</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-foreground/80 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(perms.can_edit_race_rules)}
+                      onChange={(e) => setPerms({ ...perms, can_edit_race_rules: e.target.checked })}
+                      className="rounded bg-background border-[#444] text-primary focus:ring-0 w-3.5 h-3.5 cursor-pointer"
+                    />
+                    <span>Modifier les règlements et barèmes de courses</span>
                   </label>
 
                   <div className="pt-1">

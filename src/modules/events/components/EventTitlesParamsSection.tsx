@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Type, Plus, Save, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Type, Plus, Save, Trash2, ArrowUp, ArrowDown, SlidersHorizontal } from 'lucide-react';
 import {
   getEventTitleParams,
   upsertEventTitleParam,
@@ -9,6 +9,7 @@ import {
 } from '../title-params-actions';
 import { reorderEventParamRows } from '../reorder-params-action';
 import type { EventTitleParamRow } from '../schemas/event-params.schema';
+import EventTypeRulesEditor from './EventTypeRulesEditor';
 
 interface EventTitlesParamsSectionProps {
   onNotify: (text: string, type: 'ok' | 'err') => void;
@@ -20,6 +21,7 @@ export default function EventTitlesParamsSection({
   refreshTrigger = 0,
 }: EventTitlesParamsSectionProps) {
   const [titles, setTitles] = useState<EventTitleParamRow[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<string>('');
   const [newHasRound, setNewHasRound] = useState(false);
@@ -85,52 +87,74 @@ export default function EventTitlesParamsSection({
 
       <div className="space-y-2">
         {titles.map((row, idx) => (
-          <div key={row.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-background p-2 rounded border border-[#353535]">
-            <input
-              className="md:col-span-5 bg-surface border border-[#353535] rounded px-2 py-1 text-white"
-              value={row.name}
-              onChange={(e) => setTitles((prev) => prev.map((t, i) => (i === idx ? { ...t, name: e.target.value } : t)))}
-            />
-            <select
-              className="md:col-span-3 bg-surface border border-[#353535] rounded px-2 py-1 text-foreground/80"
-              value={row.event_type || ''}
-              onChange={(e) =>
-                setTitles((prev) =>
-                  prev.map((t, i) =>
-                    i === idx ? { ...t, event_type: (e.target.value || null) as EventTitleParamRow['event_type'] } : t
-                  )
-                )
-              }
-            >
-              <option value="">Tous les types</option>
-              <option value="sbc_race">Course Club SBC</option>
-              <option value="belgian_championship">Champ. de Belgique / Ext.</option>
-              <option value="holiday">Événement Club</option>
-              <option value="club_meeting">Réunion / Activité</option>
-            </select>
-            <label className="md:col-span-2 flex items-center gap-1.5 text-[10px] text-foreground/80 cursor-pointer">
+          <div key={row.id} className="bg-background p-2 rounded border border-[#353535]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
               <input
-                type="checkbox"
-                checked={row.has_round}
-                onChange={(e) => setTitles((prev) => prev.map((t, i) => (i === idx ? { ...t, has_round: e.target.checked } : t)))}
-                className="accent-primary"
+                className="md:col-span-4 bg-surface border border-[#353535] rounded px-2 py-1 text-white"
+                value={row.name}
+                onChange={(e) => setTitles((prev) => prev.map((t, i) => (i === idx ? { ...t, name: e.target.value } : t)))}
               />
-              <span>Manche</span>
-            </label>
-            <div className="md:col-span-2 flex justify-end gap-1">
-              <button type="button" disabled={idx === 0} onClick={() => handleMove(idx, -1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Monter">
-                <ArrowUp className="w-3 h-3" />
-              </button>
-              <button type="button" disabled={idx === titles.length - 1} onClick={() => handleMove(idx, 1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Descendre">
-                <ArrowDown className="w-3 h-3" />
-              </button>
-              <button type="button" onClick={() => handleSave(row)} className="p-1.5 rounded bg-emerald-500/15 text-emerald-300 cursor-pointer" title="Enregistrer">
-                <Save className="w-3.5 h-3.5" />
-              </button>
-              <button type="button" onClick={() => handleDelete(row.id)} className="p-1.5 rounded bg-secondary/15 text-secondary cursor-pointer" title="Supprimer">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              <select
+                className="md:col-span-3 bg-surface border border-[#353535] rounded px-2 py-1 text-foreground/80"
+                value={row.event_type || ''}
+                onChange={(e) =>
+                  setTitles((prev) =>
+                    prev.map((t, i) =>
+                      i === idx ? { ...t, event_type: (e.target.value || null) as EventTitleParamRow['event_type'] } : t
+                    )
+                  )
+                }
+              >
+                <option value="">Tous les types</option>
+                <option value="sbc_race">Course Club SBC</option>
+                <option value="belgian_championship">Champ. de Belgique / Ext.</option>
+                <option value="holiday">Événement Club</option>
+                <option value="club_meeting">Réunion / Activité</option>
+              </select>
+              <label className="md:col-span-2 flex items-center gap-1.5 text-[10px] text-foreground/80 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={row.has_round}
+                  onChange={(e) => setTitles((prev) => prev.map((t, i) => (i === idx ? { ...t, has_round: e.target.checked } : t)))}
+                  className="accent-primary"
+                />
+                <span>Manche</span>
+              </label>
+              <div className="md:col-span-3 flex justify-end gap-1">
+                <button
+                  type="button"
+                  onClick={() => setExpandedId(expandedId === row.id ? null : row.id)}
+                  className={`px-2 py-1 rounded border text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer ${
+                    expandedId === row.id
+                      ? 'bg-primary/20 border-primary text-primary'
+                      : 'bg-surface border-[#353535] text-foreground/75 hover:text-white'
+                  }`}
+                  title="Règles, barème et règlement"
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>Règles</span>
+                </button>
+                <button type="button" disabled={idx === 0} onClick={() => handleMove(idx, -1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Monter">
+                  <ArrowUp className="w-3 h-3" />
+                </button>
+                <button type="button" disabled={idx === titles.length - 1} onClick={() => handleMove(idx, 1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Descendre">
+                  <ArrowDown className="w-3 h-3" />
+                </button>
+                <button type="button" onClick={() => handleSave(row)} className="p-1.5 rounded bg-emerald-500/15 text-emerald-300 cursor-pointer" title="Enregistrer">
+                  <Save className="w-3.5 h-3.5" />
+                </button>
+                <button type="button" onClick={() => handleDelete(row.id)} className="p-1.5 rounded bg-secondary/15 text-secondary cursor-pointer" title="Supprimer">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
+            {expandedId === row.id && (
+              <EventTypeRulesEditor
+                row={row}
+                onChange={(next) => setTitles((prev) => prev.map((t, i) => (i === idx ? next : t)))}
+                onSave={handleSave}
+              />
+            )}
           </div>
         ))}
       </div>

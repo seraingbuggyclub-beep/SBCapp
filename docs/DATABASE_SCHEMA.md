@@ -353,3 +353,19 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
 1. **Table `public.sbc_event_titles` :** `id`, `name` (UNIQUE), `event_type` (nullable, filtre optionnel), `has_round` (`boolean`), `display_order`, `is_active`, `updated_at`.
 2. **RLS stricte :** `SELECT` réservé à **`authenticated`**, `INSERT / UPDATE / DELETE` réservés à `public.is_sbc_admin()`.
 3. **Seed idempotent :** `Amicale 1/10`, `Brocante RC`, `Journée porte ouverte`, `Télévie`.
+
+---
+
+## Podium, Résultats, Règlements et Endurances — Lot 1 (`supabase/migration_podium_lot1_foundation.sql`)
+
+1. **Helpers RLS dédiés :**
+   - `public.can_manage_race_results()` : `is_sbc_admin()` ou référent avec `referent_permissions.can_manage_race_results = true`.
+   - `public.can_edit_race_rules()` : `is_sbc_admin()` ou référent avec `referent_permissions.can_edit_race_rules = true`.
+2. **Enrichissement de `public.sbc_event_titles` :**
+   - `registration_mode` (`'solo' | 'equipe'`), `championship_rounds`, `drop_rounds_enabled`, `drop_rounds_count`, `points_scale` (`jsonb`, `0` au-delà de la taille du tableau), `rules_markdown` (texte/Markdown, jamais rendu en HTML brut), `rules_updated_at`.
+   - Lecture publique (`anon`, `authenticated`) ; mise à jour réservée à `public.can_edit_race_rules()`.
+3. **Tables équipes Endurance :**
+   - `public.event_teams` et `public.event_team_members` (paiement `global` ou `individual`).
+4. **Tables résultats et finales :**
+   - `public.race_result_sessions` (avec `season_year` pour isoler les classements 2026 / 2027), `public.race_final_groups`, `public.race_result_entries`.
+   - Lecture publique uniquement des sessions `status = 'publie'` ; écriture réservée à `public.can_manage_race_results()`.

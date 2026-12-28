@@ -130,7 +130,7 @@ export default function EventTypeRulesEditor({
         </div>
 
         <label className="space-y-1">
-          <span className="text-[10px] font-mono uppercase text-foreground/60 block">
+          <span className={`text-[10px] font-mono uppercase block ${row.drop_rounds_enabled ? 'text-foreground/60' : 'text-foreground/35'}`}>
             Nombre à retirer
           </span>
           <input
@@ -145,23 +145,41 @@ export default function EventTypeRulesEditor({
                 drop_rounds_count: Math.max(0, Number(e.target.value || 0)),
               })
             }
-            className="w-full bg-surface border border-[#353535] rounded px-2 py-1.5 text-white font-mono disabled:opacity-40"
+            className="w-full bg-surface border border-[#353535] rounded px-2 py-1.5 text-white font-mono disabled:opacity-40 disabled:cursor-not-allowed disabled:bg-surface/40"
           />
         </label>
       </div>
 
-      <label className="space-y-1 block">
-        <span className="text-[10px] font-mono uppercase text-foreground/60 block">
-          Grille de points par position (séparés par virgule, 0 au-delà)
-        </span>
-        <input
-          type="text"
-          value={scaleText}
-          onChange={(e) => handleScaleChange(e.target.value)}
-          placeholder="25, 18, 15, 12, 10, 8, 6, 4, 2, 1"
-          className="w-full bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white font-mono"
-        />
-      </label>
+      <div className="space-y-2">
+        <label className="space-y-1 block">
+          <span className="text-[10px] font-mono uppercase text-foreground/60 block">
+            Grille de points par position
+          </span>
+          <input
+            type="text"
+            value={scaleText}
+            onChange={(e) => handleScaleChange(e.target.value)}
+            placeholder="25, 18, 15, 12, 10, 8, 6, 4, 2, 1"
+            className="w-full bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-white font-mono"
+          />
+        </label>
+        <p className="text-[11px] text-foreground/60">
+          Le 1er nombre correspond aux points du 1er, le 2e aux points du 2e, et ainsi de suite. Au-delà du dernier nombre, les pilotes marquent 0 point.
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {row.points_scale.map((pts, idx) => (
+            <span
+              key={`pt-${idx}`}
+              className="px-2 py-0.5 rounded bg-background border border-[#353535] text-[10px] font-mono text-foreground/85"
+            >
+              {idx === 0 ? '1er' : `${idx + 1}e`} : <strong className="text-primary">{pts}</strong> pt{pts > 1 ? 's' : ''}
+            </span>
+          ))}
+          <span className="px-2 py-0.5 rounded bg-background border border-[#2d2d2d] text-[10px] font-mono text-foreground/50">
+            {row.points_scale.length + 1}e+ : 0 pt
+          </span>
+        </div>
+      </div>
 
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -16,6 +16,7 @@ export default function RaceRulesAdminTab() {
   const [titles, setTitles] = useState<EventTitleParamRow[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [auditEntries, setAuditEntries] = useState<RaceRulesAuditEntry[]>([]);
+  const [auditActive, setAuditActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -36,6 +37,7 @@ export default function RaceRulesAdminTab() {
     setLoadingAudit(true);
     const res = await getRaceRulesAuditLog(id);
     setAuditEntries(res.data || []);
+    setAuditActive(Boolean(res.auditActive));
     setLoadingAudit(false);
   }, []);
 
@@ -116,10 +118,17 @@ export default function RaceRulesAdminTab() {
           </div>
         )}
 
+        {!auditActive && activeRow && (
+          <div className="p-3 rounded-lg border border-primary/30 bg-primary/10 text-xs text-foreground/85">
+            Préparation de la saison : le motif obligatoire et l&apos;historique s&apos;activeront dès la publication de la 1re course.
+          </div>
+        )}
+
         {activeRow && (
           <EventTypeRulesEditor
             row={activeRow}
             saving={saving}
+            auditActive={auditActive}
             onChange={(next) =>
               setTitles((prev) => prev.map((t) => (t.id === next.id ? next : t)))
             }
@@ -128,7 +137,7 @@ export default function RaceRulesAdminTab() {
         )}
       </div>
 
-      {activeRow && (
+      {activeRow && auditActive && (
         <RaceRulesAuditHistory entries={auditEntries} loading={loadingAudit} />
       )}
     </div>

@@ -13,6 +13,7 @@ interface EventTypeRulesEditorProps {
   onChange: (next: EventTitleParamRow) => void;
   onSave: (row: EventTitleParamRow, reason: string) => void | Promise<void>;
   saving?: boolean;
+  auditActive?: boolean;
 }
 
 function formatScale(scale: number[]): string {
@@ -33,6 +34,7 @@ export default function EventTypeRulesEditor({
   onChange,
   onSave,
   saving = false,
+  auditActive = true,
 }: EventTypeRulesEditorProps) {
   const [scaleText, setScaleText] = useState<string>(formatScale(row.points_scale));
   const [reason, setReason] = useState('');
@@ -58,7 +60,7 @@ export default function EventTypeRulesEditor({
 
   const handleSubmit = async () => {
     const cleanReason = reason.trim();
-    if (cleanReason.length < 3) {
+    if (auditActive && cleanReason.length < 3) {
       setReasonError('Le motif de la modification est obligatoire (min. 3 caractères).');
       return;
     }
@@ -205,22 +207,24 @@ export default function EventTypeRulesEditor({
         />
       </div>
 
-      <label className="space-y-1 block">
-        <span className="text-[10px] font-mono uppercase text-foreground/60 block">
-          Motif de la modification *
-        </span>
-        <input
-          type="text"
-          value={reason}
-          onChange={(e) => {
-            setReason(e.target.value);
-            if (reasonError) setReasonError(null);
-          }}
-          placeholder="Ex: Ajustement de la grille de points saison 2026"
-          className="w-full bg-surface border border-[#353535] rounded px-2.5 py-2 text-xs text-white"
-        />
-        {reasonError && <p className="text-[11px] text-red-300">{reasonError}</p>}
-      </label>
+      {auditActive && (
+        <label className="space-y-1 block">
+          <span className="text-[10px] font-mono uppercase text-foreground/60 block">
+            Motif de la modification *
+          </span>
+          <input
+            type="text"
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (reasonError) setReasonError(null);
+            }}
+            placeholder="Ex: Ajustement de la grille de points saison 2026"
+            className="w-full bg-surface border border-[#353535] rounded px-2.5 py-2 text-xs text-white"
+          />
+          {reasonError && <p className="text-[11px] text-red-300">{reasonError}</p>}
+        </label>
+      )}
 
       <div className="flex justify-end">
         <button

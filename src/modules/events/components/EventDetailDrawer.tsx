@@ -16,6 +16,7 @@ import {
   Handshake,
 } from 'lucide-react';
 import { MergedCalendarItem, EventType } from '@/types/models';
+import RaceRulesModalButton from '@/modules/podium/components/RaceRulesModalButton';
 
 interface EventDetailDrawerProps {
   selectedDate: string;
@@ -190,9 +191,12 @@ export default function EventDetailDrawer({
                       </Link>
                     </div>
                   ) : isSupabase && item.has_registration ? (
-                    <div className="flex items-center justify-between w-full">
-                      <div className="text-xs font-mono text-primary font-bold">
-                        À partir de €{Number(item.registration_fee || 0).toFixed(2)}
+                    <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="text-xs font-mono text-primary font-bold">
+                          À partir de €{Number(item.registration_fee || 0).toFixed(2)}
+                        </div>
+                        <RaceRulesModalButton eventTitle={item.title} />
                       </div>
 
                       {onSelectEventForRegistration ? (

@@ -81,11 +81,7 @@ export const saveRaceRulesSchema = z.object({
     .array(z.number().finite('Point invalide.').min(0, 'Point négatif interdit.'))
     .max(100, 'Maximum 100 positions.'),
   rules_markdown: z.string().max(20000, 'Règlement trop long (max. 20 000 car.).'),
-  reason: z
-    .string()
-    .trim()
-    .min(3, 'Le motif de la modification est obligatoire (min. 3 caractères).')
-    .max(300, 'Motif trop long (max. 300 caractères).'),
+  reason: z.string().trim().max(300, 'Motif trop long (max. 300 caractères).').default(''),
 });
 
 export type SaveRaceRulesInput = z.infer<typeof saveRaceRulesSchema>;

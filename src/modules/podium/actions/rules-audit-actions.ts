@@ -30,26 +30,36 @@ const AUDITED_FIELDS = [
 
 export async function getRaceRulesAuditLog(
   eventTitleId: string
-): Promise<{ data: RaceRulesAuditEntry[]; error: string | null }> {
+): Promise<{ data: RaceRulesAuditEntry[]; auditActive: boolean; error: string | null }> {
   if (!z.string().uuid().safeParse(eventTitleId).success) {
-    return { data: [], error: 'Identifiant invalide.' };
+    return { data: [], auditActive: false, error: 'Identifiant invalide.' };
   }
 
   try {
     const supabase = await createClient();
     const auth = await assertReferentOrAdmin(supabase, null, 'can_edit_race_rules');
-    if (!auth.authorized) return { data: [], error: auth.error };
+    if (!auth.authorized) return { data: [], auditActive: false, error: auth.error };
 
     const db = supabase as unknown as LooseDb;
-    const { data, error } = await db
-      .from('race_rules_audit_log')
-      .select('id, event_title_id, changed_by_name, reason, changes, created_at')
-      .eq('event_title_id', eventTitleId)
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const currentYear = new Date().getFullYear();
+    const [{ data, error }, { count: publishedCount }] = await Promise.all([
+      db
+        .from('race_rules_audit_log')
+        .select('id, event_title_id, changed_by_name, reason, changes, created_at')
+        .eq('event_title_id', eventTitleId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      db
+        .from('race_result_sessions')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_title_id', eventTitleId)
+        .eq('season_year', currentYear)
+        .eq('status', 'publie'),
+    ]);
 
-    if (error) return { data: [], error: error.message };
+    if (error) return { data: [], auditActive: Boolean(publishedCount && publishedCount > 0), error: error.message };
     return {
+      auditActive: Boolean(publishedCount && publishedCount > 0),
       data: (data || []).map((row: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
         id: String(row.id),
         event_title_id: String(row.event_title_id),
@@ -64,7 +74,11 @@ export async function getRaceRulesAuditLog(
       error: null,
     };
   } catch (err: unknown) {
-    return { data: [], error: err instanceof Error ? err.message : 'Erreur lecture historique.' };
+    return {
+      data: [],
+      auditActive: false,
+      error: err instanceof Error ? err.message : 'Erreur lecture historique.',
+    };
   }
 }
 
@@ -84,16 +98,33 @@ export async function saveRaceRulesWithAudit(
     }
 
     const db = supabase as unknown as LooseDb;
-    const { data: current, error: cErr } = await db
-      .from('sbc_event_titles')
-      .select(
-        'registration_mode, championship_rounds, drop_rounds_enabled, drop_rounds_count, points_scale, rules_markdown'
-      )
-      .eq('id', parsed.data.event_title_id)
-      .single();
+    const currentYear = new Date().getFullYear();
+    const [{ data: current, error: cErr }, { count: publishedCount }] = await Promise.all([
+      db
+        .from('sbc_event_titles')
+        .select(
+          'registration_mode, championship_rounds, drop_rounds_enabled, drop_rounds_count, points_scale, rules_markdown'
+        )
+        .eq('id', parsed.data.event_title_id)
+        .single(),
+      db
+        .from('race_result_sessions')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_title_id', parsed.data.event_title_id)
+        .eq('season_year', currentYear)
+        .eq('status', 'publie'),
+    ]);
 
     if (cErr || !current) {
       return { success: false, error: cErr?.message || 'Type de course introuvable.' };
+    }
+
+    const auditActive = Boolean(publishedCount && publishedCount > 0);
+    if (auditActive && parsed.data.reason.trim().length < 3) {
+      return {
+        success: false,
+        error: 'Le motif de la modification est obligatoire (min. 3 caractères).',
+      };
     }
 
     const nextValues: Record<string, unknown> = {
@@ -126,20 +157,22 @@ export async function saveRaceRulesWithAudit(
 
     if (uErr) return { success: false, error: uErr.message };
 
-    const authorName =
-      `${auth.profile?.first_name || ''} ${auth.profile?.last_name || ''}`.trim() ||
-      auth.user.email ||
-      'Administrateur';
+    if (auditActive) {
+      const authorName =
+        `${auth.profile?.first_name || ''} ${auth.profile?.last_name || ''}`.trim() ||
+        auth.user.email ||
+        'Administrateur';
 
-    const { error: aErr } = await db.from('race_rules_audit_log').insert({
-      event_title_id: parsed.data.event_title_id,
-      changed_by: auth.user.id,
-      changed_by_name: authorName,
-      reason: parsed.data.reason,
-      changes,
-    });
+      const { error: aErr } = await db.from('race_rules_audit_log').insert({
+        event_title_id: parsed.data.event_title_id,
+        changed_by: auth.user.id,
+        changed_by_name: authorName,
+        reason: parsed.data.reason,
+        changes,
+      });
 
-    if (aErr) return { success: false, error: `Règlement sauvé, mais erreur audit : ${aErr.message}` };
+      if (aErr) return { success: false, error: `Règlement sauvé, mais erreur audit : ${aErr.message}` };
+    }
 
     revalidatePath('/admin/resultats');
     revalidatePath('/admin');

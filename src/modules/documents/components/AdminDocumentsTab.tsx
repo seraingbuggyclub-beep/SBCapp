@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Loader2, Printer, Save, Send } from 'lucide-react';
+import { FileText, Loader2, Printer, Save, Send, ShieldCheck } from 'lucide-react';
+import AdminReferentEngagementEditor from '@/modules/admin/components/AdminReferentEngagementEditor';
 import {
   getAdminOfficialDocuments,
   getDocumentVersionHistory,
@@ -24,6 +25,7 @@ import PublishConfirmBox from './PublishConfirmBox';
 export default function AdminDocumentsTab() {
   const [docs, setDocs] = useState<AdminOfficialDocument[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<'documents' | 'referent'>('documents');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [paperFormat, setPaperFormat] = useState<PaperFormat>('A3');
@@ -158,9 +160,12 @@ export default function AdminDocumentsTab() {
           <button
             key={doc.id}
             type="button"
-            onClick={() => handleSelectDoc(doc)}
+            onClick={() => {
+              setActiveSection('documents');
+              handleSelectDoc(doc);
+            }}
             className={`min-h-[44px] px-4 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors ${
-              doc.id === selectedDoc?.id
+              activeSection === 'documents' && doc.id === selectedDoc?.id
                 ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
@@ -172,9 +177,26 @@ export default function AdminDocumentsTab() {
             </span>
           </button>
         ))}
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('referent')}
+          className={`min-h-[44px] px-4 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors ${
+            activeSection === 'referent'
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>Engagement Référent</span>
+        </button>
       </div>
 
-      {feedback && (
+      {activeSection === 'referent' ? (
+        <AdminReferentEngagementEditor />
+      ) : (
+        <>
+          {feedback && (
         <div
           className={`p-3.5 rounded-lg border text-xs font-medium ${
             feedback.type === 'ok'
@@ -243,7 +265,9 @@ export default function AdminDocumentsTab() {
         </div>
       )}
 
-      <DocumentHistoryPanel versions={versions} loading={loadingHistory} />
+          <DocumentHistoryPanel versions={versions} loading={loadingHistory} />
+        </>
+      )}
     </div>
   );
 }

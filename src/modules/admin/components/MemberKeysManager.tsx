@@ -147,7 +147,7 @@ export default function MemberKeysManager({
   };
 
   const handleResetContract = async () => {
-    if (!confirm(`Réinitialiser la convention de ${member.first_name} ${member.last_name} ? Une nouvelle signature sera requise.`)) return;
+    if (!confirm(`Réinitialiser l'engagement référent de ${member.first_name} ${member.last_name} ? Une nouvelle validation sera demandée.`)) return;
 
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -156,7 +156,7 @@ export default function MemberKeysManager({
       if (!res.success || res.error) {
         setErrorMsg(res.error || 'Erreur lors de la réinitialisation.');
       } else {
-        setSuccessMsg('Convention réinitialisée avec succès.');
+        setSuccessMsg('Engagement réinitialisé avec succès.');
         if (onRefreshParent) onRefreshParent();
       }
     } catch (err: unknown) {
@@ -168,26 +168,26 @@ export default function MemberKeysManager({
 
   return (
     <div className="space-y-4 font-mono text-xs">
-      {/* 1. Statut de la Convention Référent (si rôle référent) */}
+      {/* 1. Statut de l'Engagement Référent (si rôle référent) */}
       {isReferent && (
         <div className="p-3.5 rounded-lg border bg-surface/50 border-[#353535] space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <FileSignature className="w-4 h-4 text-cyan-400" />
               <span className="font-bold text-white text-xs uppercase tracking-wider">
-                Convention Référent SBC
+                Engagement Référent SBC
               </span>
             </div>
 
             {isContractSigned ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-success/15 border border-success/30 text-success">
                 <ShieldCheck className="w-3 h-3" />
-                <span>Signée numériquement</span>
+                <span>Validé</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 animate-pulse">
                 <AlertTriangle className="w-3 h-3" />
-                <span>En attente de signature</span>
+                <span>En attente de validation</span>
               </span>
             )}
           </div>
@@ -195,7 +195,7 @@ export default function MemberKeysManager({
           {isContractSigned ? (
             <div className="flex items-center justify-between pt-1 border-t border-[#353535]/50 text-[10px] text-foreground/60">
               <div>
-                <span>Horodatage : </span>
+                <span>Validé le : </span>
                 <strong className="text-white">
                   {new Date(member.referent_contract_signed_at!).toLocaleString('fr-BE', {
                     day: '2-digit',
@@ -205,11 +205,6 @@ export default function MemberKeysManager({
                     minute: '2-digit',
                   })}
                 </strong>
-                {member.referent_contract_ip && (
-                  <span className="ml-2 text-foreground/40 font-mono">
-                    (IP: {member.referent_contract_ip})
-                  </span>
-                )}
               </div>
 
               {canEdit && (
@@ -217,15 +212,15 @@ export default function MemberKeysManager({
                   type="button"
                   onClick={handleResetContract}
                   className="text-foreground/40 hover:text-secondary underline transition-colors cursor-pointer text-[10px]"
-                  title="Forcer une nouvelle signature"
+                  title="Demander une nouvelle validation"
                 >
-                  Demander resignature
+                  Demander une revalidation
                 </button>
               )}
             </div>
           ) : (
             <p className="text-[10px] text-foreground/50">
-              Le pilote verra une invitation bloquante à signer numériquement la convention d'engagement dès sa prochaine connexion.
+              Le pilote verra une invitation bloquante à valider son engagement moral de référent dès sa prochaine connexion sur son tableau de bord.
             </p>
           )}
         </div>

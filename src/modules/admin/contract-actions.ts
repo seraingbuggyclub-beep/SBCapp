@@ -10,7 +10,8 @@ import { isSuperAdmin } from './permissions';
  */
 export async function signReferentContract(
   memberId: string,
-  clientIp?: string
+  clientIp?: string,
+  contractVersion?: string
 ): Promise<{ success: boolean; signedAt?: string; error: string | null }> {
   try {
     const supabase = await createClient();
@@ -37,12 +38,13 @@ export async function signReferentContract(
     }
 
     const nowIso = new Date().toISOString();
-    const resolvedIp = clientIp || 'App-Session-Cert';
+    const resolvedIp: string | null = clientIp || null;
+    const resolvedVersion = contractVersion?.trim() || CURRENT_REFERENT_CONTRACT_VERSION;
 
     if (user.id === memberId) {
       const { data: signedAt, error: rpcError } = await supabase.rpc('sign_referent_contract', {
-        p_version: CURRENT_REFERENT_CONTRACT_VERSION,
-        p_client_ip: resolvedIp,
+        p_version: resolvedVersion,
+        p_client_ip: resolvedIp ?? undefined,
       });
 
       if (rpcError) throw rpcError;
@@ -57,7 +59,7 @@ export async function signReferentContract(
       .update({
         referent_contract_signed_at: nowIso,
         referent_contract_ip: resolvedIp,
-        referent_contract_version: CURRENT_REFERENT_CONTRACT_VERSION,
+        referent_contract_version: resolvedVersion,
         updated_at: nowIso,
       })
       .eq('id', memberId);

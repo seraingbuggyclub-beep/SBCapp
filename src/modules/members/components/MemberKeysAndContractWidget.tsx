@@ -8,18 +8,26 @@ import {
   CheckCircle2,
   Calendar,
   Tag,
-  BookOpen,
   Award,
   FileText,
-  Clock,
-  ExternalLink,
   ChevronRight,
   X,
   AlertTriangle,
 } from 'lucide-react';
-import { MemberProfile, MemberAssignedKey, CURRENT_REFERENT_CONTRACT_VERSION, getErrorMessage } from '@/types/models';
-import { getMyAssignedKeys } from '@/modules/admin/keys-actions';
+import {
+  MemberProfile,
+  MemberAssignedKey,
+  CURRENT_REFERENT_CONTRACT_VERSION,
+  getErrorMessage,
+} from '@/types/models';
+import { getMemberAssignedKeys } from '@/modules/admin/keys-actions';
 import ModalPortal from '@/components/ui/ModalPortal';
+import { getReferentEngagementConfig } from '../actions/referent-engagement-actions';
+import {
+  DEFAULT_REFERENT_ENGAGEMENT_CONFIG,
+  ReferentEngagementConfig,
+} from '../schemas/referent-engagement.schema';
+import ReferentEngagementContent from './ReferentEngagementContent';
 
 interface MemberKeysAndContractWidgetProps {
   member: MemberProfile | null;
@@ -32,7 +40,11 @@ export default function MemberKeysAndContractWidget({
 }: MemberKeysAndContractWidgetProps) {
   const [keys, setKeys] = useState<MemberAssignedKey[]>([]);
   const [loading, setLoading] = useState(false);
+  const [keysError, setKeysError] = useState(false);
   const [showContractModal, setShowContractModal] = useState(false);
+  const [engagementConfig, setEngagementConfig] = useState<ReferentEngagementConfig>(
+    DEFAULT_REFERENT_ENGAGEMENT_CONFIG
+  );
 
   const isReferent = member?.role === 'referent';
   const isSigned = Boolean(member?.referent_contract_signed_at);
@@ -40,15 +52,31 @@ export default function MemberKeysAndContractWidget({
   const loadKeys = useCallback(async () => {
     if (!member) return;
     setLoading(true);
+    setKeysError(false);
     try {
-      const { data } = await getMyAssignedKeys();
-      setKeys(data || []);
+      const [keysResult, configResult] = await Promise.allSettled([
+        getMemberAssignedKeys(member.id),
+        isReferent ? getReferentEngagementConfig() : Promise.resolve(null),
+      ]);
+
+      if (keysResult.status === 'fulfilled' && !keysResult.value.error) {
+        setKeys(keysResult.value.data || []);
+      } else {
+        setKeysError(true);
+        setKeys([]);
+      }
+
+      if (configResult.status === 'fulfilled' && configResult.value?.data) {
+        setEngagementConfig(configResult.value.data);
+      }
     } catch (err: unknown) {
       console.error('Erreur chargement clés:', getErrorMessage(err));
+      setKeysError(true);
+      setKeys([]);
     } finally {
       setLoading(false);
     }
-  }, [member]);
+  }, [member, isReferent]);
 
   useEffect(() => {
     loadKeys();
@@ -57,7 +85,6 @@ export default function MemberKeysAndContractWidget({
   if (!member) return null;
 
   const activeKeys = keys.filter((k) => !k.returned_at);
-  const returnedKeys = keys.filter((k) => Boolean(k.returned_at));
 
   return (
     <div className="premium-card p-6 md:p-7 rounded-2xl border border-[#353535] space-y-6">
@@ -74,7 +101,7 @@ export default function MemberKeysAndContractWidget({
         </span>
       </div>
 
-      {/* 1. Statut de Convention Référent (si profil référent) */}
+      {/* 1. Statut de l'Engagement Référent (si profil référent) */}
       {isReferent && (
         <div className="p-4 rounded-xl border bg-cyan-500/5 border-cyan-500/30 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -82,10 +109,10 @@ export default function MemberKeysAndContractWidget({
               <FileSignature className="w-5 h-5 shrink-0" />
               <div>
                 <span className="font-bold text-white text-xs uppercase tracking-wider">
-                  Convention d'Engagement Référent ({member.referent_contract_version || CURRENT_REFERENT_CONTRACT_VERSION})
+                  {engagementConfig.title} ({member.referent_contract_version || engagementConfig.version || CURRENT_REFERENT_CONTRACT_VERSION})
                 </span>
                 <p className="text-[10px] text-cyan-300/80 font-mono">
-                  Seraing Buggy Club ASBL • Mandat Officiel de Surveillance
+                  Seraing Buggy Club ASBL • Engagement moral de référent
                 </p>
               </div>
             </div>
@@ -93,12 +120,12 @@ export default function MemberKeysAndContractWidget({
             {isSigned ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-success/15 border border-success/30 text-success self-start sm:self-auto">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Certifiée & Signée</span>
+                <span>Validé</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 self-start sm:self-auto">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                <span>Signature requise</span>
+                <span>Validation requise</span>
               </span>
             )}
           </div>
@@ -106,7 +133,7 @@ export default function MemberKeysAndContractWidget({
           {isSigned && (
             <div className="pt-2 border-t border-cyan-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-mono text-foreground/70">
               <div>
-                <span>Horodatage numérique : </span>
+                <span>Validé le : </span>
                 <strong className="text-white">
                   {new Date(member.referent_contract_signed_at!).toLocaleString('fr-BE', {
                     day: '2-digit',
@@ -116,11 +143,6 @@ export default function MemberKeysAndContractWidget({
                     minute: '2-digit',
                   })}
                 </strong>
-                {member.referent_contract_ip && (
-                  <span className="ml-2 text-foreground/40 font-mono">
-                    (Visa IP: {member.referent_contract_ip})
-                  </span>
-                )}
               </div>
 
               <button
@@ -128,7 +150,7 @@ export default function MemberKeysAndContractWidget({
                 onClick={() => setShowContractModal(true)}
                 className="text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1 text-[11px] cursor-pointer transition-colors"
               >
-                <span>Consulter la convention</span>
+                <span>Consulter mon engagement</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -245,60 +267,67 @@ export default function MemberKeysAndContractWidget({
         </div>
       </div>
 
-      {/* Modale de Consultation de la Convention Signée */}
+      {/* Modale de Consultation de l'Engagement Validé */}
       <ModalPortal isOpen={showContractModal} onClose={() => setShowContractModal(false)}>
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto premium-card p-6 md:p-8 rounded-2xl border border-cyan-500/40 relative shadow-2xl space-y-4 font-mono text-xs">
-            <button
-              onClick={() => setShowContractModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-surface border border-transparent hover:border-[#353535] text-foreground/50 hover:text-white transition-all cursor-pointer"
-              title="Fermer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto premium-card p-6 md:p-8 rounded-2xl border border-cyan-500/40 relative shadow-2xl space-y-4 font-mono text-xs">
+          <button
+            onClick={() => setShowContractModal(false)}
+            className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-surface border border-transparent hover:border-[#353535] text-foreground/50 hover:text-white transition-all cursor-pointer"
+            title="Fermer"
+          >
+            <X className="w-5 h-5" />
+          </button>
 
-            <div className="border-b border-[#353535] pb-3">
-              <div className="flex items-center gap-2 text-cyan-400 mb-1">
-                <ShieldCheck className="w-5 h-5" />
-                <span className="font-bold text-xs uppercase tracking-wider">Certificat d'Engagement Officiel</span>
-              </div>
-              <h3 className="font-anybody font-black text-xl uppercase tracking-tight sport-skew text-white">
-                Convention d'Engagement Référent SBC
-              </h3>
-              <p className="text-[10px] text-cyan-400 mt-0.5">
-                Version {member.referent_contract_version || CURRENT_REFERENT_CONTRACT_VERSION} • Seraing Buggy Club ASBL
-              </p>
-            </div>
+          <div className="border-b border-[#353535] pb-3">
+            <h3 className="font-anybody font-black text-xl uppercase tracking-tight sport-skew text-white">
+              {engagementConfig.title}
+            </h3>
+            <p className="text-[10px] text-cyan-400 mt-0.5">
+              Seraing Buggy Club ASBL • Version {engagementConfig.version}
+            </p>
+          </div>
 
+          {member.referent_contract_signed_at && (
             <div className="p-3 rounded bg-cyan-500/10 border border-cyan-500/30 text-[11px] text-cyan-200 space-y-1">
-              <div className="flex items-center justify-between">
-                <span>Signataire : <strong>{member.first_name} {member.last_name}</strong></span>
-                <span className="text-success font-bold">✓ Validée</span>
+              <div className="flex items-center justify-between gap-2">
+                <span>
+                  Référent :{' '}
+                  <strong>
+                    {member.first_name} {member.last_name}
+                  </strong>
+                </span>
+                <span className="inline-flex items-center gap-1 text-success font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Validé</span>
+                </span>
               </div>
               <div>
-                Horodatage : {new Date(member.referent_contract_signed_at!).toLocaleString('fr-BE')}
+                Validé le :{' '}
+                {new Date(member.referent_contract_signed_at).toLocaleString('fr-BE')}
               </div>
-              {member.referent_contract_ip && (
-                <div>Empreinte Session / IP : {member.referent_contract_ip}</div>
-              )}
             </div>
+          )}
 
-            <div className="space-y-3 leading-relaxed text-[11px] text-foreground/80 pt-2 border-t border-[#353535]/50">
-              <p><strong>Article 1 - Mission Référent :</strong> Surveillance, ouverture et fermeture des installations, encadrement bienveillant des séances de roulage et contrôle de check-in obligatoire.</p>
-              <p><strong>Article 2 - Matériel & Clés :</strong> Les clés et matériels confiés sont strictement personnels, incessibles et ne peuvent faire l'objet d'aucun double.</p>
-              <p><strong>Article 3 - Fermeture :</strong> Extinction obligatoire de l'éclairage/courant et reverrouillage du cadenas de l'entrée principale en quittant le complexe.</p>
-              <p><strong>Article 4 - Exemplarité & Discrétion :</strong> Respect scrupuleux des statuts de l'ASBL, du ROI et de la Charte de bonne conduite.</p>
-            </div>
-
-            <div className="pt-3 border-t border-[#353535] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowContractModal(false)}
-                className="premium-btn text-xs px-6 py-2"
-              >
-                <span className="transform skew-x-8">Fermer</span>
-              </button>
-            </div>
+          <div className="pt-2 border-t border-[#353535]/50">
+            <ReferentEngagementContent
+              member={member}
+              activeKeys={activeKeys}
+              loadingKeys={loading}
+              keysError={keysError}
+              config={engagementConfig}
+            />
           </div>
+
+          <div className="pt-3 border-t border-[#353535] flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowContractModal(false)}
+              className="premium-btn text-xs px-6 py-2"
+            >
+              <span className="transform skew-x-8">Fermer</span>
+            </button>
+          </div>
+        </div>
       </ModalPortal>
     </div>
   );

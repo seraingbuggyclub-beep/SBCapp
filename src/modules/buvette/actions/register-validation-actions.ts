@@ -213,6 +213,6 @@ export async function validateBarSessionZ(
     revalidatePath('/admin/buvette');
     return { success: true, error: null };
   } catch (err: unknown) {
-    return { success: false, error: err instanceof Error ? err.message : 'Erreur validation clôture Z.' };
+    return { success: false, error: err instanceof Error ? err.message : 'Erreur validation clôture fin de journée.' };
   }
 }

@@ -1,15 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
-import type { BarRegisterItem } from '@/modules/buvette/schemas/register.schema';
+import React, { useState, useEffect } from 'react';
+import { SlidersHorizontal, Info } from 'lucide-react';
+import type { BarCashMovementType, BarRegisterItem } from '@/modules/buvette/schemas/register.schema';
 
 interface RegisterMovementFormProps {
   registers: BarRegisterItem[];
   witnesses: { id: string; label: string; role: string }[];
   onSubmit: (payload: {
     registerId: string;
-    type: 'FLOAT_IN' | 'SKIM_OUT' | 'ADJUSTMENT';
+    type: BarCashMovementType;
     amount: number;
     countedWithReferent: boolean;
     witnessMemberId: string | null;
@@ -23,7 +23,7 @@ export default function RegisterMovementForm({
   onSubmit,
 }: RegisterMovementFormProps) {
   const [mvtRegId, setMvtRegId] = useState<string>(registers[0]?.id || '');
-  const [mvtType, setMvtType] = useState<'FLOAT_IN' | 'SKIM_OUT' | 'ADJUSTMENT'>('SKIM_OUT');
+  const [mvtType, setMvtType] = useState<BarCashMovementType>('FLOAT_IN');
   const [mvtAmount, setMvtAmount] = useState('');
   const [countedWithRef, setCountedWithRef] = useState(false);
   const [witnessId, setWitnessId] = useState('');
@@ -32,6 +32,18 @@ export default function RegisterMovementForm({
   const [localError, setLocalError] = useState<string | null>(null);
 
   const selectedRegId = mvtRegId || registers[0]?.id || '';
+  const selectedReg = registers.find((r) => r.id === selectedRegId) || registers[0];
+  const isAdminRegSelected = Boolean(selectedReg?.is_admin_register);
+
+  // Aligne automatiquement le type de mouvement si l'utilisateur change de caisse
+  useEffect(() => {
+    if (!selectedReg) return;
+    if (selectedReg.is_admin_register && mvtType === 'TRANSFER_TO_ADMIN') {
+      setMvtType('SKIM_OUT');
+    } else if (!selectedReg.is_admin_register && mvtType === 'SKIM_OUT') {
+      setMvtType('TRANSFER_TO_ADMIN');
+    }
+  }, [selectedReg, mvtType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,12 +85,18 @@ export default function RegisterMovementForm({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-anybody font-bold text-sm uppercase text-white flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-primary" />
-          <span>Enregistrer un Fond de Caisse ou une Ponction Banque</span>
+          <span>Mouvement de trésorerie (validation immédiate admin)</span>
         </h3>
-        <span className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-0.5">
-          Créé en attente de validation admin
-        </span>
       </div>
+
+      {!isAdminRegSelected && (
+        <div className="flex items-center gap-2 text-[11px] text-foreground/65 bg-surface-dim border border-[#353535] rounded-lg px-3 py-2">
+          <Info className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span>
+            Pour déposer à la banque : <strong>transférez d&apos;abord vers la Caisse Administrateurs</strong>.
+          </span>
+        </div>
+      )}
 
       {localError && (
         <div className="p-2 rounded-lg bg-secondary/15 border border-secondary/40 text-secondary text-[11px]">
@@ -99,12 +117,16 @@ export default function RegisterMovementForm({
 
         <select
           value={mvtType}
-          onChange={(e) => setMvtType(e.target.value as 'FLOAT_IN' | 'SKIM_OUT' | 'ADJUSTMENT')}
+          onChange={(e) => setMvtType(e.target.value as BarCashMovementType)}
           className="bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white"
         >
-          <option value="SKIM_OUT">Ponction banque (sortie)</option>
-          <option value="FLOAT_IN">Fond de caisse (entrée)</option>
-          <option value="ADJUSTMENT">Ajustement solde</option>
+          <option value="FLOAT_IN">Ajouter un fond de caisse (interne)</option>
+          {!isAdminRegSelected && (
+            <option value="TRANSFER_TO_ADMIN">Transférer vers la Caisse Admin</option>
+          )}
+          {isAdminRegSelected && (
+            <option value="SKIM_OUT">Déposer à la banque (Grand Livre)</option>
+          )}
         </select>
 
         <input
@@ -156,7 +178,7 @@ export default function RegisterMovementForm({
           disabled={submitting}
           className="premium-btn px-4 py-2 text-xs cursor-pointer disabled:opacity-50"
         >
-          {submitting ? 'Enregistrement...' : 'Soumettre pour validation'}
+          {submitting ? 'Enregistrement...' : 'Enregistrer le mouvement'}
         </button>
       </div>
     </form>

@@ -80,10 +80,11 @@ export default function BarPosTerminal() {
           {pos.session ? (
             <button
               onClick={() => setCloseRegisterOpen(true)}
+              title="Bilan espèces de fin de session"
               className="px-3.5 py-1.5 rounded-lg bg-secondary/15 hover:bg-secondary/30 border border-secondary/40 text-secondary text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Fermer Caisse (Z)</span>
+              <span>Clôture fin de journée</span>
             </button>
           ) : (
             <button

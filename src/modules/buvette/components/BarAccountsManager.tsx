@@ -285,14 +285,14 @@ export default function BarAccountsManager() {
                 className="w-full bg-surface border border-[#353535] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-primary cursor-pointer font-sans"
               >
                 <option value="Virement">Virement bancaire (SEPA)</option>
-                <option value="Espèces">Espèces (Cash Buvette / impacte Z)</option>
+                <option value="Espèces">Espèces (Cash Buvette / impacte clôture fin de journée)</option>
                 <option value="Payconiq">Payconiq QR Direct</option>
-                <option value="Reprise de solde">Reprise de solde (hors caisse Z)</option>
-                <option value="Ajustement">Ajustement manuel (hors caisse Z)</option>
+                <option value="Reprise de solde">Reprise de solde (hors clôture fin de journée)</option>
+                <option value="Ajustement">Ajustement manuel (hors clôture fin de journée)</option>
               </select>
               {isAdjustmentMethod && (
                 <p className="text-[10px] text-amber-300/90">
-                  Journalisé sans impact sur le montant espèces attendu à la clôture Z ni sur la comptabilité.
+                  Journalisé sans impact sur le montant espèces attendu à la clôture fin de journée ni sur la comptabilité.
                 </p>
               )}
             </div>

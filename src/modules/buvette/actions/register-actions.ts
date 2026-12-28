@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { assertAdmin, assertReferentOrAdmin } from '@/lib/auth/assert-role';
 import {
+  BarCashMovementType,
   BarRegisterCashMovementItem,
   BarRegisterCode,
   BarRegisterItem,
@@ -157,7 +158,7 @@ export async function updateBarRegisterName(
  */
 export async function recordRegisterCashMovement(input: {
   registerId: string;
-  type: 'FLOAT_IN' | 'SKIM_OUT' | 'ADJUSTMENT';
+  type: BarCashMovementType;
   amount: number;
   countedWithReferent: boolean;
   witnessMemberId?: string | null;

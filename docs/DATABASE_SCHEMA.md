@@ -308,5 +308,17 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
 2. **Idempotence `accounting_transactions` :**
    - `source_type` étendu à `'REGISTER_CASH_MOVEMENT'` avec index unique partiel `idx_accounting_unique_register_movement`.
 3. **RPC atomiques de validation (admin uniquement) :**
-   - `validate_register_cash_movement_atomic(p_movement_id, p_action)` (`APPROVE` met à jour `current_float` et insère `DEPOT_BANQUE` pour `SKIM_OUT` ; `REJECT` laisse le solde et la compta intacts).
+   - `validate_register_cash_movement_atomic(p_movement_id, p_action)` (conservée pour compatibilité).
    - `validate_bar_session_z_atomic(p_session_id, p_action)` (`APPROVE` insère les écritures `BAR_SESSION` idempotentes).
+
+---
+
+## 21. Circuit de trésorerie simplifié (`supabase/migration_registers_circuit_simplification.sql`)
+
+1. **Extension `bar_register_cash_movements.type` :** ajout de `'TRANSFER_TO_ADMIN'`.
+2. **Suppression de l'auto-validation admin :** `register_cash_movement_atomic` enregistre directement les mouvements admin en `'APPROVED'` (`validated_by`, `validated_at`). Les anciens mouvements `PENDING` (ex. fonds de caisse 20 €) sont passés en `'APPROVED'` avec mise à jour de `current_float`.
+3. **3 flux clairs :**
+   - `FLOAT_IN` : ajoute un fond de caisse (mouvement interne, aucune écriture Grand Livre).
+   - `TRANSFER_TO_ADMIN` : transfère atomiquement de `REF_1..4` vers `ADMIN` (solde total ASBL inchangé, aucune écriture Grand Livre).
+   - `SKIM_OUT` : dépôt à la banque **uniquement depuis `ADMIN`**, écrit immédiatement `DEPOT_BANQUE` dans `accounting_transactions`.
+4. **Validation conservée** uniquement pour les **clôtures Z** (`bar_sessions.validation_status = 'PENDING'`).

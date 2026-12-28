@@ -134,7 +134,7 @@ export default function BarCashRegisterCloseModal({
             </div>
             <div>
               <h2 className="font-anybody font-black text-lg uppercase tracking-tight text-white sport-skew">
-                Clôture de Caisse & Rapport Z
+                Clôture fin de journée
               </h2>
               <p className="text-[11px] font-mono text-foreground/50">
                 Session du {new Date(session.opened_at).toLocaleDateString('fr-FR')} • Ouverte par {session.opened_by_member?.first_name} {session.opened_by_member?.last_name}
@@ -226,7 +226,7 @@ export default function BarCashRegisterCloseModal({
               <span>
                 {summary.orphanOrdersCount} commande(s) POS sans session détectée(s) depuis l&apos;ouverture
                 (Cash : {summary.orphanCashSales.toFixed(2)} €, Payconiq : {summary.orphanPayconiqSales.toFixed(2)} €).
-                Elles ne sont pas incluses dans ce rapport Z et sont consignées dans les notes de clôture.
+                Elles ne sont pas incluses dans ce bilan espèces de fin de session et sont consignées dans les notes de clôture.
               </span>
             </div>
           )}
@@ -333,7 +333,7 @@ export default function BarCashRegisterCloseModal({
             >
               <Lock className="w-4 h-4" />
               <span className="transform skew-x-8">
-                {loading ? 'Clôture en cours...' : 'Valider Clôture & Rapport Z'}
+                {loading ? 'Clôture en cours...' : 'Valider Clôture fin de journée'}
               </span>
             </button>
           </div>

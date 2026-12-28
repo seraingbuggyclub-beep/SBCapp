@@ -475,7 +475,7 @@ export default function ReferentPermissionsModal({
                   onChange={(e) => setPerms({ ...perms, can_manage_bar: e.target.checked })}
                   className="rounded bg-background border-[#444] text-primary focus:ring-0 w-4 h-4 cursor-pointer"
                 />
-                <span>Gestion Buvette avancée (clôture Z, recharges & ardoises)</span>
+                <span>Gestion Buvette avancée (clôture fin de journée, recharges & ardoises)</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer select-none text-xs text-foreground/90 hover:text-white transition-colors">

@@ -12,10 +12,18 @@ export const updateRegisterNameSchema = z.object({
     .max(60, 'Nom trop long (max. 60 caractères).'),
 });
 
+export const BAR_CASH_MOVEMENT_TYPES = [
+  'FLOAT_IN',
+  'TRANSFER_TO_ADMIN',
+  'SKIM_OUT',
+  'ADJUSTMENT',
+] as const;
+export type BarCashMovementType = (typeof BAR_CASH_MOVEMENT_TYPES)[number];
+
 export const registerCashMovementSchema = z
   .object({
     registerId: z.string().uuid('Identifiant caisse invalide.'),
-    type: z.enum(['FLOAT_IN', 'SKIM_OUT', 'ADJUSTMENT']),
+    type: z.enum(BAR_CASH_MOVEMENT_TYPES),
     amount: z
       .number({ message: 'Montant invalide.' })
       .finite('Montant invalide.')
@@ -64,7 +72,7 @@ export interface BarRegisterCashMovementItem {
   id: string;
   register_id: string;
   register_name?: string;
-  type: 'FLOAT_IN' | 'SKIM_OUT' | 'ADJUSTMENT';
+  type: BarCashMovementType;
   amount: number;
   counted_with_referent: boolean;
   witness_member_id: string | null;

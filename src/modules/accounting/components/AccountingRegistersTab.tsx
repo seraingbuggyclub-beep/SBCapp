@@ -19,7 +19,6 @@ import {
 import {
   getRegisterPaymentBreakdowns,
   getPendingZClosures,
-  validateRegisterCashMovement,
   validateBarSessionZ,
   PendingZClosureItem,
   RegisterPaymentBreakdown,
@@ -27,6 +26,7 @@ import {
 import { getBarSessionHistory } from '@/modules/buvette/actions/session-actions';
 import { getStockAudits, StockAuditSummary } from '@/modules/buvette/actions/stock-audit-actions';
 import type {
+  BarCashMovementType,
   BarRegisterCashMovementItem,
   BarRegisterItem,
 } from '@/modules/buvette/schemas/register.schema';
@@ -78,7 +78,6 @@ export default function AccountingRegistersTab({ onChanged }: { onChanged?: () =
   }, [loadData]);
 
   const totalCash = registers.reduce((sum, r) => sum + r.current_float, 0);
-  const pendingMovements = movements.filter((m) => m.validation_status === 'PENDING');
 
   const handleRename = async (registerId: string, name: string) => {
     const res = await updateBarRegisterName(registerId, name);
@@ -91,42 +90,38 @@ export default function AccountingRegistersTab({ onChanged }: { onChanged?: () =
 
   const handleCreateMovement = async (payload: {
     registerId: string;
-    type: 'FLOAT_IN' | 'SKIM_OUT' | 'ADJUSTMENT';
+    type: BarCashMovementType;
     amount: number;
     countedWithReferent: boolean;
     witnessMemberId: string | null;
     note?: string;
   }) => {
-    const res = await recordRegisterCashMovement({ ...payload, createAccounting: false });
-    setFeedback({
-      text: res.success
-        ? 'Mouvement soumis en attente de validation admin.'
-        : res.error || 'Erreur opération.',
-      type: res.success ? 'ok' : 'err',
+    const res = await recordRegisterCashMovement({
+      ...payload,
+      createAccounting: payload.type === 'SKIM_OUT',
     });
-    if (res.success) await loadData();
-    return res.success;
-  };
-
-  const handleValidateMovement = async (id: string, action: 'APPROVE' | 'REJECT') => {
-    const res = await validateRegisterCashMovement(id, action);
+    const successLabel =
+      payload.type === 'TRANSFER_TO_ADMIN'
+        ? 'Transfert interne vers la Caisse Admin enregistré.'
+        : payload.type === 'SKIM_OUT'
+        ? 'Dépôt banque enregistré et ajouté au Grand Livre.'
+        : 'Fond de caisse ajouté.';
     setFeedback({
-      text: res.success
-        ? action === 'APPROVE' ? 'Mouvement validé et comptabilisé.' : 'Mouvement refusé.'
-        : res.error || 'Erreur validation.',
+      text: res.success ? successLabel : res.error || 'Erreur opération.',
       type: res.success ? 'ok' : 'err',
     });
     if (res.success) {
       await loadData();
       onChanged?.();
     }
+    return res.success;
   };
 
   const handleValidateSession = async (id: string, action: 'APPROVE' | 'REJECT') => {
     const res = await validateBarSessionZ(id, action);
     setFeedback({
       text: res.success
-        ? action === 'APPROVE' ? 'Clôture Z validée et comptabilisée.' : 'Clôture Z refusée.'
+        ? action === 'APPROVE' ? 'Clôture fin de journée validée et comptabilisée.' : 'Clôture fin de journée refusée.'
         : res.error || 'Erreur validation.',
       type: res.success ? 'ok' : 'err',
     });
@@ -166,9 +161,7 @@ export default function AccountingRegistersTab({ onChanged }: { onChanged?: () =
 
       {isAdmin && (
         <RegisterValidationQueue
-          pendingMovements={pendingMovements}
           pendingSessions={pendingSessions}
-          onValidateMovement={handleValidateMovement}
           onValidateSession={handleValidateSession}
         />
       )}
@@ -206,6 +199,8 @@ export default function AccountingRegistersTab({ onChanged }: { onChanged?: () =
                     <td className="px-3 py-2 whitespace-nowrap">
                       {m.type === 'SKIM_OUT' ? (
                         <span className="inline-flex items-center gap-1 text-secondary"><ArrowUpRight className="w-3.5 h-3.5" />-{m.amount.toFixed(2)} €</span>
+                      ) : m.type === 'TRANSFER_TO_ADMIN' ? (
+                        <span className="inline-flex items-center gap-1 text-blue-300"><ArrowUpRight className="w-3.5 h-3.5" />{m.amount.toFixed(2)} €</span>
                       ) : m.type === 'FLOAT_IN' ? (
                         <span className="inline-flex items-center gap-1 text-emerald-400"><ArrowDownLeft className="w-3.5 h-3.5" />+{m.amount.toFixed(2)} €</span>
                       ) : (
@@ -224,15 +219,23 @@ export default function AccountingRegistersTab({ onChanged }: { onChanged?: () =
                       )}
                     </td>
                     <td className="px-3 py-2 text-[10px]">
-                      <span className={`px-2 py-0.5 rounded border font-bold ${
-                        m.validation_status === 'APPROVED'
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                          : m.validation_status === 'REJECTED'
-                          ? 'bg-secondary/15 border-secondary/35 text-secondary'
-                          : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                      }`}>
-                        {m.validation_status === 'APPROVED' ? 'Validé' : m.validation_status === 'REJECTED' ? 'Refusé' : 'En attente'}
-                      </span>
+                      {m.type === 'TRANSFER_TO_ADMIN' ? (
+                        <span className="px-2 py-0.5 rounded border font-bold bg-blue-500/10 border-blue-500/30 text-blue-300">
+                          Transfert interne
+                        </span>
+                      ) : m.type === 'FLOAT_IN' ? (
+                        <span className="px-2 py-0.5 rounded border font-bold bg-emerald-500/10 border-emerald-500/30 text-emerald-300">
+                          Fond de caisse
+                        </span>
+                      ) : m.type === 'SKIM_OUT' ? (
+                        <span className="px-2 py-0.5 rounded border font-bold bg-primary/10 border-primary/30 text-primary">
+                          Dépôt banque
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded border font-bold bg-surface-high border-[#444] text-foreground/80">
+                          Ajustement
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -242,11 +245,11 @@ export default function AccountingRegistersTab({ onChanged }: { onChanged?: () =
         </div>
       </div>
 
-      {/* Clôtures Z & Dérives */}
+      {/* Clôtures fin de journée & Dérives */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-surface rounded-xl border border-[#353535] overflow-hidden">
           <div className="px-4 py-2.5 border-b border-[#353535] text-[11px] uppercase font-bold text-foreground/60">
-            Clôtures Z &amp; écarts espèces
+            Clôtures fin de journée &amp; écarts espèces
           </div>
           <div className="divide-y divide-[#353535]/50">
             {sessions.length === 0 ? (

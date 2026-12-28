@@ -44,6 +44,7 @@ export interface PublicEventTypeInfo {
   drop_rounds_enabled: boolean;
   drop_rounds_count: number;
   rules_markdown: string;
+  rules_updated_at: string | null;
 }
 
 export interface PublicStandingSlide {
@@ -80,7 +81,7 @@ export async function getPublicPodiumData(): Promise<PublicPodiumDataset> {
       db
         .from('sbc_event_titles')
         .select(
-          'id, name, registration_mode, championship_rounds, drop_rounds_enabled, drop_rounds_count, rules_markdown'
+          'id, name, registration_mode, championship_rounds, drop_rounds_enabled, drop_rounds_count, rules_markdown, rules_updated_at'
         )
         .eq('is_active', true)
         .order('display_order', { ascending: true }),
@@ -170,6 +171,7 @@ export async function getPublicPodiumData(): Promise<PublicPodiumDataset> {
       drop_rounds_enabled: Boolean(t.drop_rounds_enabled),
       drop_rounds_count: Number(t.drop_rounds_count || 0),
       rules_markdown: String(t.rules_markdown || ''),
+      rules_updated_at: t.rules_updated_at ? String(t.rules_updated_at) : null,
     }));
 
     const seasons = Array.from(new Set(sessions.map((s) => s.season_year))).sort((a, b) => b - a);

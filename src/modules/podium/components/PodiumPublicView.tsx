@@ -87,7 +87,17 @@ export default function PodiumPublicView({ dataset }: PodiumPublicViewProps) {
             )}
           </button>
           {rulesOpen && (
-            <div className="p-4 sm:p-6 border-t border-[#353535] bg-background/50 text-foreground/85">
+            <div className="p-4 sm:p-6 border-t border-[#353535] bg-background/50 text-foreground/85 space-y-3">
+              {activeType?.rules_updated_at && (
+                <p className="text-[11px] font-mono text-foreground/55">
+                  Dernière mise à jour :{' '}
+                  {new Date(activeType.rules_updated_at).toLocaleDateString('fr-BE', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })}
+                </p>
+              )}
               <DocumentContentRenderer content={rulesText} className="text-foreground/85" />
             </div>
           )}

@@ -29,6 +29,12 @@ Gestion des classements, résultats de courses, règlements sportifs et enduranc
 - `actions/team-registration-actions.ts` : création atomique `event_teams` + `event_team_members` avec calcul serveur strict des montants depuis `sbc_events.categories`, action `markTeamPaymentStatus` réservée admin / référent `can_manage_event_registrations`.
 - `components/TeamQrPaymentCard.tsx` et `components/TeamRegistrationForm.tsx` : saisie équipe + QR codes SEPA (`generateSepaQrPayload`) global ou individuel avec communication visible et copiable.
 
+## Règlements & Grille de points avec audit interne
+- `supabase/migration_podium_rules_audit.sql` : table `race_rules_audit_log` (RLS interne uniquement, `SELECT`/`INSERT` admin ou `can_edit_race_rules()`, `UPDATE`/`DELETE` admin seul).
+- `actions/rules-audit-actions.ts` : `saveRaceRulesWithAudit` (diff `before`/`after` + motif obligatoire min. 3 car., validation Zod) et `getRaceRulesAuditLog`.
+- `/admin/resultats` propose 2 onglets : **Saisie des résultats** (`can_manage_race_results`) et **Règlements & Grille de points** (`can_edit_race_rules`), avec `RaceRulesAdminTab.tsx` + `RaceRulesAuditHistory.tsx`.
+- `/podium` affiche uniquement `Dernière mise à jour : JJ/MM/AAAA` (`rules_updated_at`) sans exposer l'historique interne.
+
 ## Prochaine étape
 - Lot 5 : Import CSV / Google Sheet avec aperçu avant validation.
 - Brancher `TeamRegistrationForm` dans le tunnel d'inscription événement dès qu'un `sbc_event_titles` est configuré en `registration_mode = 'equipe'`.

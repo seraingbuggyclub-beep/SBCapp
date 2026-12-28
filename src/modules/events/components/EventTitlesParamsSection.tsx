@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { Type, Plus, Save, Trash2, ArrowUp, ArrowDown, SlidersHorizontal } from 'lucide-react';
 import {
   getEventTitleParams,
@@ -9,7 +10,6 @@ import {
 } from '../title-params-actions';
 import { reorderEventParamRows } from '../reorder-params-action';
 import type { EventTitleParamRow } from '../schemas/event-params.schema';
-import EventTypeRulesEditor from './EventTypeRulesEditor';
 
 interface EventTitlesParamsSectionProps {
   onNotify: (text: string, type: 'ok' | 'err') => void;
@@ -21,7 +21,6 @@ export default function EventTitlesParamsSection({
   refreshTrigger = 0,
 }: EventTitlesParamsSectionProps) {
   const [titles, setTitles] = useState<EventTitleParamRow[]>([]);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<string>('');
   const [newHasRound, setNewHasRound] = useState(false);
@@ -121,19 +120,14 @@ export default function EventTitlesParamsSection({
                 <span>Manche</span>
               </label>
               <div className="md:col-span-3 flex justify-end gap-1">
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(expandedId === row.id ? null : row.id)}
-                  className={`px-2 py-1 rounded border text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer ${
-                    expandedId === row.id
-                      ? 'bg-primary/20 border-primary text-primary'
-                      : 'bg-surface border-[#353535] text-foreground/75 hover:text-white'
-                  }`}
-                  title="Règles, barème et règlement"
+                <Link
+                  href="/admin/resultats?tab=regles"
+                  className="px-2 py-1 rounded border bg-surface border-[#353535] text-foreground/75 hover:text-primary hover:border-primary text-[10px] font-mono inline-flex items-center gap-1"
+                  title="Règlements et grille de points"
                 >
                   <SlidersHorizontal className="w-3 h-3" />
                   <span>Règles</span>
-                </button>
+                </Link>
                 <button type="button" disabled={idx === 0} onClick={() => handleMove(idx, -1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Monter">
                   <ArrowUp className="w-3 h-3" />
                 </button>
@@ -148,13 +142,6 @@ export default function EventTitlesParamsSection({
                 </button>
               </div>
             </div>
-            {expandedId === row.id && (
-              <EventTypeRulesEditor
-                row={row}
-                onChange={(next) => setTitles((prev) => prev.map((t, i) => (i === idx ? next : t)))}
-                onSave={handleSave}
-              />
-            )}
           </div>
         ))}
       </div>

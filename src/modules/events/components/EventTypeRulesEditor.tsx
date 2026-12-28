@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, RotateCcw, Save } from 'lucide-react';
 import type { EventTitleParamRow, RegistrationMode } from '../schemas/event-params.schema';
 import {
@@ -11,7 +11,8 @@ import {
 interface EventTypeRulesEditorProps {
   row: EventTitleParamRow;
   onChange: (next: EventTitleParamRow) => void;
-  onSave: (row: EventTitleParamRow) => void;
+  onSave: (row: EventTitleParamRow, reason: string) => void | Promise<void>;
+  saving?: boolean;
 }
 
 function formatScale(scale: number[]): string {
@@ -31,13 +32,21 @@ export default function EventTypeRulesEditor({
   row,
   onChange,
   onSave,
+  saving = false,
 }: EventTypeRulesEditorProps) {
   const [scaleText, setScaleText] = useState<string>(formatScale(row.points_scale));
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setScaleText(formatScale(row.points_scale));
+    setReason('');
+    setReasonError(null);
+  }, [row.id, row.points_scale]);
 
   const handleScaleChange = (value: string) => {
     setScaleText(value);
-    const parsed = parseScaleInput(value);
-    onChange({ ...row, points_scale: parsed });
+    onChange({ ...row, points_scale: parseScaleInput(value) });
   };
 
   const handlePrefillRules = () => {
@@ -47,8 +56,19 @@ export default function EventTypeRulesEditor({
     });
   };
 
+  const handleSubmit = async () => {
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 3) {
+      setReasonError('Le motif de la modification est obligatoire (min. 3 caractères).');
+      return;
+    }
+    setReasonError(null);
+    await onSave(row, cleanReason);
+    setReason('');
+  };
+
   return (
-    <div className="mt-2 pt-3 border-t border-[#2d2d2d] space-y-3 text-xs">
+    <div className="pt-3 border-t border-[#2d2d2d] space-y-3 text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-foreground/60 block">
@@ -132,7 +152,7 @@ export default function EventTypeRulesEditor({
 
       <label className="space-y-1 block">
         <span className="text-[10px] font-mono uppercase text-foreground/60 block">
-          Barème de points par position (séparés par virgule, 0 au-delà)
+          Grille de points par position (séparés par virgule, 0 au-delà)
         </span>
         <input
           type="text"
@@ -167,14 +187,32 @@ export default function EventTypeRulesEditor({
         />
       </div>
 
+      <label className="space-y-1 block">
+        <span className="text-[10px] font-mono uppercase text-foreground/60 block">
+          Motif de la modification *
+        </span>
+        <input
+          type="text"
+          value={reason}
+          onChange={(e) => {
+            setReason(e.target.value);
+            if (reasonError) setReasonError(null);
+          }}
+          placeholder="Ex: Ajustement de la grille de points saison 2026"
+          className="w-full bg-surface border border-[#353535] rounded px-2.5 py-2 text-xs text-white"
+        />
+        {reasonError && <p className="text-[11px] text-red-300">{reasonError}</p>}
+      </label>
+
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => onSave(row)}
-          className="min-h-[38px] px-3.5 py-1.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/30 text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+          onClick={handleSubmit}
+          disabled={saving}
+          className="min-h-[40px] px-4 py-1.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/30 text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
           <Save className="w-3.5 h-3.5" />
-          <span>Enregistrer règles et barème</span>
+          <span>{saving ? 'Enregistrement...' : 'Enregistrer règles et grille de points'}</span>
         </button>
       </div>
     </div>

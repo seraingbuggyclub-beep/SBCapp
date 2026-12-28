@@ -1,0 +1,69 @@
+import { z } from 'zod';
+
+export const resultStatusSchema = z.enum(['brouillon', 'publie']);
+export type ResultStatus = z.infer<typeof resultStatusSchema>;
+
+export const resultEntryTypeSchema = z.enum(['solo', 'equipe']);
+export type ResultEntryType = z.infer<typeof resultEntryTypeSchema>;
+
+export const raceResultEntryInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  position_in_group: z.number().int().min(1, 'Position invalide.'),
+  entry_type: resultEntryTypeSchema.default('solo'),
+  member_id: z.string().uuid().nullable().optional(),
+  team_id: z.string().uuid().nullable().optional(),
+  display_name: z
+    .string()
+    .trim()
+    .min(2, 'Nom requis (min. 2 caractères).')
+    .max(120, 'Nom trop long (max. 120 caractères).'),
+  source_note: z.string().trim().max(200).nullable().optional(),
+});
+
+export const raceFinalGroupInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  label: z.string().trim().min(1, 'Nom de finale requis.').max(20, 'Nom trop long.'),
+  group_order: z.number().int().min(1),
+  entries: z.array(raceResultEntryInputSchema),
+});
+
+export const saveRaceResultSessionSchema = z.object({
+  session_id: z.string().uuid().optional(),
+  event_id: z.string().uuid('Événement invalide.'),
+  event_title_id: z.string().uuid().nullable().optional(),
+  season_year: z.number().int().min(2020).max(2100),
+  category_name: z
+    .string()
+    .trim()
+    .min(2, 'Catégorie requise.')
+    .max(80, 'Catégorie trop longue.'),
+  status: resultStatusSchema,
+  groups: z.array(raceFinalGroupInputSchema).min(1, 'Ajoutez au moins une finale.'),
+});
+
+export type RaceResultEntryInput = z.infer<typeof raceResultEntryInputSchema>;
+export type RaceFinalGroupInput = z.infer<typeof raceFinalGroupInputSchema>;
+export type SaveRaceResultSessionInput = z.infer<typeof saveRaceResultSessionSchema>;
+
+/** Contrat prévu pour le futur import CSV / Google Sheet (Lot 5). */
+export interface ParsedImportRow {
+  group_label: string;
+  position_in_group: number;
+  display_name: string;
+  entry_type: ResultEntryType;
+  matched_member_id?: string | null;
+  source_note?: string | null;
+}
+
+export interface ComputedResultRow {
+  group_label: string;
+  group_order: number;
+  position_in_group: number;
+  overall_position: number;
+  points_awarded: number;
+  entry_type: ResultEntryType;
+  member_id: string | null;
+  team_id: string | null;
+  display_name: string;
+  source_note: string | null;
+}

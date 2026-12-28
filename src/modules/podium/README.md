@@ -11,8 +11,14 @@ Gestion des classements, résultats de courses, règlements sportifs et enduranc
 - Permissions référents : `can_manage_race_results`, `can_edit_race_rules` dans `ReferentPermissions`.
 - Paramètres admin : édition complète des règles/barème/règlement dans `/admin?tab=event-params` via `EventTypeRulesEditor.tsx`.
 
+## Lot 2 (Administration Résultats livré)
+- Navigation admin : entrée **Résultats** (`/admin/resultats`) visible si `isAdmin || can_manage_race_results`.
+- `schemas/podium.schema.ts` : validation Zod de session, finales, entrées solo/équipe et contrat `ParsedImportRow` pour le futur import CSV / Google Sheet.
+- `utils/standings.ts` : enchaînement souple des finales (`computeDayOverallResults`), calcul des points, et cumul saison filtré par `season_year` (`computeSeasonStandings` avec manches flottantes et départage victoires / dernière manche).
+- `actions/results-admin-actions.ts` : lecture contexte, chargement session, sauvegarde `brouillon` / `publie` avec recalcul serveur systématique et `revalidatePath('/podium')` + `revalidatePath('/')`.
+- UI `/admin/resultats` : `ResultsAdminBoard.tsx`, `FinalGroupEditor.tsx`, `ResultsImportPlaceholder.tsx`.
+
 ## Lots à venir
-- Lot 2 : Saisie des résultats (`/admin/resultats`), finales A/B/C souples, `brouillon` / `publie`.
 - Lot 3 : Page publique `/podium` et carrousel Top 3 sur la landing page.
 - Lot 4 : Inscriptions équipes Endurance et QR codes SEPA.
 - Lot 5 : Import CSV / Google Sheet avec aperçu.

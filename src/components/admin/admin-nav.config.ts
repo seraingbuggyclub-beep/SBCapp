@@ -51,6 +51,7 @@ export const ADMIN_THEMES: AdminThemeConfig[] = [
     icon: Trophy,
     items: [
       { id: 'events', label: 'Événements & Courses', href: '/admin/events', icon: Trophy, isVisible: (p) => p.isAdmin || Boolean(p.referentPermissions?.can_manage_track_events) },
+      { id: 'resultats', label: 'Résultats', href: '/admin/resultats', icon: Trophy, isVisible: (p) => p.isAdmin || Boolean(p.referentPermissions?.can_manage_race_results) },
       { id: 'tracks', label: 'Pistes', href: '/admin?tab=tracks', tab: 'tracks', icon: Flag, isVisible: (p) => p.isAdmin || Boolean(p.referentPermissions?.can_open_close_tracks) },
       { id: 'cadenas', label: 'Code Cadenas', href: '/admin?tab=cadenas', tab: 'cadenas', icon: Key, adminBadge: true, isVisible: (p) => p.isAdmin },
       { id: 'event-params', label: 'Paramètres', href: '/admin?tab=event-params', tab: 'event-params', icon: Settings, adminBadge: true, isVisible: (p) => p.isAdmin },

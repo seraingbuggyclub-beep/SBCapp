@@ -6,7 +6,7 @@ import {
 import type { ReferentPermissions } from '@/types/models';
 
 export type AdminTabKey =
-  | 'members' | 'blacklist' | 'treasury' | 'tracks' | 'communications'
+  | 'members' | 'blacklist' | 'treasury' | 'tracks' | 'event-params' | 'communications'
   | 'emails' | 'documents' | 'feedback' | 'permissions' | 'cadenas' | 'settings';
 
 export type AdminThemeId = 'members' | 'terrain' | 'finances' | 'buvette' | 'comms' | 'governance';
@@ -47,12 +47,13 @@ export const ADMIN_THEMES: AdminThemeConfig[] = [
   },
   {
     id: 'terrain',
-    label: 'Terrain & Courses',
+    label: 'Courses & Événements',
     icon: Trophy,
     items: [
       { id: 'events', label: 'Événements & Courses', href: '/admin/events', icon: Trophy, isVisible: (p) => p.isAdmin || Boolean(p.referentPermissions?.can_manage_track_events) },
       { id: 'tracks', label: 'Pistes', href: '/admin?tab=tracks', tab: 'tracks', icon: Flag, isVisible: (p) => p.isAdmin || Boolean(p.referentPermissions?.can_open_close_tracks) },
       { id: 'cadenas', label: 'Code Cadenas', href: '/admin?tab=cadenas', tab: 'cadenas', icon: Key, adminBadge: true, isVisible: (p) => p.isAdmin },
+      { id: 'event-params', label: 'Paramètres', href: '/admin?tab=event-params', tab: 'event-params', icon: Settings, adminBadge: true, isVisible: (p) => p.isAdmin },
     ],
   },
   {
@@ -105,7 +106,7 @@ export const ADMIN_THEMES: AdminThemeConfig[] = [
 ];
 
 const TAB_FALLBACK_ORDER: AdminTabKey[] = [
-  'members', 'tracks', 'communications', 'feedback', 'blacklist',
+  'members', 'tracks', 'event-params', 'communications', 'feedback', 'blacklist',
   'treasury', 'emails', 'documents', 'permissions', 'cadenas', 'settings',
 ];
 

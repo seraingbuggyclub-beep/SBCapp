@@ -17,8 +17,10 @@ import {
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import { assertAdmin } from '@/lib/auth/assert-role';
 import { registerForEventSchema, updateEventRegistrationSchema } from './schemas/registration.schema';
+import { eventTrackAssignmentSchema } from './schemas/event-params.schema';
 
 export type { RaceCategoryItem, MealOptionItem, EventType, EventFormData, SelectedCategoryItem, SelectedMealItem };
+export type EventFormDataWithTrack = EventFormData & { track_id?: string | null };
 
 // 1. Récupérer tous les événements ouverts (public / membres)
 export async function getActiveEvents(): Promise<{ data: ClubEvent[]; error: string | null }> {
@@ -72,7 +74,7 @@ export async function getAllEventsAdmin(): Promise<{ data: (ClubEvent & { regist
 }
 
 // 3. Créer un nouvel événement (Admin)
-export async function createEventAdmin(formData: EventFormData): Promise<{ data: ClubEvent | null; error: string | null }> {
+export async function createEventAdmin(formData: EventFormDataWithTrack): Promise<{ data: ClubEvent | null; error: string | null }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: 'Non authentifié' };
@@ -88,7 +90,15 @@ export async function createEventAdmin(formData: EventFormData): Promise<{ data:
     return { data: null, error: 'Action réservée aux administrateurs.' };
   }
 
-  const payload: ClubEventInsert = {
+  const parsedTrack = eventTrackAssignmentSchema.safeParse({
+    event_type: formData.event_type || 'sbc_race',
+    track_id: formData.track_id || null,
+  });
+  if (!parsedTrack.success) {
+    return { data: null, error: parsedTrack.error.issues[0]?.message || 'Piste invalide.' };
+  }
+
+  const payload = {
     title: formData.title,
     description: formData.description || null,
     event_date: formData.event_date,
@@ -104,7 +114,8 @@ export async function createEventAdmin(formData: EventFormData): Promise<{ data:
     categories: (formData.categories as unknown as Json) || null,
     meal_options: (formData.meal_options as unknown as Json) || null,
     max_participants: formData.max_participants || null,
-  };
+    track_id: formData.track_id || null,
+  } as ClubEventInsert;
 
   const { data, error } = await supabase
     .from('sbc_events')
@@ -116,6 +127,7 @@ export async function createEventAdmin(formData: EventFormData): Promise<{ data:
     return { data: null, error: error.message };
   }
 
+  revalidatePath('/');
   revalidatePath('/events');
   revalidatePath('/admin/events');
   revalidatePath('/admin');
@@ -123,7 +135,7 @@ export async function createEventAdmin(formData: EventFormData): Promise<{ data:
 }
 
 // 4. Mettre à jour un événement existant (Admin)
-export async function updateEventAdmin(eventId: string, formData: Partial<EventFormData>): Promise<{ data: ClubEvent | null; error: string | null }> {
+export async function updateEventAdmin(eventId: string, formData: Partial<EventFormDataWithTrack>): Promise<{ data: ClubEvent | null; error: string | null }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: 'Non authentifié' };
@@ -139,7 +151,7 @@ export async function updateEventAdmin(eventId: string, formData: Partial<EventF
     return { data: null, error: 'Action réservée aux administrateurs.' };
   }
 
-  const updatePayload: ClubEventUpdate = {
+  const updatePayload = {
     ...(formData.title ? { title: formData.title } : {}),
     ...(formData.description !== undefined ? { description: formData.description } : {}),
     ...(formData.event_date ? { event_date: formData.event_date } : {}),
@@ -155,7 +167,8 @@ export async function updateEventAdmin(eventId: string, formData: Partial<EventF
     ...(formData.categories ? { categories: formData.categories as unknown as Json } : {}),
     ...(formData.meal_options ? { meal_options: formData.meal_options as unknown as Json } : {}),
     ...(formData.max_participants !== undefined ? { max_participants: formData.max_participants } : {}),
-  };
+    ...(formData.track_id !== undefined ? { track_id: formData.track_id || null } : {}),
+  } as ClubEventUpdate;
 
   const { data, error } = await supabase
     .from('sbc_events')
@@ -168,6 +181,7 @@ export async function updateEventAdmin(eventId: string, formData: Partial<EventF
     return { data: null, error: error.message };
   }
 
+  revalidatePath('/');
   revalidatePath('/events');
   revalidatePath('/admin/events');
   revalidatePath('/admin');

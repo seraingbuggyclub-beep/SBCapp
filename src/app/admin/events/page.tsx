@@ -21,7 +21,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
-import { ClubEvent } from '@/types/models';
+import { ClubEvent, TrackItem } from '@/types/models';
+import { getEventDefaultsSnapshot } from '@/modules/events/params-actions';
+import { getEventTitleParams } from '@/modules/events/title-params-actions';
+import type { EventTitleParamRow } from '@/modules/events/schemas/event-params.schema';
+import { getTracks } from '@/modules/tracks/actions';
 import EventFormModal from '@/modules/events/components/EventFormModal';
 import AdminEventsTable, { EventWithRegCount } from '@/modules/events/components/AdminEventsTable';
 import EventRegistrationsDrawer, { EventRegistrationAdminItem } from '@/modules/events/components/EventRegistrationsDrawer';
@@ -69,6 +73,9 @@ export default function AdminEventsPage() {
   const [hasRegistration, setHasRegistration] = useState<boolean>(true);
   const [externalLink, setExternalLink] = useState<string>('');
   const [maxParticipants, setMaxParticipants] = useState<string>('');
+  const [trackId, setTrackId] = useState<string>('');
+  const [tracks, setTracks] = useState<TrackItem[]>([]);
+  const [titleTemplates, setTitleTemplates] = useState<EventTitleParamRow[]>([]);
 
   const [categories, setCategories] = useState<RaceCategoryItem[]>(DEFAULT_CATEGORIES);
   const [mealOptions, setMealOptions] = useState<MealOptionItem[]>(DEFAULT_MEALS);
@@ -96,12 +103,25 @@ export default function AdminEventsPage() {
     setLoading(false);
   }, [showMessage]);
 
+  const loadFreshDefaults = useCallback(async () => {
+    const [trRes, def, tRes] = await Promise.all([
+      getTracks(),
+      getEventDefaultsSnapshot(),
+      getEventTitleParams(),
+    ]);
+    setTracks(trRes.data || []);
+    setTitleTemplates(tRes.data || []);
+    setCategories(def.categories.length > 0 ? def.categories : DEFAULT_CATEGORIES);
+    setMealOptions(def.meals.length > 0 ? def.meals : DEFAULT_MEALS);
+  }, []);
+
   useEffect(() => {
     if (canAccessEvents) {
       setIsAdmin(true);
       fetchEvents();
+      loadFreshDefaults();
     }
-  }, [canAccessEvents, fetchEvents]);
+  }, [canAccessEvents, fetchEvents, loadFreshDefaults]);
 
   const handleAdminAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +155,7 @@ export default function AdminEventsPage() {
       }
     } else if (type === 'holiday') {
       setHasRegistration(false);
-      setCategoryBadge('Événement Spécial');
+      setCategoryBadge('Événement Club');
     } else if (type === 'club_meeting') {
       setHasRegistration(false);
       setCategoryBadge('Réunion Club');
@@ -156,8 +176,8 @@ export default function AdminEventsPage() {
     setHasRegistration(true);
     setExternalLink('');
     setMaxParticipants('');
-    setCategories(DEFAULT_CATEGORIES);
-    setMealOptions(DEFAULT_MEALS);
+    setTrackId('');
+    loadFreshDefaults();
   };
 
   const handleEditClick = (event: ClubEvent) => {
@@ -174,6 +194,7 @@ export default function AdminEventsPage() {
     setHasRegistration(event.has_registration ?? true);
     setExternalLink(event.external_link || '');
     setMaxParticipants(event.max_participants ? String(event.max_participants) : '');
+    setTrackId(String((event as unknown as { track_id?: string | null }).track_id || ''));
 
     const parsedCats = Array.isArray(event.categories) && event.categories.length > 0
       ? (event.categories as unknown as RaceCategoryItem[])
@@ -195,7 +216,7 @@ export default function AdminEventsPage() {
       return;
     }
 
-    const payload: EventFormData = {
+    const payload = {
       title,
       description,
       event_date: eventDate,
@@ -208,6 +229,7 @@ export default function AdminEventsPage() {
       event_type: eventType,
       has_registration: hasRegistration,
       external_link: externalLink.trim() || undefined,
+      track_id: trackId || null,
       categories: hasRegistration ? categories : [],
       meal_options: hasRegistration ? mealOptions : [],
       max_participants: maxParticipants ? parseInt(maxParticipants, 10) : undefined,
@@ -410,6 +432,10 @@ export default function AdminEventsPage() {
             setHasRegistration={setHasRegistration}
             externalLink={externalLink}
             setExternalLink={setExternalLink}
+            trackId={trackId}
+            setTrackId={setTrackId}
+            tracks={tracks}
+            titleTemplates={titleTemplates}
             categories={categories}
             onCategoryChange={handleCategoryChange}
             onAddCategory={handleAddCategory}

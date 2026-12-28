@@ -9,6 +9,7 @@ import PermissionsTab from '@/modules/admin/components/PermissionsTab';
 import AccessCodeTab from '@/modules/admin/components/AccessCodeTab';
 import CommunicationsTab from '@/modules/admin/components/CommunicationsTab';
 import AdminTracksTab from '@/modules/tracks/components/AdminTracksTab';
+import EventParamsTab from '@/modules/events/components/EventParamsTab';
 import TreasuryTab from '@/modules/admin/components/TreasuryTab';
 import AdminFeedbackTab from '@/modules/feedback/components/AdminFeedbackTab';
 import EmailTemplatesTab from '@/modules/emails/components/EmailTemplatesTab';
@@ -92,6 +93,8 @@ export default function AdminTabRouter({
       return <TreasuryTab canEdit={isAdmin} isSimulated={isSimulated} />;
     case 'tracks':
       return <AdminTracksTab canEdit={isAdmin} isSimulated={isSimulated} />;
+    case 'event-params':
+      return <EventParamsTab />;
     case 'communications':
       return (
         <CommunicationsTab

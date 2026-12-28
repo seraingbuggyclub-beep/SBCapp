@@ -42,7 +42,7 @@ export default function AdminEventsTable({
         };
       case 'holiday':
         return {
-          label: 'Événement Spécial / Fête',
+          label: 'Événement Club',
           Icon: PartyPopper,
           className: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
         };

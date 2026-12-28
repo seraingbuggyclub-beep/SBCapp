@@ -520,3 +520,16 @@ flowchart LR
 - **Comptabilité (`src/modules/accounting/`) :**
   - `actions.ts` somme les 5 `bar_registers.current_float` pour `cashBalance`.
   - `components/AccountingRegistersTab.tsx` (vue consolidée admin / vue lecture seule cloisonnée référent).
+
+---
+
+## Addendum (Courses & Événements : liaison pistes, couleurs & paramètres globaux)
+
+- **Migration :** `supabase/migration_events_tracks_and_params.sql` (`sbc_events.track_id`, `sbc_race_categories`, `sbc_meal_options`, RLS `SELECT` limité à `authenticated`, écriture `is_sbc_admin()`).
+- **Events (`src/modules/events/`) :**
+  - `schemas/event-params.schema.ts`, `params-actions.ts`, `components/EventParamsTab.tsx` (onglet `Paramètres` dans `Courses & Événements`).
+  - `utils/calendar-colors.ts`, `components/CalendarLegend.tsx`, `CalendarGrid.tsx` allégé sous 250 lignes.
+  - Snapshots figés à la création/édition (`EventFormModal`, `QuickEventCreateModal`), sans mémorisation de la dernière saisie.
+- **Tracks (`src/modules/tracks/`) :**
+  - `utils/track-reservation.ts` + `TracksLiveStatus.tsx` consomment `getUpcomingTrackReservations()` (liaison `tracks` <-> `events`) pour afficher `Piste réservée le [JJ/MM]` (J-7 à J-2) et `Réservée pour : [Titre]` (J-1 / J0).
+- **Navigation Admin :** `Terrain & Courses` renommé en `Courses & Événements`, `Événement Spécial / Fête Club` renommé en `Événement Club`.

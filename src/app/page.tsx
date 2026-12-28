@@ -3,6 +3,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { getPublicActivePresences } from '@/modules/presence/actions';
 import { getPinnedAnnouncement } from '@/modules/announcements/actions';
+import { getTracks } from '@/modules/tracks/actions';
+import { getUpcomingTrackReservations } from '@/modules/events/params-actions';
 import PinnedBriefBanner from '@/modules/announcements/components/PinnedBriefBanner';
 import PresenceList from '@/modules/presence/components/PresenceList';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
@@ -20,11 +22,20 @@ export const revalidate = 0; // Force SSR
 export default async function LandingPage() {
   const supabase = await createClient();
 
-  const [{ data: activePresences }, { data: pinnedAnnouncement }, { data: { user } }, { data: pricing, isPreregistration }] = await Promise.all([
+  const [
+    { data: activePresences },
+    { data: pinnedAnnouncement },
+    { data: { user } },
+    { data: pricing, isPreregistration },
+    { data: initialTracks },
+    { events: initialUpcomingEvents },
+  ] = await Promise.all([
     getPublicActivePresences(),
     getPinnedAnnouncement(),
     supabase.auth.getUser(),
     getActivePublicMembershipPricing(),
+    getTracks(),
+    getUpcomingTrackReservations(),
   ]);
 
   const currentYear = new Date().getFullYear();
@@ -135,7 +146,10 @@ export default async function LandingPage() {
         
         {/* Live Track Status & Weather */}
         <section>
-          <TracksLiveStatus />
+          <TracksLiveStatus
+            initialTracks={initialTracks}
+            initialUpcomingEvents={initialUpcomingEvents}
+          />
         </section>
 
         {/* Encart Devenir Membre (visiteurs ou membres en attente) */}
@@ -168,7 +182,7 @@ export default async function LandingPage() {
 
         {/* Interactive Club Events & Belgian Holidays Calendar */}
         <section className="w-full pt-4">
-          <EventsCalendarView />
+          <EventsCalendarView initialTracks={initialTracks} />
         </section>
       </div>
     </div>

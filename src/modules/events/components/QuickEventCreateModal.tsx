@@ -10,7 +10,13 @@ import {
   getErrorMessage,
 } from '@/types/models';
 import { createEventAdmin } from '@/modules/events/actions';
+import { getEventDefaultsSnapshot } from '@/modules/events/params-actions';
+import { getEventTitleParams } from '@/modules/events/title-params-actions';
+import { getTracks } from '@/modules/tracks/actions';
+import type { TrackItem } from '@/types/models';
+import type { EventTitleParamRow } from '../schemas/event-params.schema';
 import CategoryMealFields from './CategoryMealFields';
+import EventTitleSelector from './EventTitleSelector';
 import ModalPortal from '@/components/ui/ModalPortal';
 
 const DEFAULT_CATEGORIES: RaceCategoryItem[] = [
@@ -51,6 +57,9 @@ export default function QuickEventCreateModal({
   const [modalStartTime, setModalStartTime] = useState<string>('09:00');
   const [modalEndTime, setModalEndTime] = useState<string>('18:00');
   const [modalLocation, setModalLocation] = useState<string>('Seraing Buggy Club');
+  const [modalTrackId, setModalTrackId] = useState<string>('');
+  const [tracks, setTracks] = useState<TrackItem[]>([]);
+  const [titleTemplates, setTitleTemplates] = useState<EventTitleParamRow[]>([]);
 
   const [modalCategories, setModalCategories] = useState<RaceCategoryItem[]>(DEFAULT_CATEGORIES);
   const [modalMeals, setModalMeals] = useState<MealOptionItem[]>(DEFAULT_MEALS);
@@ -58,11 +67,23 @@ export default function QuickEventCreateModal({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [modalError, setModalError] = useState<string>('');
 
+  // Ne jamais memoriser la derniere saisie : recharge systematiquement les parametres globaux
   useEffect(() => {
-    if (defaultDate) {
-      setModalDate(defaultDate);
-    }
-  }, [defaultDate]);
+    if (!isOpen) return;
+    setModalDate(defaultDate || '');
+    setModalTitle('');
+    setModalDesc('');
+    setModalExtLink('');
+    setModalTrackId('');
+    setModalError('');
+
+    Promise.all([getTracks(), getEventDefaultsSnapshot(), getEventTitleParams()]).then(([trRes, def, tRes]) => {
+      setTracks(trRes.data || []);
+      setTitleTemplates(tRes.data || []);
+      setModalCategories(def.categories.length > 0 ? def.categories : DEFAULT_CATEGORIES);
+      setModalMeals(def.meals.length > 0 ? def.meals : DEFAULT_MEALS);
+    });
+  }, [isOpen, defaultDate]);
 
   if (!isOpen) return null;
 
@@ -105,7 +126,7 @@ export default function QuickEventCreateModal({
     setModalError('');
 
     try {
-      const payload: EventFormData = {
+      const payload = {
         title: modalTitle.trim(),
         description: modalDesc.trim() || undefined,
         event_date: modalDate,
@@ -117,14 +138,15 @@ export default function QuickEventCreateModal({
             : modalType === 'belgian_championship'
               ? 'Champ. de Belgique'
               : modalType === 'holiday'
-                ? 'Événement Spécial'
+                ? 'Événement Club'
                 : 'Réunion Club',
         location: modalLocation.trim() || 'Seraing Buggy Club',
         registration_fee: modalHasReg && modalCategories[0]?.fee ? modalCategories[0].fee : 0,
-        status: 'open',
+        status: 'open' as const,
         event_type: modalType,
         has_registration: modalHasReg,
         external_link: modalExtLink.trim() || undefined,
+        track_id: modalTrackId || null,
         categories: modalHasReg ? modalCategories : [],
         meal_options: modalHasReg ? modalMeals : [],
       };
@@ -176,13 +198,13 @@ export default function QuickEventCreateModal({
           {/* Type d'événement */}
           <div>
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
-              Type d'activité
+              Type d&apos;activité
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { id: 'sbc_race', label: 'Course Club', Icon: Flag },
                 { id: 'belgian_championship', label: 'Champ. BE', Icon: Trophy },
-                { id: 'holiday', label: 'Fête / Spécial', Icon: PartyPopper },
+                { id: 'holiday', label: 'Événement Club', Icon: PartyPopper },
                 { id: 'club_meeting', label: 'Réunion', Icon: Handshake },
               ].map((t) => (
                 <button
@@ -205,17 +227,42 @@ export default function QuickEventCreateModal({
             </div>
           </div>
 
-          {/* Titre */}
+          {/* 1. Titre + Manche */}
+          <EventTitleSelector
+            eventType={modalType}
+            titleTemplates={titleTemplates}
+            value={modalTitle}
+            onChange={setModalTitle}
+          />
+
+          {/* 2. Piste concernee */}
           <div>
             <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
-              Titre de l'événement *
+              Piste concernée {modalType === 'sbc_race' ? '*' : '(optionnel)'}
             </label>
-            <input spellCheck={true} lang="fr"
-              type="text"
-              required
-              value={modalTitle}
-              onChange={(e) => setModalTitle(e.target.value)}
-              placeholder="ex: Manche 1 Championnat SBC 2026"
+            <select
+              value={modalTrackId}
+              required={modalType === 'sbc_race'}
+              onChange={(e) => setModalTrackId(e.target.value)}
+              className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-primary cursor-pointer"
+            >
+              <option value="">{modalType === 'sbc_race' ? '-- Sélectionner une piste * --' : 'Aucune piste spécifique / Extérieur'}</option>
+              {tracks.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* 3. Description & Programme */}
+          <div>
+            <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
+              Description &amp; Programme
+            </label>
+            <textarea spellCheck={true} lang="fr"
+              rows={2}
+              value={modalDesc}
+              onChange={(e) => setModalDesc(e.target.value)}
+              placeholder="Règlement, détails horaires, restauration..."
               className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary"
             />
           </div>
@@ -267,20 +314,6 @@ export default function QuickEventCreateModal({
               type="text"
               value={modalLocation}
               onChange={(e) => setModalLocation(e.target.value)}
-              className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
-              Description / Informations
-            </label>
-            <textarea spellCheck={true} lang="fr"
-              rows={2}
-              value={modalDesc}
-              onChange={(e) => setModalDesc(e.target.value)}
-              placeholder="Règlement, détails horaires, restauration..."
               className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary"
             />
           </div>

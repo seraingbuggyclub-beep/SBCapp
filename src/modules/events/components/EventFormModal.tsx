@@ -3,7 +3,10 @@
 import React from 'react';
 import { Trophy, ExternalLink, Save, Flag, PartyPopper, Handshake, CheckCircle2, Info } from 'lucide-react';
 import { EventFormData, EventType, RaceCategoryItem, MealOptionItem } from '@/modules/events/actions';
+import type { TrackItem } from '@/types/models';
+import type { EventTitleParamRow } from '../schemas/event-params.schema';
 import CategoryMealFields from './CategoryMealFields';
+import EventTitleSelector from './EventTitleSelector';
 
 interface EventFormModalProps {
   editingEventId: string | null;
@@ -29,6 +32,10 @@ interface EventFormModalProps {
   setHasRegistration: (val: boolean) => void;
   externalLink: string;
   setExternalLink: (val: string) => void;
+  trackId: string;
+  setTrackId: (val: string) => void;
+  tracks: TrackItem[];
+  titleTemplates: EventTitleParamRow[];
   categories: RaceCategoryItem[];
   onCategoryChange: (index: number, field: keyof RaceCategoryItem, val: string | number) => void;
   onAddCategory: () => void;
@@ -65,6 +72,10 @@ export default function EventFormModal({
   setHasRegistration,
   externalLink,
   setExternalLink,
+  trackId,
+  setTrackId,
+  tracks,
+  titleTemplates,
   categories,
   onCategoryChange,
   onAddCategory,
@@ -116,7 +127,7 @@ export default function EventFormModal({
               },
               {
                 id: 'holiday' as EventType,
-                label: 'Événement Spécial / Fête Club',
+                label: 'Événement Club',
                 Icon: PartyPopper,
                 desc: 'Événement ponctuel ou fête locale sans inscription',
               },
@@ -148,6 +159,48 @@ export default function EventFormModal({
               );
             })}
           </div>
+        </div>
+
+        {/* 1. Titre de l'evenement (liste + manche) */}
+        <EventTitleSelector
+          eventType={eventType}
+          titleTemplates={titleTemplates}
+          value={title}
+          onChange={setTitle}
+        />
+
+        {/* 2. Piste concernee */}
+        <div>
+          <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1.5 font-bold">
+            Piste concernée {eventType === 'sbc_race' ? '*' : '(optionnel)'}
+          </label>
+          <select
+            value={trackId}
+            required={eventType === 'sbc_race'}
+            onChange={(e) => setTrackId(e.target.value)}
+            className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-primary cursor-pointer"
+          >
+            <option value="">{eventType === 'sbc_race' ? '-- Sélectionner une piste --' : 'Aucune piste spécifique / Extérieur'}</option>
+            {tracks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* 3. Description & Programme */}
+        <div>
+          <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
+            Description &amp; Programme
+          </label>
+          <textarea spellCheck={true} lang="fr"
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Ex: Compétition officielle 1/8 Thermique & Électrique. Contrôle technique dès 08h30..."
+            className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary font-sans text-xs leading-relaxed"
+          />
         </div>
 
         {/* Case à cocher : Inscriptions sur l'app */}
@@ -194,35 +247,6 @@ export default function EventFormModal({
           <p className="text-[9px] text-foreground/45 mt-1 leading-tight">
             Idéal pour renvoyer vers MyRCM, la FBA ou la billetterie extérieure.
           </p>
-        </div>
-
-        {/* Titre */}
-        <div>
-          <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
-            Titre de l&apos;événement *
-          </label>
-          <input spellCheck={true} lang="fr"
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex: Manche 1 - Championnat de Belgique 1/8 Buggy"
-            className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary font-sans text-sm font-bold"
-          />
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="block text-[10px] uppercase tracking-wider text-foreground/50 mb-1">
-            Description & Programme
-          </label>
-          <textarea spellCheck={true} lang="fr"
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Ex: Compétition officielle 1/8 Thermique & Électrique. Contrôle technique dès 08h30..."
-            className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary font-sans text-xs leading-relaxed"
-          />
         </div>
 
         {/* Date, Heures & Statut */}

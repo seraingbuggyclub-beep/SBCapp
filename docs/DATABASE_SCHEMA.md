@@ -322,3 +322,23 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - `TRANSFER_TO_ADMIN` : transfère atomiquement de `REF_1..4` vers `ADMIN` (solde total ASBL inchangé, aucune écriture Grand Livre).
    - `SKIM_OUT` : dépôt à la banque **uniquement depuis `ADMIN`**, écrit immédiatement `DEPOT_BANQUE` dans `accounting_transactions`.
 4. **Validation conservée** uniquement pour les **clôtures Z** (`bar_sessions.validation_status = 'PENDING'`).
+
+---
+
+## 22. Liaison Piste <-> Événement & Paramètres globaux Courses/Repas (`supabase/migration_events_tracks_and_params.sql`)
+
+1. **Colonne `public.sbc_events.track_id` :** `uuid NULL REFERENCES public.tracks(id) ON DELETE SET NULL`, index partiel `idx_sbc_events_track_date` (`status = 'open' AND track_id IS NOT NULL`).
+   - Permet le calcul dynamique de réservation sur `Direct Circuit & Météo SBC` (J-7 à J-2 : notification `Piste réservée le [JJ/MM]` ; J-1 et J0 : statut `Réservée pour : [Titre]` ; J+1 : retour au statut manuel).
+2. **Table `public.sbc_race_categories` :** `id`, `name` (UNIQUE), `default_fee`, `power_type`, `display_order`, `is_active`, `updated_at`.
+3. **Table `public.sbc_meal_options` :** `id`, `name` (UNIQUE), `default_price`, `description`, `display_order`, `is_active`, `updated_at`.
+4. **Policies RLS strictes sur les 2 tables :**
+   - `SELECT` réservé à **`authenticated`** (`USING (true)`). Le public lit uniquement les snapshots figés dans `sbc_events.categories` / `sbc_events.meal_options`.
+   - `INSERT / UPDATE / DELETE` réservés à `public.is_sbc_admin()`.
+
+---
+
+## 23. Modèles de titres d'événements (`supabase/migration_event_titles.sql`)
+
+1. **Table `public.sbc_event_titles` :** `id`, `name` (UNIQUE), `event_type` (nullable, filtre optionnel), `has_round` (`boolean`), `display_order`, `is_active`, `updated_at`.
+2. **RLS stricte :** `SELECT` réservé à **`authenticated`**, `INSERT / UPDATE / DELETE` réservés à `public.is_sbc_admin()`.
+3. **Seed idempotent :** `Amicale 1/10`, `Brocante RC`, `Journée porte ouverte`, `Télévie`.

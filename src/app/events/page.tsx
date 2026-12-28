@@ -174,7 +174,7 @@ export default function EventsPage() {
         };
       case 'holiday':
         return {
-          label: event.category || 'Événement Spécial / Fête',
+          label: event.category || 'Événement Club',
           Icon: PartyPopper,
           className: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
         };

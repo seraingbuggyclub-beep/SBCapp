@@ -18,7 +18,12 @@ Gestion des classements, résultats de courses, règlements sportifs et enduranc
 - `actions/results-admin-actions.ts` : lecture contexte, chargement session, sauvegarde `brouillon` / `publie` avec recalcul serveur systématique et `revalidatePath('/podium')` + `revalidatePath('/')`.
 - UI `/admin/resultats` : `ResultsAdminBoard.tsx`, `FinalGroupEditor.tsx`, `ResultsImportPlaceholder.tsx`.
 
+## Lot 3 (Menu public Podium & Landing Page livré)
+- Menu principal : lien **Podium** (`/podium`, icône `Trophy`) dans `AppSidebar.tsx`.
+- `actions/podium-public-actions.ts` : requêtes publiques strictes (`status = 'publie'`, champs RGPD uniquement), génération des slides Top 3 (`getHomePodiumSlides`).
+- Page `/podium` (`PodiumPublicView.tsx`, `PodiumByRaceTab.tsx`, `PodiumGeneralTab.tsx`) : onglets Par course / Classement général (filtres type, saison, catégorie, manches flottantes barrées, victoires et dernière manche), règlement Markdown rendu via `DocumentContentRenderer` (sans HTML brut).
+- `HomePodiumCarousel.tsx` : bloc rotatif Top 3 (5,5 s, flèches, pause/lecture, pause survol, masqué si vide, clic vers `/podium`) intégré sur `src/app/page.tsx`.
+
 ## Lots à venir
-- Lot 3 : Page publique `/podium` et carrousel Top 3 sur la landing page.
 - Lot 4 : Inscriptions équipes Endurance et QR codes SEPA.
 - Lot 5 : Import CSV / Google Sheet avec aperçu.

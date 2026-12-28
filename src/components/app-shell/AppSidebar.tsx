@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutDashboard, MapPin, ShieldAlert, Award, Calendar, Radio, Shield, Coffee } from 'lucide-react';
+import { Home, LayoutDashboard, MapPin, ShieldAlert, Award, Calendar, Radio, Shield, Coffee, Trophy } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import { useUnreadBrief } from '@/hooks/useUnreadBrief';
@@ -24,6 +24,7 @@ export default function AppSidebar() {
   const links = [
     { href: '/', label: 'Accueil', icon: Home },
     { href: '/events', label: 'Courses & Calendrier', icon: Calendar },
+    { href: '/podium', label: 'Podium', icon: Trophy },
     { href: '/check-in', label: 'Check-in Site', icon: MapPin },
     ...(canPosBar ? [{ href: '/buvette', label: 'Caisse Buvette', icon: Coffee }] : []),
     { href: '/dashboard', label: 'Espace Pilote', icon: LayoutDashboard },

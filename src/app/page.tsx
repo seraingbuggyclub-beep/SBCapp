@@ -16,6 +16,8 @@ import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
 import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
 import MembershipPromoBanner from '@/modules/payments/components/MembershipPromoBanner';
+import { getHomePodiumSlides } from '@/modules/podium/actions/podium-public-actions';
+import HomePodiumCarousel from '@/modules/podium/components/HomePodiumCarousel';
 
 export const revalidate = 0; // Force SSR
 
@@ -29,6 +31,7 @@ export default async function LandingPage() {
     { data: pricing, isPreregistration },
     { data: initialTracks },
     { events: initialUpcomingEvents },
+    podiumSlides,
   ] = await Promise.all([
     getPublicActivePresences(),
     getPinnedAnnouncement(),
@@ -36,6 +39,7 @@ export default async function LandingPage() {
     getActivePublicMembershipPricing(),
     getTracks(),
     getUpcomingTrackReservations(),
+    getHomePodiumSlides(),
   ]);
 
   const currentYear = new Date().getFullYear();
@@ -146,6 +150,13 @@ export default async function LandingPage() {
             initialUpcomingEvents={initialUpcomingEvents}
           />
         </section>
+
+        {/* Podium Top 3 Carousel (auto-masqué si aucun classement publié) */}
+        {podiumSlides.length > 0 && (
+          <section>
+            <HomePodiumCarousel slides={podiumSlides} />
+          </section>
+        )}
 
         {/* Encart Devenir Membre (visiteurs ou membres en attente) */}
         {(!profile || profile.payment_status !== 'paid') && (

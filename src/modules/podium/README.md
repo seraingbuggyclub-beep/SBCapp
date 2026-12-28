@@ -24,6 +24,11 @@ Gestion des classements, résultats de courses, règlements sportifs et enduranc
 - Page `/podium` (`PodiumPublicView.tsx`, `PodiumByRaceTab.tsx`, `PodiumGeneralTab.tsx`) : onglets Par course / Classement général (filtres type, saison, catégorie, manches flottantes barrées, victoires et dernière manche), règlement Markdown rendu via `DocumentContentRenderer` (sans HTML brut).
 - `HomePodiumCarousel.tsx` : bloc rotatif Top 3 (5,5 s, flèches, pause/lecture, pause survol, masqué si vide, clic vers `/podium`) intégré sur `src/app/page.tsx`.
 
-## Lots à venir
-- Lot 4 : Inscriptions équipes Endurance et QR codes SEPA.
-- Lot 5 : Import CSV / Google Sheet avec aperçu.
+## Lot 4 (Inscriptions équipes Endurance & QR codes SEPA livré)
+- `schemas/team-registration.schema.ts` : validation Zod d'équipe (2 pilotes min., `global` / `individual`), normalisation et construction de communication SEPA (`Nom Prenom equipe NomEquipe`, max 140 car.).
+- `actions/team-registration-actions.ts` : création atomique `event_teams` + `event_team_members` avec calcul serveur strict des montants depuis `sbc_events.categories`, action `markTeamPaymentStatus` réservée admin / référent `can_manage_event_registrations`.
+- `components/TeamQrPaymentCard.tsx` et `components/TeamRegistrationForm.tsx` : saisie équipe + QR codes SEPA (`generateSepaQrPayload`) global ou individuel avec communication visible et copiable.
+
+## Prochaine étape
+- Lot 5 : Import CSV / Google Sheet avec aperçu avant validation.
+- Brancher `TeamRegistrationForm` dans le tunnel d'inscription événement dès qu'un `sbc_event_titles` est configuré en `registration_mode = 'equipe'`.

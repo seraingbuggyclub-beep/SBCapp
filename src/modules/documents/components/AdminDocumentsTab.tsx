@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Loader2, Printer, Save, Send, ShieldCheck } from 'lucide-react';
+import { Loader2, Printer, Save, Send } from 'lucide-react';
 import AdminReferentEngagementEditor from '@/modules/admin/components/AdminReferentEngagementEditor';
 import {
   getAdminOfficialDocuments,
@@ -18,6 +18,7 @@ import {
   PaperFormat,
   PaperOrientation,
 } from '../schemas/document.schema';
+import DocumentAdminNav from './DocumentAdminNav';
 import DocumentHistoryPanel from './DocumentHistoryPanel';
 import DocumentEditorFields from './DocumentEditorFields';
 import PublishConfirmBox from './PublishConfirmBox';
@@ -82,6 +83,7 @@ export default function AdminDocumentsTab() {
   const selectedDoc = docs.find((d) => d.id === selectedId) || null;
 
   const handleSelectDoc = (doc: AdminOfficialDocument) => {
+    setActiveSection('documents');
     setFeedback(null);
     setConfirmOpen(false);
     applyDocToForm(doc);
@@ -155,115 +157,86 @@ export default function AdminDocumentsTab() {
 
   return (
     <div className="space-y-6 text-slate-900">
-      <div className="flex flex-wrap gap-2">
-        {docs.map((doc) => (
-          <button
-            key={doc.id}
-            type="button"
-            onClick={() => {
-              setActiveSection('documents');
-              handleSelectDoc(doc);
-            }}
-            className={`min-h-[44px] px-4 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors ${
-              activeSection === 'documents' && doc.id === selectedDoc?.id
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>{doc.slug === 'roi' ? 'ROI' : 'Charte de bienveillance'}</span>
-            <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[10px]">
-              v{doc.current_version} {doc.status === 'brouillon' ? 'Brouillon' : 'Publié'}
-            </span>
-          </button>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('referent')}
-          className={`min-h-[44px] px-4 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors ${
-            activeSection === 'referent'
-              ? 'bg-slate-900 text-white border-slate-900'
-              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Engagement Référent</span>
-        </button>
-      </div>
+      <DocumentAdminNav
+        docs={docs}
+        activeSection={activeSection}
+        selectedDocId={selectedDoc?.id ?? null}
+        onSelectDoc={handleSelectDoc}
+        onSelectReferent={() => setActiveSection('referent')}
+      />
 
       {activeSection === 'referent' ? (
         <AdminReferentEngagementEditor />
       ) : (
         <>
           {feedback && (
-        <div
-          className={`p-3.5 rounded-lg border text-xs font-medium ${
-            feedback.type === 'ok'
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-              : 'border-red-300 bg-red-50 text-red-800'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      {selectedDoc && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-4">
-          <DocumentEditorFields
-            isRoi={selectedDoc.slug === 'roi'}
-            title={title}
-            content={content}
-            paperFormat={paperFormat}
-            orientation={orientation}
-            changeSummary={changeSummary}
-            onTitleChange={setTitle}
-            onContentChange={setContent}
-            onPaperFormatChange={setPaperFormat}
-            onOrientationChange={setOrientation}
-            onChangeSummaryChange={setChangeSummary}
-          />
-
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={handleSaveDraft}
-              disabled={busy}
-              className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            <div
+              className={`p-3.5 rounded-lg border text-xs font-medium ${
+                feedback.type === 'ok'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                  : 'border-red-300 bg-red-50 text-red-800'
+              }`}
             >
-              <Save className="w-4 h-4" />
-              <span>Enregistrer le brouillon</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setConfirmOpen((v) => !v)}
-              disabled={busy}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-primary text-black hover:bg-primary/90 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <Send className="w-4 h-4" />
-              <span>Publier et notifier</span>
-            </button>
-
-            <Link
-              href={`/documents/${selectedDoc.slug}/print?mode=draft&from=admin`}
-              className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
-            >
-              <Printer className="w-4 h-4" />
-              <span>Aperçu / Export PDF</span>
-            </Link>
-          </div>
-
-          {confirmOpen && (
-            <PublishConfirmBox
-              audience={audience}
-              busy={busy}
-              onConfirm={handlePublish}
-              onCancel={() => setConfirmOpen(false)}
-            />
+              {feedback.text}
+            </div>
           )}
-        </div>
-      )}
+
+          {selectedDoc && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-4">
+              <DocumentEditorFields
+                isRoi={selectedDoc.slug === 'roi'}
+                title={title}
+                content={content}
+                paperFormat={paperFormat}
+                orientation={orientation}
+                changeSummary={changeSummary}
+                onTitleChange={setTitle}
+                onContentChange={setContent}
+                onPaperFormatChange={setPaperFormat}
+                onOrientationChange={setOrientation}
+                onChangeSummaryChange={setChangeSummary}
+              />
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  disabled={busy}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Enregistrer le brouillon</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen((v) => !v)}
+                  disabled={busy}
+                  className="min-h-[44px] px-4 py-2 rounded-lg bg-primary text-black hover:bg-primary/90 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>Publier et notifier</span>
+                </button>
+
+                <Link
+                  href={`/documents/${selectedDoc.slug}/print?mode=draft&from=admin`}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Aperçu / Export PDF</span>
+                </Link>
+              </div>
+
+              {confirmOpen && (
+                <PublishConfirmBox
+                  audience={audience}
+                  busy={busy}
+                  onConfirm={handlePublish}
+                  onCancel={() => setConfirmOpen(false)}
+                />
+              )}
+            </div>
+          )}
 
           <DocumentHistoryPanel versions={versions} loading={loadingHistory} />
         </>

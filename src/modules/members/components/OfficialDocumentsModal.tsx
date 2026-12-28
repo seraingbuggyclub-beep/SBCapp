@@ -48,8 +48,6 @@ export default function OfficialDocumentsModal({ activeDoc, onClose }: OfficialD
 
   if (!activeDoc) return null;
 
-  const fallbackPdf =
-    activeDoc === 'roi' ? '/reglement-ordre-interieur.pdf' : '/charte-bienveillance-comportement.pdf';
   const docSlug = activeDoc === 'roi' ? 'roi' : 'charte_bienveillance';
 
   return (
@@ -83,17 +81,8 @@ export default function OfficialDocumentsModal({ activeDoc, onClose }: OfficialD
         ) : (
           <div className="space-y-3 text-sm text-slate-700">
             <p>
-              La version éditable n&apos;est pas encore publiée. Vous pouvez consulter le document officiel actuel ci-dessous.
+              Ce document est en cours de relecture par le comité et sera bientôt disponible ici.
             </p>
-            <a
-              href={fallbackPdf}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 text-slate-900"
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span>Ouvrir le PDF officiel</span>
-            </a>
           </div>
         )}
 

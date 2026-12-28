@@ -54,6 +54,14 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
    - En `UPDATE` (non-admin) : bloque toute modification de `role`, `permissions`, `referent_permissions`, `roi_reference_title`, `payment_status`, `buvette_status`, `wallet_balance` ou `tab_balance`.
 5. **RPC publique RGPD (`public.get_public_referents_list()`) :**
    - Retourne `(first_name text, last_name text, referent_permissions jsonb, roi_reference_title text)` pour les référents actifs hors comptes de test, afin de résoudre `{{LISTE_REFERENTS}}` dans le ROI.
+   - Accessible à `anon` et `authenticated` (zéro email / téléphone) via [`supabase/migration_official_documents_public_v1.sql`](../supabase/migration_official_documents_public_v1.sql).
+
+### Documents officiels éditables & bascule v1 (`official_documents`)
+- Migrations : [`supabase/migration_official_documents.sql`](../supabase/migration_official_documents.sql) et [`supabase/migration_official_documents_public_v1.sql`](../supabase/migration_official_documents_public_v1.sql).
+- `public_official_documents` (vue `security_invoker = true` sur `get_published_official_documents()`) : ouverte en lecture à `anon` et `authenticated` (`daily_member` inclus), filtre strictement `status = 'publie'` et n'expose jamais les colonnes `draft_*`.
+- `official_document_versions` : historique immuable des versions publiées (admin uniquement).
+- `official_document_acceptances` : traçabilité `(user_id, document_id, version, accepted_at)`. Rattrapage silencieux en v1 pour les membres ayant `sbc_members.roi_accepted = true`.
+- `gdpr_consent_logs` : journalise `roi_revalidation` (ROI) et `charte_bienveillance_ack` (Charte de Bienveillance et de Comportement) avec `source = 'official_document_vX'`.
 
 ---
 

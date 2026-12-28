@@ -49,6 +49,9 @@ export async function acceptOfficialDocument(input: {
       return { success: false, error: insErr.message };
     }
 
+    const consentType =
+      doc.slug === 'roi' ? 'roi_revalidation' : 'charte_bienveillance_ack';
+
     if (doc.slug === 'roi') {
       const now = new Date().toISOString();
       const { error: memberUpdateErr } = await supabase
@@ -66,20 +69,20 @@ export async function acceptOfficialDocument(input: {
           error: `Validation enregistrée, mais la mise à jour du profil a échoué : ${memberUpdateErr.message}`,
         };
       }
+    }
 
-      const { error: logErr } = await supabase.from('gdpr_consent_logs').insert({
-        member_id: user.id,
-        consent_type: 'roi_revalidation',
-        granted: true,
-        source: `official_document_v${doc.current_version}`,
-      });
+    const { error: logErr } = await supabase.from('gdpr_consent_logs').insert({
+      member_id: user.id,
+      consent_type: consentType,
+      granted: true,
+      source: `official_document_v${doc.current_version}`,
+    });
 
-      if (logErr) {
-        return {
-          success: false,
-          error: `Validation enregistrée, mais la journalisation RGPD a échoué : ${logErr.message}`,
-        };
-      }
+    if (logErr) {
+      return {
+        success: false,
+        error: `Validation enregistrée, mais la journalisation RGPD a échoué : ${logErr.message}`,
+      };
     }
 
     revalidatePath('/dashboard');

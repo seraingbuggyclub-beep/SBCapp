@@ -140,7 +140,7 @@ export default function DashboardEventsAndDocs({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="font-anybody font-black text-xs uppercase sport-skew text-white group-hover:text-primary transition-colors">
-                  Charte du Pilote SBC
+                  Charte de Bienveillance et de Comportement
                 </span>
                 <Award className="w-4 h-4 text-primary shrink-0" />
               </div>

@@ -167,7 +167,16 @@ export default function SignUpFields({ role, state, onChange }: SignUpFieldsProp
                 className="mt-1 w-4 h-4 bg-background border border-[#353535] rounded checked:bg-primary accent-primary text-black cursor-pointer"
               />
               <label htmlFor="roi" className="text-xs text-foreground/75 leading-tight font-sans select-none">
-                J&apos;accepte le <span className="text-primary underline">Règlement d&apos;Ordre Intérieur (ROI)</span> du club. <span className="text-secondary font-bold">*</span>
+                J&apos;accepte le{' '}
+                <a
+                  href="/documents/roi"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline hover:text-primary/80"
+                >
+                  Règlement d&apos;Ordre Intérieur (ROI)
+                </a>{' '}
+                du club. <span className="text-secondary font-bold">*</span>
               </label>
             </div>
 

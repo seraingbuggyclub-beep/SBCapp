@@ -20,6 +20,7 @@ export interface PublicRaceEntry {
   points_awarded: number;
   entry_type: 'solo' | 'equipe';
   display_name: string;
+  best_lap: string | null;
   participant_key: string;
 }
 
@@ -100,7 +101,7 @@ export async function getPublicPodiumData(): Promise<PublicPodiumDataset> {
         db
           .from('race_result_entries')
           .select(
-            'session_id, group_id, position_in_group, overall_position, points_awarded, entry_type, member_id, team_id, display_name'
+            'session_id, group_id, position_in_group, overall_position, points_awarded, entry_type, member_id, team_id, display_name, best_lap'
           )
           .in('session_id', sessionIds)
           .order('overall_position', { ascending: true }),
@@ -130,6 +131,7 @@ export async function getPublicPodiumData(): Promise<PublicPodiumDataset> {
         points_awarded: Number(e.points_awarded || 0),
         entry_type: e.entry_type === 'equipe' ? 'equipe' : 'solo',
         display_name: String(e.display_name || ''),
+        best_lap: e.best_lap ? String(e.best_lap) : null,
         participant_key: normalizeParticipantKey(
           String(e.display_name || ''),
           e.member_id ? String(e.member_id) : null,

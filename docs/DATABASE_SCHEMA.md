@@ -367,5 +367,5 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
 3. **Tables équipes Endurance :**
    - `public.event_teams` et `public.event_team_members` (paiement `global` ou `individual`).
 4. **Tables résultats et finales :**
-   - `public.race_result_sessions` (avec `season_year` pour isoler les classements 2026 / 2027), `public.race_final_groups`, `public.race_result_entries`.
+   - `public.race_result_sessions` (avec `season_year` pour isoler les classements 2026 / 2027), `public.race_final_groups`, `public.race_result_entries` (avec `best_lap text NULL`, max 20 car., ajouté par [`supabase/migration_podium_best_lap.sql`](../supabase/migration_podium_best_lap.sql)).
    - Lecture publique uniquement des sessions `status = 'publie'` ; écriture réservée à `public.can_manage_race_results()`.

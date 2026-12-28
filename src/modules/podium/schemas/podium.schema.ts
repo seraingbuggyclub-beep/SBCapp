@@ -17,6 +17,7 @@ export const raceResultEntryInputSchema = z.object({
     .trim()
     .min(2, 'Nom requis (min. 2 caractères).')
     .max(120, 'Nom trop long (max. 120 caractères).'),
+  best_lap: z.string().trim().max(20, 'Temps trop long (max. 20 car.).').nullable().optional(),
   source_note: z.string().trim().max(200).nullable().optional(),
 });
 
@@ -52,6 +53,7 @@ export interface ParsedImportRow {
   display_name: string;
   entry_type: ResultEntryType;
   matched_member_id?: string | null;
+  best_lap?: string | null;
   source_note?: string | null;
 }
 
@@ -65,5 +67,6 @@ export interface ComputedResultRow {
   member_id: string | null;
   team_id: string | null;
   display_name: string;
+  best_lap: string | null;
   source_note: string | null;
 }

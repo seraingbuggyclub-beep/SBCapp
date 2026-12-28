@@ -141,7 +141,7 @@ export async function getResultSessionForEvent(
 
     const [{ data: groups }, { data: entries }] = await Promise.all([
       db.from('race_final_groups').select('id, label, group_order').eq('session_id', sess.id).order('group_order', { ascending: true }),
-      db.from('race_result_entries').select('id, group_id, position_in_group, entry_type, member_id, team_id, display_name, source_note').eq('session_id', sess.id).order('position_in_group', { ascending: true }),
+      db.from('race_result_entries').select('id, group_id, position_in_group, entry_type, member_id, team_id, display_name, best_lap, source_note').eq('session_id', sess.id).order('position_in_group', { ascending: true }),
     ]);
 
     const entriesByGroup = new Map<string, any[]>(); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -167,6 +167,7 @@ export async function getResultSessionForEvent(
             member_id: e.member_id ? String(e.member_id) : null,
             team_id: e.team_id ? String(e.team_id) : null,
             display_name: String(e.display_name || ''),
+            best_lap: e.best_lap ? String(e.best_lap) : null,
             source_note: e.source_note ? String(e.source_note) : null,
           })),
         })),
@@ -260,6 +261,7 @@ export async function saveRaceResultSession(
           member_id: row.member_id,
           team_id: row.team_id,
           display_name: row.display_name,
+          best_lap: row.best_lap,
           source_note: row.source_note,
         }))
       );

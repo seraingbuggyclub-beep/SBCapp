@@ -1,11 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, Medal, Trophy } from 'lucide-react';
+import { Award, Medal, Timer, Trophy } from 'lucide-react';
 import type { PublicRaceSession } from '../actions/podium-public-actions';
 
 interface PodiumByRaceTabProps {
   sessions: PublicRaceSession[];
+}
+
+function parseLapToSeconds(raw: string | null): number | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(',', '.');
+  if (/^\d+:\d+(\.\d+)?$/.test(cleaned)) {
+    const [m, s] = cleaned.split(':').map(Number);
+    return Number.isFinite(m) && Number.isFinite(s) ? m * 60 + s : null;
+  }
+  const val = Number(cleaned);
+  return Number.isFinite(val) && val > 0 ? val : null;
 }
 
 export default function PodiumByRaceTab({ sessions }: PodiumByRaceTabProps) {
@@ -21,6 +32,14 @@ export default function PodiumByRaceTab({ sessions }: PodiumByRaceTabProps) {
 
   const current = sessions.find((s) => s.id === selectedId) || sessions[0];
   const top3 = current.entries.slice(0, 3);
+  const hasAnyBestLap = current.entries.some((e) => Boolean(e.best_lap?.trim()));
+  const fastestLapSeconds = hasAnyBestLap
+    ? Math.min(
+        ...current.entries
+          .map((e) => parseLapToSeconds(e.best_lap))
+          .filter((v): v is number => v !== null)
+      )
+    : Infinity;
 
   const groupsMap = new Map<string, { order: number; label: string; rows: typeof current.entries }>();
   for (const entry of current.entries) {
@@ -99,18 +118,36 @@ export default function PodiumByRaceTab({ sessions }: PodiumByRaceTabProps) {
                     <th className="py-2 px-4">Pos. Finale</th>
                     <th className="py-2 px-4">Général</th>
                     <th className="py-2 px-4">Participant</th>
+                    {hasAnyBestLap && <th className="py-2 px-4 text-right">Meilleur tour</th>}
                     <th className="py-2 px-4 text-right">Points</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {grp.rows.map((row) => (
-                    <tr key={`${grp.label}-${row.overall_position}`} className="border-b border-[#252525] last:border-0">
-                      <td className="py-2 px-4 text-foreground/80">{row.position_in_group}e</td>
-                      <td className="py-2 px-4 font-bold text-primary">{row.overall_position}e</td>
-                      <td className="py-2 px-4 text-white font-sans">{row.display_name}</td>
-                      <td className="py-2 px-4 text-right text-emerald-300">{row.points_awarded}</td>
-                    </tr>
-                  ))}
+                  {grp.rows.map((row) => {
+                    const sec = parseLapToSeconds(row.best_lap);
+                    const isFastest =
+                      hasAnyBestLap && sec !== null && Math.abs(sec - fastestLapSeconds) < 0.0001;
+                    return (
+                      <tr key={`${grp.label}-${row.overall_position}`} className="border-b border-[#252525] last:border-0">
+                        <td className="py-2 px-4 text-foreground/80">{row.position_in_group}e</td>
+                        <td className="py-2 px-4 font-bold text-primary">{row.overall_position}e</td>
+                        <td className="py-2 px-4 text-white font-sans">{row.display_name}</td>
+                        {hasAnyBestLap && (
+                          <td className={`py-2 px-4 text-right ${isFastest ? 'text-primary font-bold' : 'text-foreground/75'}`}>
+                            {row.best_lap ? (
+                              <span className="inline-flex items-center gap-1 justify-end">
+                                {isFastest && <Timer className="w-3.5 h-3.5" />}
+                                <span>{row.best_lap}</span>
+                              </span>
+                            ) : (
+                              '-'
+                            )}
+                          </td>
+                        )}
+                        <td className="py-2 px-4 text-right text-emerald-300">{row.points_awarded}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

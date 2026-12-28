@@ -32,6 +32,7 @@ export function computeDayOverallResults(
         member_id: entry.member_id ?? null,
         team_id: entry.team_id ?? null,
         display_name: entry.display_name.trim(),
+        best_lap: entry.best_lap?.trim() || null,
         source_note: entry.source_note ?? null,
       });
     });

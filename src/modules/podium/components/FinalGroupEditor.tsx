@@ -59,6 +59,7 @@ export default function FinalGroupEditor({
           member_id: null,
           team_id: null,
           display_name: '',
+          best_lap: null,
           source_note: null,
         },
       ],
@@ -148,7 +149,7 @@ export default function FinalGroupEditor({
                     value={entry.display_name}
                     onChange={(e) => updateEntry(gIdx, eIdx, { display_name: e.target.value })}
                     placeholder={entryType === 'equipe' ? "Nom de l'équipe" : 'Nom Prénom (membre ou externe)'}
-                    className="md:col-span-6 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-xs text-white"
+                    className="md:col-span-4 bg-surface border border-[#353535] rounded px-2.5 py-1.5 text-xs text-white"
                   />
                   {entryType === 'solo' ? (
                     <select
@@ -161,7 +162,7 @@ export default function FinalGroupEditor({
                           display_name: entry.display_name.trim() || m?.full_name || '',
                         });
                       }}
-                      className="md:col-span-4 bg-surface border border-[#353535] rounded px-2 py-1.5 text-xs text-foreground/80"
+                      className="md:col-span-3 bg-surface border border-[#353535] rounded px-2 py-1.5 text-xs text-foreground/80"
                     >
                       <option value="">Pilote externe (non rattaché)</option>
                       {members.map((m) => (
@@ -169,10 +170,17 @@ export default function FinalGroupEditor({
                       ))}
                     </select>
                   ) : (
-                    <span className="md:col-span-4 text-[10px] font-mono text-foreground/50">
+                    <span className="md:col-span-3 text-[10px] font-mono text-foreground/50">
                       Résultat équipe
                     </span>
                   )}
+                  <input
+                    value={entry.best_lap || ''}
+                    onChange={(e) => updateEntry(gIdx, eIdx, { best_lap: e.target.value || null })}
+                    placeholder="ex. 14.582"
+                    title="Meilleur tour (optionnel)"
+                    className="md:col-span-3 bg-surface border border-[#353535] rounded px-2 py-1.5 text-xs font-mono text-white"
+                  />
                   <div className="md:col-span-1 flex justify-end">
                     <button type="button" onClick={() => removeEntry(gIdx, eIdx)} className="p-1.5 rounded bg-secondary/15 text-secondary cursor-pointer" title="Retirer">
                       <Trash2 className="w-3.5 h-3.5" />

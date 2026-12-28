@@ -216,7 +216,7 @@ export async function getRegisterCashMovements(
     let query = db
       .from('bar_register_cash_movements')
       .select(`
-        id, register_id, type, amount, counted_with_referent, witness_member_id, note, created_at,
+        id, register_id, type, amount, counted_with_referent, witness_member_id, note, validation_status, created_at,
         register:register_id (name),
         witness:witness_member_id (first_name, last_name),
         author:created_by (first_name, last_name)
@@ -242,6 +242,7 @@ export async function getRegisterCashMovements(
       witness_name: m.witness ? `${m.witness.first_name || ''} ${m.witness.last_name || ''}`.trim() : null,
       note: m.note,
       created_by_name: m.author ? `${m.author.first_name || ''} ${m.author.last_name || ''}`.trim() : null,
+      validation_status: m.validation_status || 'APPROVED',
       created_at: m.created_at,
     }));
 

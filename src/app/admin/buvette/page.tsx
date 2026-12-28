@@ -5,7 +5,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import BarStockManager from '@/modules/buvette/components/BarStockManager';
 import BarAccountsManager from '@/modules/buvette/components/BarAccountsManager';
-import BarRegistersManager from '@/modules/buvette/components/BarRegistersManager';
 import BarDriftAuditView from '@/modules/buvette/components/BarDriftAuditView';
 import WorkSessionBarTerminal from '@/modules/work-sessions/components/WorkSessionBarTerminal';
 import BarCashRegisterOpenModal from '@/modules/buvette/components/BarCashRegisterOpenModal';
@@ -16,12 +15,13 @@ import {
   Coins,
   ShieldAlert,
   ArrowLeft,
+  ArrowRight,
   Wrench,
   ClipboardCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 
-type BuvetteTab = 'stocks' | 'registers' | 'audit' | 'accounts' | 'volunteers';
+type BuvetteTab = 'stocks' | 'audit' | 'accounts' | 'volunteers';
 
 export default function AdminBuvettePage() {
   const { user, profile } = useAuth();
@@ -113,18 +113,6 @@ export default function AdminBuvettePage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('registers')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
-            activeTab === 'registers'
-              ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
-              : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
-          }`}
-        >
-          <Coins className="w-4 h-4 shrink-0" />
-          <span className="transform skew-x-8">Caisses (5)</span>
-        </button>
-
-        <button
           onClick={() => setActiveTab('audit')}
           className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
             activeTab === 'audit'
@@ -135,6 +123,14 @@ export default function AdminBuvettePage() {
           <ClipboardCheck className="w-4 h-4 shrink-0" />
           <span className="transform skew-x-8">Audit Dérives</span>
         </button>
+
+        <Link
+          href="/admin/comptabilite?tab=registers"
+          className="shrink-0 whitespace-nowrap ml-auto px-3 py-2 rounded-lg text-xs font-mono text-foreground/60 hover:text-primary flex items-center gap-1.5 transition-colors"
+        >
+          <span>Voir les caisses</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
 
         <button
           onClick={() => setActiveTab('accounts')}
@@ -163,7 +159,6 @@ export default function AdminBuvettePage() {
 
       {/* Contenu Onglet Actif */}
       {activeTab === 'stocks' && <BarStockManager />}
-      {activeTab === 'registers' && <BarRegistersManager />}
       {activeTab === 'audit' && <BarDriftAuditView />}
       {activeTab === 'accounts' && <BarAccountsManager />}
       {activeTab === 'volunteers' && <WorkSessionBarTerminal />}

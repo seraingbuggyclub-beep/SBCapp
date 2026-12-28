@@ -71,5 +71,6 @@ export interface BarRegisterCashMovementItem {
   witness_name?: string | null;
   note: string | null;
   created_by_name?: string | null;
+  validation_status?: 'PENDING' | 'APPROVED' | 'REJECTED';
   created_at: string;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/modules/admin/hooks/usePermissions';
 import AccountingDashboard from '@/modules/accounting/components/AccountingDashboard';
@@ -51,8 +52,10 @@ export default function AdminComptabilitePage() {
     );
 
   const currentYear = new Date().getFullYear();
+  const searchParams = useSearchParams();
   const { settings: clubSettings } = useClubSettings();
-  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'registers' | 'pending'>('ledger');
+  const initialTab = searchParams.get('tab') === 'registers' ? 'registers' : 'ledger';
+  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'registers' | 'pending'>(initialTab);
   const { pendingPaymentsCount } = useAdminAlerts(Boolean(user && isFullAdmin));
   const [cashBookRefreshKey, setCashBookRefreshKey] = useState<number>(0);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -270,7 +273,7 @@ export default function AdminComptabilitePage() {
       </div>
 
       {isBarReferentOnly || activeTab === 'registers' ? (
-        <AccountingRegistersTab />
+        <AccountingRegistersTab onChanged={loadData} />
       ) : activeTab === 'pending' ? (
         <PendingPaymentsPanel onChanged={loadData} />
       ) : activeTab === 'ledger' ? (

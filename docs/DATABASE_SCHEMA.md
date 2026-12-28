@@ -297,3 +297,16 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - `close_bar_session_atomic(...)` (orphelines et écritures compta filtrées par `register_id`)
    - `register_cash_movement_atomic(...)` (admin uniquement, ponction banque -> écriture `DEPOT_BANQUE`)
    - `record_stock_audit_atomic(...)` (admin uniquement, calcul dérive et mouvements `INVENTORY_DRIFT`)
+
+---
+
+## 20. Sas de validation Admin avant écriture comptable (`supabase/migration_registers_validation_and_breakdown.sql`)
+
+1. **Colonnes ajoutées sur `bar_register_cash_movements` et `bar_sessions` :**
+   - `validation_status` (`text NOT NULL`, `CHECK IN ('PENDING', 'APPROVED', 'REJECTED')`), `validated_by` (`uuid NULL`, FK `ON DELETE SET NULL`), `validated_at` (`timestamptz NULL`).
+   - Les mouvements créés (`FLOAT_IN`, `SKIM_OUT`, `ADJUSTMENT`) et les clôtures Z (`close_bar_session_atomic`) passent en **`PENDING`** sans aucune écriture dans `accounting_transactions`.
+2. **Idempotence `accounting_transactions` :**
+   - `source_type` étendu à `'REGISTER_CASH_MOVEMENT'` avec index unique partiel `idx_accounting_unique_register_movement`.
+3. **RPC atomiques de validation (admin uniquement) :**
+   - `validate_register_cash_movement_atomic(p_movement_id, p_action)` (`APPROVE` met à jour `current_float` et insère `DEPOT_BANQUE` pour `SKIM_OUT` ; `REJECT` laisse le solde et la compta intacts).
+   - `validate_bar_session_z_atomic(p_session_id, p_action)` (`APPROVE` insère les écritures `BAR_SESSION` idempotentes).

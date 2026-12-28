@@ -123,6 +123,8 @@ export function usePermissions(
       referentPermissions.can_validate_attendance ||
       referentPermissions.can_open_close_tracks ||
       referentPermissions.can_manage_track_events ||
+      referentPermissions.can_manage_race_results ||
+      referentPermissions.can_edit_race_rules ||
       referentPermissions.can_manage_pit_lane ||
       referentPermissions.can_view_feedback
     );

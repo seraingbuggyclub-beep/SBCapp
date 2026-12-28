@@ -1,5 +1,6 @@
 'use client';
 
+// NOTE: Composant orphelin (non importé par AppShell). La navigation réelle est dans AppHeader.tsx.
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';

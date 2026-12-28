@@ -55,7 +55,7 @@ export async function getResultsAdminContext(): Promise<{
         .from('sbc_events')
         .select('id, title, event_date, categories, status')
         .neq('status', 'draft')
-        .order('event_date', { ascending: false })
+        .order('event_date', { ascending: true })
         .limit(80),
       db
         .from('sbc_event_titles')

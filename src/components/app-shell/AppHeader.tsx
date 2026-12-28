@@ -36,6 +36,8 @@ export default function AppHeader() {
       effectiveProfile?.referent_permissions?.can_validate_attendance ||
       effectiveProfile?.referent_permissions?.can_open_close_tracks ||
       effectiveProfile?.referent_permissions?.can_manage_track_events ||
+      effectiveProfile?.referent_permissions?.can_manage_race_results ||
+      effectiveProfile?.referent_permissions?.can_edit_race_rules ||
       effectiveProfile?.referent_permissions?.can_manage_pit_lane ||
       effectiveProfile?.referent_permissions?.can_view_feedback
     ))
@@ -61,6 +63,7 @@ export default function AppHeader() {
   const navLinks = [
     { href: '/', label: 'Accueil' },
     { href: '/events', label: 'Courses & Calendrier' },
+    { href: '/podium', label: 'Podium' },
     { href: '/check-in', label: 'Check-in Site' },
     ...(canManageBar ? [{ href: '/buvette', label: 'Buvette' }] : []),
     { href: '/dashboard', label: 'Espace Pilote' },

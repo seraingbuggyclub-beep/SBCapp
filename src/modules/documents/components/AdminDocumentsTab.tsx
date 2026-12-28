@@ -21,6 +21,7 @@ import {
 import DocumentAdminNav from './DocumentAdminNav';
 import DocumentHistoryPanel from './DocumentHistoryPanel';
 import DocumentEditorFields from './DocumentEditorFields';
+import DocumentPrintEmailCard from './DocumentPrintEmailCard';
 import PublishConfirmBox from './PublishConfirmBox';
 
 export default function AdminDocumentsTab() {
@@ -237,6 +238,8 @@ export default function AdminDocumentsTab() {
               )}
             </div>
           )}
+
+          <DocumentPrintEmailCard docs={docs} />
 
           <DocumentHistoryPanel versions={versions} loading={loadingHistory} />
         </>

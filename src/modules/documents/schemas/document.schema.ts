@@ -34,8 +34,32 @@ export const acceptDocumentSchema = z.object({
   version: z.number().int().min(1),
 });
 
+export const savePrintShopEmailSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .max(160, 'Adresse e-mail trop longue (max. 160 caractères).')
+    .refine((v) => v === '' || z.string().email().safeParse(v).success, {
+      message: 'Adresse e-mail invalide.',
+    }),
+});
+
+export const sendDocumentsForPrintSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email('Adresse e-mail d’impression invalide.')
+    .max(160, 'Adresse e-mail trop longue.'),
+  slugs: z
+    .array(documentSlugSchema)
+    .min(1, 'Sélectionnez au moins un document à envoyer.')
+    .max(2),
+});
+
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 export type PublishDocumentInput = z.infer<typeof publishDocumentSchema>;
+export type SavePrintShopEmailInput = z.infer<typeof savePrintShopEmailSchema>;
+export type SendDocumentsForPrintInput = z.infer<typeof sendDocumentsForPrintSchema>;
 
 export interface PublishedDocument {
   id: string;

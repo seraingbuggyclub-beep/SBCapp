@@ -67,7 +67,7 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
 
 ## 4. Table `public.sbc_club_config`
 
-Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_lat`, `geofence_lng`, `geofence_radius_meters`.
+Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_lat`, `geofence_lng`, `geofence_radius_meters`, `print_shop_email` (adresse email d'impression partagée entre admins pour l'envoi PDF du ROI/Charte, ajoutée par [`supabase/migration_print_shop_email.sql`](../supabase/migration_print_shop_email.sql)).
 
 ### Politiques RLS & RPC
 1. **Lecture (`SELECT`) :** Réservée aux administrateurs authentifiés (`public.is_sbc_admin()`).

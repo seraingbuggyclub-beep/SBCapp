@@ -14,11 +14,18 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer | string;
+  contentType?: string;
+}
+
 export interface SendClubEmailInput {
   recipients: string[];
   subject: string;
   body: string;
   html?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface SendClubEmailResult {
@@ -69,6 +76,16 @@ export async function sendClubEmail(input: SendClubEmailInput): Promise<SendClub
 
   try {
     const resend = new Resend(apiKey);
+    const attachmentsPayload =
+      input.attachments && input.attachments.length > 0
+        ? {
+            attachments: input.attachments.map((att) => ({
+              filename: att.filename,
+              content: att.content,
+              ...(att.contentType ? { contentType: att.contentType } : {}),
+            })),
+          }
+        : {};
     const { error } = await resend.emails.send(
       usedBcc
         ? {
@@ -78,6 +95,7 @@ export async function sendClubEmail(input: SendClubEmailInput): Promise<SendClub
             subject: input.subject.trim(),
             text: input.body,
             ...(input.html ? { html: input.html } : {}),
+            ...attachmentsPayload,
           }
         : {
             from: fromEmail,
@@ -85,6 +103,7 @@ export async function sendClubEmail(input: SendClubEmailInput): Promise<SendClub
             subject: input.subject.trim(),
             text: input.body,
             ...(input.html ? { html: input.html } : {}),
+            ...attachmentsPayload,
           }
     );
 

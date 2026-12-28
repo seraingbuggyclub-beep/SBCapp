@@ -70,6 +70,7 @@ export interface Database {
           role?: string
           permissions?: Json | null
           referent_permissions?: Json | null
+          roi_reference_title?: string | null
           consent_email_club_news: boolean
           consent_email_events: boolean
           consent_image_rights: boolean
@@ -112,6 +113,7 @@ export interface Database {
           role?: string
           permissions?: Json | null
           referent_permissions?: Json | null
+          roi_reference_title?: string | null
           consent_email_club_news?: boolean
           consent_email_events?: boolean
           consent_image_rights?: boolean
@@ -154,6 +156,7 @@ export interface Database {
           role?: string
           permissions?: Json | null
           referent_permissions?: Json | null
+          roi_reference_title?: string | null
           consent_email_club_news?: boolean
           consent_email_events?: boolean
           consent_image_rights?: boolean

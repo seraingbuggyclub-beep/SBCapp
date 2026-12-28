@@ -81,7 +81,7 @@ export async function getDynamicReferentsList(): Promise<DynamicReferentEntry[]>
     const supabase = await createClient();
     const [{ data: referents }, { data: tracks }] = await Promise.all([
       supabase.rpc('get_public_referents_list'),
-      supabase.from('sbc_tracks').select('id, name'),
+      supabase.from('tracks').select('id, name'),
     ]);
 
     const trackMap = new Map<string, string>();
@@ -93,25 +93,32 @@ export async function getDynamicReferentsList(): Promise<DynamicReferentEntry[]>
       first_name: string | null;
       last_name: string | null;
       referent_permissions: ReferentPermissions | null;
+      roi_reference_title: string | null;
     }>;
 
     return rows.map((row) => {
       const fullName = `${(row.first_name || '').trim()} ${(row.last_name || '').trim()}`.trim() || 'Référent';
       const perms = row.referent_permissions || null;
+      const trackNames: string[] = [];
       const roles: string[] = [];
 
       if (perms?.allowed_track_ids?.length) {
         const names = perms.allowed_track_ids
           .map((id) => trackMap.get(id))
           .filter((name): name is string => Boolean(name));
-        if (names.length > 0) roles.push(`Pistes : ${names.join(', ')}`);
+        trackNames.push(...names);
       }
       if (perms?.can_manage_bar || perms?.can_pos_bar) roles.push('Buvette');
       if (perms?.can_validate_attendance) roles.push('Présences FBA');
       if (perms?.can_manage_pit_lane) roles.push('Pit-Lane');
       if (perms?.can_create_edit_events || perms?.can_manage_event_registrations) roles.push('Événements');
 
-      return { fullName, roles };
+      return {
+        fullName,
+        roles,
+        trackNames,
+        roiReferenceTitle: row.roi_reference_title?.trim() || null,
+      };
     });
   } catch {
     return [];

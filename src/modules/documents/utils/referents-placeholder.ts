@@ -3,6 +3,8 @@ import { REFERENTS_PLACEHOLDER } from '../schemas/document.schema';
 export interface DynamicReferentEntry {
   fullName: string;
   roles: string[];
+  trackNames: string[];
+  roiReferenceTitle?: string | null;
 }
 
 const TEST_ACCOUNT_REGEX = /\b(alice|test)\b|@example\.|\.example\./i;
@@ -12,9 +14,15 @@ function isTestReferent(fullName: string): boolean {
 }
 
 function formatReferentRole(entry: DynamicReferentEntry): string {
-  const normalizedName = entry.fullName.trim().toLowerCase();
-  if (normalizedName === 'rené godefroid' || normalizedName === 'rene godefroid') {
-    return 'Référent Circuit Crawler';
+  const title = entry.roiReferenceTitle?.trim() || '';
+  const hasTracks = entry.trackNames.length > 0;
+  const tracksLabel = entry.trackNames.join(', ');
+
+  if (title && hasTracks) return `${title} - ${tracksLabel}`;
+  if (title) return title;
+  if (hasTracks) {
+    const base = `Référent ${tracksLabel}`;
+    return entry.roles.includes('Buvette') ? `${base}, Buvette` : base;
   }
   return entry.roles.length > 0 ? entry.roles.join(', ') : 'Référent club';
 }

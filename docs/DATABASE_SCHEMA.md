@@ -35,6 +35,7 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
 - `role` (`sbc_role` / `text`)
 - `permissions` (`jsonb`) — droits modulaires des administrateurs
 - `referent_permissions` (`jsonb`) — matrice 1:1 des prérogatives des référents
+- `roi_reference_title` (`text NULL`, contrainte `char_length <= 120`) — intitulé éditorial optionnel affiché dans le ROI (section 5.2, colonne **Fonction**), migré via [`supabase/migration_referent_roi_title.sql`](../supabase/migration_referent_roi_title.sql)
 - `payment_status` (`text` : `'pending' | 'paid' | 'expired'`)
 - `buvette_status` (`text` : `'pending' | 'active' | 'suspended'`) — statut d'accès buvette self-service (`'active'` dès la création pour `visitor` et `daily_member` ; suspendable par un admin en cas d'abus)
 
@@ -49,8 +50,10 @@ Définie dans [`supabase/migration_admin_rls_hardening.sql`](../supabase/migrati
    - Les administrateurs (`public.is_sbc_admin()`) peuvent modifier toutes les fiches.
 4. **Verrouillage des colonnes sensibles (`trg_sbc_protect_sensitive_member_columns`) :**
    - Trigger `BEFORE INSERT OR UPDATE` en `SECURITY DEFINER`.
-   - En `INSERT` (non-admin) : autorise uniquement `role IN ('member', 'daily_member', 'visitor')` et force côté base `payment_status = 'pending'`, `buvette_status = 'active'` pour `visitor`/`daily_member` (sinon `'pending'`), `wallet_balance = 0`, `tab_balance = 0`, `permissions = NULL`.
-   - En `UPDATE` (non-admin) : bloque toute modification de `role`, `permissions`, `referent_permissions`, `payment_status`, `buvette_status`, `wallet_balance` ou `tab_balance`.
+   - En `INSERT` (non-admin) : autorise uniquement `role IN ('member', 'daily_member', 'visitor')` et force côté base `payment_status = 'pending'`, `buvette_status = 'active'` pour `visitor`/`daily_member` (sinon `'pending'`), `wallet_balance = 0`, `tab_balance = 0`, `permissions = NULL`, `roi_reference_title = NULL`.
+   - En `UPDATE` (non-admin) : bloque toute modification de `role`, `permissions`, `referent_permissions`, `roi_reference_title`, `payment_status`, `buvette_status`, `wallet_balance` ou `tab_balance`.
+5. **RPC publique RGPD (`public.get_public_referents_list()`) :**
+   - Retourne `(first_name text, last_name text, referent_permissions jsonb, roi_reference_title text)` pour les référents actifs hors comptes de test, afin de résoudre `{{LISTE_REFERENTS}}` dans le ROI.
 
 ---
 

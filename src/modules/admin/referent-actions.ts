@@ -30,6 +30,8 @@ const ReferentPermissionsSchema = z.object({
   can_view_feedback: z.boolean().optional(),
 });
 
+const RoiReferenceTitleSchema = z.string().trim().max(120).nullable().optional();
+
 const DEFAULT_TRACKS_FALLBACK: TrackItem[] = [
   { id: '11111111-1111-4111-8111-111111111111', name: 'Piste Astro 1/10', slug: 'astro-1-10', type: '1/10 Electric', is_open: true, status: 'OPEN', order_index: 1 },
   { id: '22222222-2222-4222-8222-222222222222', name: 'Piste Multi 1/8', slug: 'multi-1-8', type: '1/8 Nitro & Elec', is_open: true, status: 'OPEN', order_index: 2 },
@@ -60,7 +62,8 @@ export async function updateMemberRoleAndPermissions(
   role: UserRole,
   permissions?: ModulePermissionsMap | null,
   referentPermissions?: ReferentPermissions | null,
-  assignedRegisterId?: string | null
+  assignedRegisterId?: string | null,
+  roiReferenceTitle?: string | null
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     const supabase = await createClient();
@@ -111,17 +114,28 @@ export async function updateMemberRoleAndPermissions(
       validatedAssignedRegisterId = regParsed.data;
     }
 
+    let validatedRoiReferenceTitle: string | null = null;
+    if (role === 'referent') {
+      const titleParsed = RoiReferenceTitleSchema.safeParse(roiReferenceTitle);
+      if (!titleParsed.success) {
+        return { success: false, error: 'Titre de référence (ROI) invalide (120 caractères max).' };
+      }
+      validatedRoiReferenceTitle = titleParsed.data ? titleParsed.data : null;
+    }
+
     const payload: {
       role: UserRole;
       permissions: ModulePermissionsMap;
       referent_permissions: ReferentPermissions | null;
       assigned_register_id: string | null;
+      roi_reference_title: string | null;
       updated_at: string;
     } = {
       role,
       permissions: role === 'admin' ? (permissions || {}) : {},
       referent_permissions: validatedReferentPermissions,
       assigned_register_id: validatedAssignedRegisterId,
+      roi_reference_title: validatedRoiReferenceTitle,
       updated_at: new Date().toISOString(),
     };
 

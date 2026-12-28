@@ -36,7 +36,7 @@ export default function DocumentPrintView({
       })
     : 'Brouillon';
 
-  const backHref = fromAdmin ? '/admin' : `/documents/${slug}`;
+  const backHref = fromAdmin ? '/admin?tab=documents' : `/documents/${slug}`;
   const backLabel = fromAdmin ? "Retour à l'administration" : 'Retour au document';
 
   const printCss = `

@@ -18,6 +18,7 @@ import { getAvailableTracks, updateMemberRoleAndPermissions } from '../referent-
 import { getReferentRegisterOptions } from '@/modules/buvette/actions/register-actions';
 import type { BarRegisterItem } from '@/modules/buvette/schemas/register.schema';
 import ModalPortal from '@/components/ui/ModalPortal';
+import ReferentRoiTitleField from './ReferentRoiTitleField';
 
 interface ReferentPermissionsModalProps {
   member: MemberProfile | null;
@@ -35,6 +36,7 @@ export default function ReferentPermissionsModal({
   const [tracks, setTracks] = useState<TrackItem[]>([]);
   const [registerOptions, setRegisterOptions] = useState<BarRegisterItem[]>([]);
   const [assignedRegisterId, setAssignedRegisterId] = useState<string>('');
+  const [roiReferenceTitle, setRoiReferenceTitle] = useState<string>('');
   const [loadingTracks, setLoadingTracks] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -73,6 +75,7 @@ export default function ReferentPermissionsModal({
         setAssignedRegisterId(
           String((member as unknown as { assigned_register_id?: string | null }).assigned_register_id || '')
         );
+        setRoiReferenceTitle(member.roi_reference_title || '');
         const initialPerms: ReferentPermissions = {
           allowed_track_ids: rp?.allowed_track_ids || [],
           can_open_close_tracks: Boolean(rp?.can_open_close_tracks),
@@ -150,7 +153,8 @@ export default function ReferentPermissionsModal({
         'referent',
         null,
         sanitizedPerms,
-        sanitizedPerms.can_pos_bar ? assignedRegisterId : null
+        sanitizedPerms.can_pos_bar ? assignedRegisterId : null,
+        roiReferenceTitle.trim() || null
       );
 
       if (!success || error) {
@@ -206,6 +210,11 @@ export default function ReferentPermissionsModal({
 
         {/* Matrice des Permissions Granulaire */}
         <div className="space-y-3">
+          <ReferentRoiTitleField
+            value={roiReferenceTitle}
+            onChange={setRoiReferenceTitle}
+          />
+
           {/* Section 1 : Onglet Membres & Pilotes */}
           <div className="border border-[#2c2c2c] rounded-xl bg-[#161616] overflow-hidden">
             <div className="px-3.5 py-2 bg-[#1c1c1c] border-b border-[#2c2c2c] flex items-center gap-2 text-white">

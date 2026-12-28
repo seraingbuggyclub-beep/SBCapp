@@ -18,14 +18,24 @@ function fetchCachedTitles(): Promise<EventTitleParamRow[]> {
   return cachedTitlesPromise;
 }
 
+function normalizeLabel(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s*[-–]\s*manche\s+\d+.*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function matchTitleRule(eventTitle: string, rows: EventTitleParamRow[]): EventTitleParamRow | null {
-  const norm = eventTitle.trim().toLowerCase();
+  const normEvent = normalizeLabel(eventTitle);
   return (
-    rows.find(
-      (r) =>
-        r.rules_markdown.trim().length > 0 &&
-        (norm === r.name.trim().toLowerCase() || norm.includes(r.name.trim().toLowerCase()))
-    ) || null
+    rows.find((r) => {
+      if (r.rules_markdown.trim().length === 0) return false;
+      const normRule = normalizeLabel(r.name);
+      return normEvent === normRule || normEvent.startsWith(normRule) || normEvent.includes(normRule);
+    }) || null
   );
 }
 

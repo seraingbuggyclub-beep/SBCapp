@@ -47,35 +47,35 @@ export default function DocumentUpdateBanner({
     <div
       className={`p-4 sm:p-5 rounded-xl border-2 text-sm flex flex-col gap-3 ${
         requiresRevalidation
-          ? 'border-secondary bg-secondary/10 text-slate-900'
-          : 'border-primary/40 bg-primary/10 text-slate-900'
+          ? 'border-secondary bg-secondary/15 text-white'
+          : 'border-amber-400/50 bg-amber-500/10 text-amber-100'
       }`}
     >
       <div className="flex items-start gap-3">
         {requiresRevalidation ? (
           <AlertTriangle className="w-5 h-5 text-secondary shrink-0 mt-0.5" />
         ) : (
-          <FileText className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+          <FileText className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
         )}
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="font-bold text-sm uppercase tracking-wide">
+          <div className="font-bold text-sm uppercase tracking-wide text-white">
             {requiresRevalidation
               ? `Mise à jour obligatoire : ${title} (v${version})`
               : `Nouvelle version : ${title} (v${version})`}
           </div>
           {changeSummary && (
-            <p className="text-xs leading-relaxed text-slate-700 break-words">
-              <strong>Résumé des changements :</strong> {changeSummary}
+            <p className="text-xs leading-relaxed text-zinc-200 break-words">
+              <strong className="text-white">Résumé des changements :</strong> {changeSummary}
             </p>
           )}
-          {error && <p className="text-xs text-red-700 font-medium">{error}</p>}
+          {error && <p className="text-xs text-red-300 font-medium">{error}</p>}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
         <Link
           href={`/documents/${slug}`}
-          className="min-h-[44px] px-4 py-2.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
+          className="min-h-[44px] px-4 py-2.5 rounded-lg bg-primary text-black hover:bg-primary/90 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
         >
           <FileText className="w-4 h-4 shrink-0" />
           <span>{requiresRevalidation ? 'Lire et revalider' : 'Consulter le document'}</span>
@@ -86,12 +86,12 @@ export default function DocumentUpdateBanner({
             type="button"
             onClick={handleAck}
             disabled={submitting}
-            className="min-h-[44px] px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+            className="min-h-[44px] px-4 py-2.5 rounded-lg border border-[#454545] bg-surface text-white hover:bg-surface-high text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             )}
             <span>J&apos;ai pris connaissance</span>
           </button>

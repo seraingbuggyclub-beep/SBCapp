@@ -10,6 +10,7 @@ import {
 import { useEventRegistration } from '@/modules/events/hooks/useEventRegistration';
 import { getProfileAccess } from '@/modules/members/utils/profile-access';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
+import RaceRulesModalButton from '@/modules/podium/components/RaceRulesModalButton';
 import {
   Trophy,
   Calendar,
@@ -257,7 +258,7 @@ export default function EventsPage() {
                         </p>
                       )}
                     </div>
-                    <div className="text-right font-mono text-xs text-foreground/50 shrink-0">
+                    <div className="text-right font-mono text-xs text-foreground/50 shrink-0 space-y-1.5 flex flex-col items-end">
                       {event.has_registration !== false ? (
                         <div className="text-primary font-bold">À partir de €{Number(event.registration_fee || 0).toFixed(2)}</div>
                       ) : event.external_link ? (
@@ -273,6 +274,7 @@ export default function EventsPage() {
                       ) : (
                         <span className="text-foreground/40 text-[10px]">Informatif</span>
                       )}
+                      <RaceRulesModalButton eventTitle={event.title} />
                     </div>
                   </div>
                 );
@@ -736,7 +738,8 @@ export default function EventsPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 w-full sm:w-auto shrink-0 justify-end mt-4 sm:mt-0">
+                    <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto shrink-0 justify-end mt-4 sm:mt-0">
+                      <RaceRulesModalButton eventTitle={event.title} />
                       {canRegister ? (
                         existingReg ? (
                           !isLocked ? (

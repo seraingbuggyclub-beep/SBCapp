@@ -68,6 +68,11 @@ export async function getResultsAdminContext(): Promise<{
         .order('last_name', { ascending: true }),
     ]);
 
+    const firstErr = eventsRes.error || titlesRes.error || membersRes.error;
+    if (firstErr) {
+      return { events: [], titles: [], members: [], error: firstErr.message };
+    }
+
     const events: ResultsEventOption[] = (eventsRes.data || []).map((e: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
       const dateStr = String(e.event_date || '');
       const year = Number(dateStr.slice(0, 4)) || new Date().getFullYear();

@@ -32,45 +32,67 @@ export default function ResultsAdminBoard() {
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
-    getResultsAdminContext().then((res) => {
-      if (res.error) {
-        setFeedback({ type: 'err', text: res.error });
-      } else {
-        setEvents(res.events);
-        setTitles(res.titles);
-        setMembers(res.members);
-        if (res.events.length > 0) {
-          setEventId(res.events[0].id);
-          setCategoryName(res.events[0].categories[0] || 'Général');
+    let active = true;
+    getResultsAdminContext()
+      .then((res) => {
+        if (!active) return;
+        if (res.error) {
+          setFeedback({ type: 'err', text: res.error });
+        } else {
+          setEvents(res.events);
+          setTitles(res.titles);
+          setMembers(res.members);
+          if (res.events.length > 0) {
+            setEventId(res.events[0].id);
+            setCategoryName(res.events[0].categories[0] || 'Général');
+          }
+          if (res.titles.length > 0) {
+            setTitleId(res.titles[0].id);
+          }
         }
-        if (res.titles.length > 0) {
-          setTitleId(res.titles[0].id);
-        }
-      }
-      setLoading(false);
-    });
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setFeedback({
+          type: 'err',
+          text: err instanceof Error ? err.message : 'Erreur réseau lors du chargement des courses.',
+        });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const loadSession = useCallback(async (evId: string, cat: string) => {
     if (!evId || !cat) return;
-    const res = await getResultSessionForEvent(evId, cat);
-    if (res.error) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
-    }
-    if (res.session) {
-      setSessionId(res.session.id);
-      if (res.session.event_title_id) setTitleId(res.session.event_title_id);
-      setStatus(res.session.status);
-      setGroups(
-        res.session.groups.length > 0
-          ? res.session.groups
-          : [{ label: 'A', group_order: 1, entries: [] }]
-      );
-    } else {
-      setSessionId(undefined);
-      setStatus('brouillon');
-      setGroups([{ label: 'A', group_order: 1, entries: [] }]);
+    try {
+      const res = await getResultSessionForEvent(evId, cat);
+      if (res.error) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      if (res.session) {
+        setSessionId(res.session.id);
+        if (res.session.event_title_id) setTitleId(res.session.event_title_id);
+        setStatus(res.session.status);
+        setGroups(
+          res.session.groups.length > 0
+            ? res.session.groups
+            : [{ label: 'A', group_order: 1, entries: [] }]
+        );
+      } else {
+        setSessionId(undefined);
+        setStatus('brouillon');
+        setGroups([{ label: 'A', group_order: 1, entries: [] }]);
+      }
+    } catch (err: unknown) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Erreur lors du chargement de la session.',
+      });
     }
   }, []);
 

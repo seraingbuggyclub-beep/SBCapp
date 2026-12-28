@@ -4,30 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
-import { registrationModeSchema } from '@/modules/events/schemas/event-params.schema';
+import { saveRaceRulesSchema, type SaveRaceRulesInput } from '../schemas/podium.schema';
 
 type LooseDb = {
   from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
 };
-
-export const saveRaceRulesSchema = z.object({
-  event_title_id: z.string().uuid('Type de course invalide.'),
-  registration_mode: registrationModeSchema,
-  championship_rounds: z.number().int().min(1).max(50).nullable().optional(),
-  drop_rounds_enabled: z.boolean(),
-  drop_rounds_count: z.number().int().min(0).max(20),
-  points_scale: z
-    .array(z.number().finite('Point invalide.').min(0, 'Point négatif interdit.'))
-    .max(100, 'Maximum 100 positions.'),
-  rules_markdown: z.string().max(20000, 'Règlement trop long (max. 20 000 car.).'),
-  reason: z
-    .string()
-    .trim()
-    .min(3, 'Le motif de la modification est obligatoire (min. 3 caractères).')
-    .max(300, 'Motif trop long (max. 300 caractères).'),
-});
-
-export type SaveRaceRulesInput = z.infer<typeof saveRaceRulesSchema>;
 
 export interface RaceRulesAuditEntry {
   id: string;

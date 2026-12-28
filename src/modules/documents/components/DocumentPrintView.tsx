@@ -36,6 +36,15 @@ export default function DocumentPrintView({
       })
     : 'Brouillon';
 
+  const printedDate =
+    slug === 'roi'
+      ? new Date().toLocaleDateString('fr-BE', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      : null;
+
   const backHref = fromAdmin ? '/admin?tab=documents' : `/documents/${slug}`;
   const backLabel = fromAdmin ? "Retour à l'administration" : 'Retour au document';
 
@@ -131,6 +140,9 @@ export default function DocumentPrintView({
           <div className="text-xs text-[#444444] sm:text-right">
             <p className="font-bold text-black">Version {version}</p>
             <p>Publié le {formattedDate}</p>
+            {printedDate && (
+              <p className="text-[10px] text-[#666666]">Imprimé le {printedDate}</p>
+            )}
           </div>
         </header>
 

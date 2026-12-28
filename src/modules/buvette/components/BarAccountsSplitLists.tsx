@@ -41,7 +41,7 @@ export default function BarAccountsSplitLists({
                 Ardoises en cours
               </h3>
               <span className="text-[10px] font-mono text-foreground/50">
-                {debts.length} compte{debts.length > 1 ? 's' : ''} débiteur{debts.length > 1 ? 's' : ''} (tri décroissant)
+                {debts.length} ardoise{debts.length > 1 ? 's' : ''} en cours
               </span>
             </div>
           </div>
@@ -103,7 +103,7 @@ export default function BarAccountsSplitLists({
                 Portefeuilles SBC
               </h3>
               <span className="text-[10px] font-mono text-foreground/50">
-                {credits.length} compte{credits.length > 1 ? 's' : ''} créditeur{credits.length > 1 ? 's' : ''} (tri décroissant)
+                {credits.length} compte{credits.length > 1 ? 's' : ''} en positif
               </span>
             </div>
           </div>
@@ -120,7 +120,7 @@ export default function BarAccountsSplitLists({
           {loading ? (
             <p className="p-6 text-center text-foreground/40">Chargement des portefeuilles...</p>
           ) : credits.length === 0 ? (
-            <p className="p-6 text-center text-foreground/40">Aucun portefeuille créditeur.</p>
+            <p className="p-6 text-center text-foreground/40">Aucun compte en positif pour le moment.</p>
           ) : (
             credits.map(({ member, netBalance }) => (
               <div

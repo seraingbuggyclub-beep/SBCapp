@@ -74,17 +74,30 @@ export default function VisitorBuvetteHome({
                 Portefeuille Buvette
               </h2>
             </div>
-            <span
-              className={`text-lg font-anybody font-black ${
-                balance < 0
-                  ? 'text-amber-300'
-                  : balance > 0
-                  ? 'text-emerald-400'
-                  : 'text-white'
-              }`}
-            >
-              {formatNetBarBalance(balance)}
-            </span>
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${
+                  balance < 0
+                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                    : balance > 0
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                    : 'bg-surface border-[#353535] text-foreground/60'
+                }`}
+              >
+                {balance < 0 ? 'À RÉGLER' : balance > 0 ? 'En positif' : 'À zéro'}
+              </span>
+              <span
+                className={`text-lg font-anybody font-black ${
+                  balance < 0
+                    ? 'text-rose-300'
+                    : balance > 0
+                    ? 'text-emerald-400'
+                    : 'text-white'
+                }`}
+              >
+                {formatNetBarBalance(balance)}
+              </span>
+            </div>
           </div>
 
           <p className="text-xs font-mono text-foreground/60 leading-relaxed">
@@ -105,10 +118,14 @@ export default function VisitorBuvetteHome({
             <button
               type="button"
               onClick={onOpenRecharge}
-              className="px-4 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-xs font-mono font-bold text-white flex items-center gap-1.5 cursor-pointer"
+              className={`px-4 py-2.5 rounded-lg border text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                balance < 0
+                  ? 'bg-rose-500/20 hover:bg-rose-500/30 border-rose-500/40 text-rose-200'
+                  : 'bg-surface hover:bg-surface-high border-[#353535] hover:border-primary text-white'
+              }`}
             >
-              <CreditCard className="w-4 h-4 text-primary" />
-              <span>Recharger</span>
+              <CreditCard className={`w-4 h-4 ${balance < 0 ? 'text-rose-300' : 'text-primary'}`} />
+              <span>{balance < 0 ? 'Régler mon ardoise' : 'Recharger'}</span>
             </button>
           </div>
         </div>

@@ -512,7 +512,7 @@ export default function MembersManagementTab({
                               title="Créer ou vérifier l'écriture comptable liée (anti-doublon)"
                             >
                               <Receipt className="w-2.5 h-2.5" />
-                              <span>Régulariser écriture</span>
+                              <span>Mettre à jour le paiement</span>
                             </button>
                           )}
                         </div>

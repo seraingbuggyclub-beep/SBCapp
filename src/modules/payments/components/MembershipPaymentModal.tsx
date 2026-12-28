@@ -485,7 +485,7 @@ export default function MembershipPaymentModal({
                 {isSupplementDue ? (
                   <>
                     <div className="p-3 rounded-lg bg-secondary/15 border border-secondary/40 text-secondary text-xs">
-                      <strong>Régularisation Assurance FBA :</strong> Licence FBA non validée par le comité. Un complément d&apos;assurance club est requis.
+                      <strong>Assurance FBA :</strong> ta licence n&apos;est pas encore validée. Un petit complément d&apos;assurance club est nécessaire.
                     </div>
                     <div className="pt-2 border-t border-[#353535] flex justify-between items-center text-sm font-sans">
                       <strong className="text-white uppercase font-anybody">Complément à régler :</strong>
@@ -562,7 +562,7 @@ export default function MembershipPaymentModal({
                     {/* Bénéficiaire */}
                     <div className="p-3 rounded-xl bg-surface border border-[#353535] flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-foreground/45 uppercase block">Bénéficiaire</span>
+                        <span className="text-[10px] text-foreground/45 uppercase block">À l&apos;ordre de</span>
                         <strong className="text-white text-xs">{clubSettings.club_name}</strong>
                       </div>
                       <button
@@ -592,7 +592,7 @@ export default function MembershipPaymentModal({
                     {/* Communication */}
                     <div className="p-3 rounded-xl bg-surface border border-[#353535] flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-foreground/45 uppercase block">Communication Obligatoire</span>
+                        <span className="text-[10px] text-foreground/45 uppercase block">Communication à copier (important)</span>
                         <strong className="text-white text-xs tracking-wide">{communication}</strong>
                       </div>
                       <button

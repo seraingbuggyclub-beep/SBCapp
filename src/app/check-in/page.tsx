@@ -181,7 +181,7 @@ export default function CheckInPage() {
             Cotisation Non Acquittée
           </h3>
           <p className="text-xs text-foreground/60 leading-relaxed mb-6 font-mono">
-            Votre cotisation annuelle est actuellement en attente ou expirée. Veuillez régulariser votre cotisation auprès du club pour accéder à l&apos;enregistrement de présence.
+            Ta cotisation n&apos;est pas encore en ordre pour cette saison. Pense à la régler pour pointer ta présence à la piste !
           </p>
           <Link href="/dashboard" className="premium-btn text-xs w-full flex items-center justify-center">
             <span className="transform skew-x-8">Accéder à mon Espace Pilote</span>

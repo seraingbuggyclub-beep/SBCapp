@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
           cleanUrlParams();
           if (!active) return;
           if (error || !user) {
-            setErrorMsg('Session de réinitialisation introuvable ou expirée. Veuillez refaire une demande.');
+            setErrorMsg('Ce lien a expiré. Refais une demande de mot de passe.');
             setReady(false);
           } else {
             setReady(true);
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
         }
 
         if (active) {
-          setErrorMsg('Aucun lien de réinitialisation valide détecté. Veuillez refaire une demande.');
+          setErrorMsg('Lien invalide. Refais une demande de mot de passe.');
           setReady(false);
         }
       } catch {

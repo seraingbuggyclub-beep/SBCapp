@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getMinRechargeAmount, roundEur } from '../utils/recharge-options';
 
 export const ALLOWED_BAR_IMAGE_MIME_TYPES = [
   'image/jpeg',
@@ -45,6 +46,56 @@ export const memberBalanceAmountSchema = z.object({
   method: z.string().trim().min(1).max(60),
   note: z.string().trim().max(300, 'Note limitée à 300 caractères.').optional(),
 });
+
+export function createBarRechargeAmountSchema(
+  netBalance: number,
+  isVisitorOrDaily: boolean
+) {
+  const minAmount = getMinRechargeAmount(netBalance, isVisitorOrDaily);
+  const debt = netBalance < 0 ? roundEur(Math.abs(netBalance)) : 0;
+  const allowExactSmallDebt = debt > 0 && isVisitorOrDaily && debt < 10;
+
+  return z
+    .number({ message: 'Montant invalide.' })
+    .finite('Montant invalide.')
+    .positive('Le montant doit être strictement supérieur à 0 €.')
+    .superRefine((val, ctx) => {
+      const rounded = roundEur(val);
+      if (allowExactSmallDebt) {
+        if (rounded !== debt && rounded < 10) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Indiquez le montant exact de l'ardoise (${debt.toFixed(2)} €) ou au moins 10.00 €.`,
+          });
+        }
+        return;
+      }
+      if (rounded < minAmount) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Le montant minimum est de ${minAmount.toFixed(2)} €.`,
+        });
+      }
+    });
+}
+
+export function validateBarRechargeAmount(
+  amount: number,
+  netBalance: number,
+  isVisitorOrDaily: boolean
+): { valid: true; amount: number } | { valid: false; error: string } {
+  const parsed = createBarRechargeAmountSchema(
+    netBalance,
+    isVisitorOrDaily
+  ).safeParse(amount);
+  if (!parsed.success) {
+    return {
+      valid: false,
+      error: parsed.error.issues[0]?.message || 'Montant invalide.',
+    };
+  }
+  return { valid: true, amount: roundEur(parsed.data) };
+}
 
 export const closeBarSessionSchema = z.object({
   sessionId: z.string().uuid('Identifiant session invalide.'),

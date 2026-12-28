@@ -10,7 +10,7 @@ import PresenceList from '@/modules/presence/components/PresenceList';
 import FbaDisclaimer from '@/modules/presence/components/FbaDisclaimer';
 import { Trophy, Shield, MapPin, Key, Radio, Navigation, UserCheck, LockOpen } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { getMemberClubLockCode, getActivePublicMembershipPricing, getClubMembershipPricing, getMemberMembershipPayment } from '@/modules/payments/actions';
+import { getActivePublicMembershipPricing, getClubMembershipPricing, getMemberMembershipPayment } from '@/modules/payments/actions';
 import LockCodeWidget from '@/modules/admin/components/LockCodeWidget';
 import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
@@ -42,14 +42,12 @@ export default async function LandingPage() {
   const nextYear = currentYear + 1;
 
   let profile = null;
-  let resolvedLockCode: string | null = null;
   let nextYearPricing = null;
   let nextYearPayment = null;
 
   if (user) {
-    const [profileRes, lockRes, nextPricingRes, nextPaymentRes] = await Promise.all([
+    const [profileRes, nextPricingRes, nextPaymentRes] = await Promise.all([
       supabase.from('sbc_members').select('*').eq('id', user.id).single(),
-      getMemberClubLockCode(),
       getClubMembershipPricing(nextYear),
       getMemberMembershipPayment(user.id, nextYear),
     ]);
@@ -57,9 +55,6 @@ export default async function LandingPage() {
     profile = profileRes.data;
     nextYearPricing = nextPricingRes.data;
     nextYearPayment = nextPaymentRes.data;
-    if (profile?.payment_status === 'paid' || profile?.role === 'admin' || profile?.role === 'referent') {
-      resolvedLockCode = lockRes.lockCode;
-    }
   }
 
   return (
@@ -107,11 +102,11 @@ export default async function LandingPage() {
 
             {/* Description */}
             <p className="text-xs md:text-sm text-foreground/80 leading-relaxed font-sans max-w-md ml-auto">
-              Bienvenue sur l'application officielle du SBC. Enregistrez votre présence avant de prendre la piste pour rouler en toute sécurité et être couvert par l'assurance FBA.
+              Bienvenue sur l&apos;appli officielle du SBC. Pense à pointer ta présence avant de prendre la piste pour rouler en toute sécurité et être couvert par l&apos;assurance FBA.
             </p>
 
-            {/* Lock code display dynamically resolved for simulation or real permissions */}
-            <LockCodeWidget initialLockCode={resolvedLockCode} realUserProfile={profile} />
+            {/* Lock code fetched on demand via protected server action */}
+            <LockCodeWidget realUserProfile={profile} />
 
             {/* CTA Buttons */}
             <div className="pt-2 flex gap-3 justify-end">

@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
     setLoading(false);
 
     if (!res.success) {
-      setErrorMsg(res.error || 'Veuillez vérifier votre adresse email.');
+      setErrorMsg(res.error || 'Vérifie ton adresse email.');
       return;
     }
     setSentMessage(res.message);

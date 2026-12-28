@@ -132,7 +132,7 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
             <Banknote className="w-5 h-5 text-primary" />
             <div>
               <h3 className="font-anybody font-black text-base uppercase text-white sport-skew">
-                {isRegularization ? 'Régulariser écriture' : 'Valider paiement reçu'}
+                {isRegularization ? 'Mettre à jour le paiement' : 'Valider paiement reçu'}
               </h3>
               <p className="text-[11px] font-mono text-foreground/60">{member.last_name?.toUpperCase()} {member.first_name}</p>
             </div>

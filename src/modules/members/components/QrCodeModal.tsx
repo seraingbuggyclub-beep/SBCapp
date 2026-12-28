@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { X, Sun, Moon, Shield, CheckCircle2, AlertTriangle, Maximize2 } from 'lucide-react';
 import { getMemberQrPayload, getMemberQrTheme } from '../utils/qrcode';
+import { computeNetBarBalance, formatNetBarBalance } from '@/modules/buvette/utils/balance';
 import { MemberProfile } from '@/types/models';
 import ModalPortal from '@/components/ui/ModalPortal';
 
@@ -37,6 +38,20 @@ export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProp
 
   const payload = getMemberQrPayload(member.id);
   const theme = getMemberQrTheme(member.payment_status);
+  const netBarBalance = computeNetBarBalance(member.wallet_balance, member.tab_balance);
+  const barBalanceLabel = netBarBalance < 0 ? 'Ardoise buvette' : 'Crédit buvette';
+  const barBalanceColorClass =
+    netBarBalance > 0
+      ? sunMode
+        ? 'text-emerald-700'
+        : 'text-emerald-400/90'
+      : netBarBalance < 0
+      ? sunMode
+        ? 'text-amber-700'
+        : 'text-amber-300'
+      : sunMode
+      ? 'text-zinc-500'
+      : 'text-foreground/50';
 
   return (
     <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85">
@@ -120,7 +135,7 @@ export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProp
           </div>
 
           {/* Status Badge */}
-          <div className="w-full pt-1">
+          <div className="w-full pt-1 space-y-2">
             <div
               className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-mono font-bold ${
                 sunMode
@@ -137,11 +152,15 @@ export default function QrCodeModal({ member, isOpen, onClose }: QrCodeModalProp
               )}
               <span className="leading-tight">{theme.badgeText}</span>
             </div>
+
+            <p className={`text-[11px] font-mono font-medium ${barBalanceColorClass}`}>
+              {barBalanceLabel} : <strong>{formatNetBarBalance(netBarBalance)}</strong>
+            </p>
           </div>
 
           {/* Usage hint */}
           <p className={`text-[10px] font-mono ${sunMode ? 'text-zinc-500' : 'text-foreground/40'}`}>
-            Présentez ce QR code à la buvette SBC ou lors du contrôle des présences FBA.
+            Présente ce QR code à la buvette SBC ou lors du contrôle des présences FBA.
           </p>
         </div>
       </div>

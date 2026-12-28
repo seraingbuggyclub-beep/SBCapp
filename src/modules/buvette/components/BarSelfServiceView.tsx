@@ -42,6 +42,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
     first_name: string;
     last_name: string;
     wallet_balance: number;
+    tab_balance?: number;
     email: string;
     role?: string;
     payment_status?: string;
@@ -51,6 +52,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
     first_name: initialMember.first_name,
     last_name: initialMember.last_name,
     wallet_balance: Number(initialMember.wallet_balance || 0),
+    tab_balance: Number(initialMember.tab_balance || 0),
     email: initialMember.email,
     role: initialMember.role,
     payment_status: initialMember.payment_status,
@@ -73,6 +75,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
         first_name: initialMember.first_name,
         last_name: initialMember.last_name,
         wallet_balance: Number(initialMember.wallet_balance || 0),
+        tab_balance: Number(initialMember.tab_balance || 0),
         email: initialMember.email,
         role: initialMember.role,
         payment_status: initialMember.payment_status,
@@ -263,7 +266,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
             }`}
           >
             <span className="text-[9px] uppercase font-bold tracking-wider block opacity-80">
-              {isDebt ? 'Ardoise' : 'Solde disponible'}
+              {isDebt ? 'Ardoise' : 'Crédit dispo'}
             </span>
             <span className="font-anybody font-black text-base sm:text-lg">
               {isDebt

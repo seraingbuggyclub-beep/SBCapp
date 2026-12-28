@@ -71,7 +71,7 @@ export default function ConsentsSummaryStatsView({
         </div>
 
         <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary text-[10px] font-bold uppercase">
-          Opt-in Conforme APD
+          Emails acceptés (conforme RGPD)
         </span>
       </div>
 

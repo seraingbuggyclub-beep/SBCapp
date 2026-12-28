@@ -5,7 +5,6 @@ import { getActiveEvents, getMemberRegistrations } from '@/modules/events/action
 import {
   getActivePublicMembershipPricing,
   getClubMembershipPricing,
-  getMemberClubLockCode,
   getMemberMembershipPayment,
 } from '@/modules/payments/actions';
 import {
@@ -22,7 +21,6 @@ interface UseDashboardDataParams {
   activeUserId: string | undefined;
   isSimulated: boolean;
   isPaid: boolean;
-  canSeeLockCode: boolean;
   effectiveProfile: MemberProfile | null;
 }
 
@@ -30,12 +28,10 @@ export function useDashboardData({
   activeUserId,
   isSimulated,
   isPaid,
-  canSeeLockCode,
   effectiveProfile,
 }: UseDashboardDataParams) {
   const [registrations, setRegistrations] = useState<MemberRegistrationItem[]>([]);
   const [, setUpcomingEvents] = useState<ClubEvent[]>([]);
-  const [lockCode, setLockCode] = useState<string | null>(null);
   const [, setDataLoading] = useState(false);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -56,35 +52,28 @@ export function useDashboardData({
     };
   }, []);
 
-  const loadMemberData = useCallback(
-    async (userId: string) => {
-      setDataLoading(true);
-      try {
-        const [{ data: regsData }, { data: eventsData }, lockRes] = await Promise.all([
-          getMemberRegistrations(userId),
-          getActiveEvents(),
-          canSeeLockCode
-            ? getMemberClubLockCode()
-            : Promise.resolve({ lockCode: null, error: null }),
-        ]);
+  const loadMemberData = useCallback(async (userId: string) => {
+    setDataLoading(true);
+    try {
+      const [{ data: regsData }, { data: eventsData }] = await Promise.all([
+        getMemberRegistrations(userId),
+        getActiveEvents(),
+      ]);
 
-        if (isMountedRef.current) {
-          setRegistrations((regsData || []) as unknown as MemberRegistrationItem[]);
-          const regs = (regsData || []) as unknown as Array<{ event_id: string }>;
-          const registeredEventIds = regs.map((r) => r.event_id);
-          setUpcomingEvents((eventsData || []).filter((e) => !registeredEventIds.includes(e.id)));
-          setLockCode(lockRes.lockCode || null);
-        }
-      } catch (err: unknown) {
-        console.error('Erreur chargement dashboard:', getErrorMessage(err));
-      } finally {
-        if (isMountedRef.current) {
-          setDataLoading(false);
-        }
+      if (isMountedRef.current) {
+        setRegistrations((regsData || []) as unknown as MemberRegistrationItem[]);
+        const regs = (regsData || []) as unknown as Array<{ event_id: string }>;
+        const registeredEventIds = regs.map((r) => r.event_id);
+        setUpcomingEvents((eventsData || []).filter((e) => !registeredEventIds.includes(e.id)));
       }
-    },
-    [canSeeLockCode]
-  );
+    } catch (err: unknown) {
+      console.error('Erreur chargement dashboard:', getErrorMessage(err));
+    } finally {
+      if (isMountedRef.current) {
+        setDataLoading(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (!activeUserId) {
@@ -147,18 +136,15 @@ export function useDashboardData({
 
   useEffect(() => {
     if (activeUserId && isPaid) {
-      if (isSimulated) setLockCode(null);
       loadMemberData(activeUserId);
     } else {
       setRegistrations([]);
       setUpcomingEvents([]);
-      setLockCode(null);
     }
-  }, [activeUserId, isSimulated, isPaid, loadMemberData]);
+  }, [activeUserId, isPaid, loadMemberData]);
 
   return {
     registrations,
-    lockCode,
     paymentModalOpen,
     setPaymentModalOpen,
     paymentTargetYear,

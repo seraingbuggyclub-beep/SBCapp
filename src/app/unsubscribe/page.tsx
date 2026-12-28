@@ -24,7 +24,7 @@ function UnsubscribeContent() {
   const handleUnsubscribe = async (category: 'all' | 'events' | 'news') => {
     const activeToken = token || inputToken;
     if (!activeToken.trim()) {
-      setResult({ success: false, msg: 'Veuillez renseigner un token de désinscription valide.' });
+      setResult({ success: false, msg: 'Lien de désinscription invalide.' });
       return;
     }
 

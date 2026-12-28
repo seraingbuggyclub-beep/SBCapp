@@ -68,6 +68,7 @@ export async function getMemberSelfServiceData(): Promise<{
     first_name: string;
     last_name: string;
     wallet_balance: number;
+    tab_balance: number;
     email: string;
     role?: string;
     payment_status?: string;
@@ -84,7 +85,7 @@ export async function getMemberSelfServiceData(): Promise<{
 
     const { data: member, error } = await supabase
       .from('sbc_members')
-      .select('id, first_name, last_name, email, wallet_balance, role, payment_status, buvette_status')
+      .select('id, first_name, last_name, email, wallet_balance, tab_balance, role, payment_status, buvette_status')
       .eq('id', user.id)
       .single();
 
@@ -97,6 +98,7 @@ export async function getMemberSelfServiceData(): Promise<{
         last_name: member.last_name,
         email: member.email,
         wallet_balance: Number(member.wallet_balance || 0),
+        tab_balance: Number(member.tab_balance || 0),
         role: member.role,
         payment_status: member.payment_status,
         buvette_status: member.buvette_status,

@@ -67,7 +67,6 @@ export default function DashboardPage() {
     activeUserId: user?.id || simulatedProfile?.id,
     isSimulated: Boolean(simulatedProfile),
     isPaid,
-    canSeeLockCode: access.canSeeLockCode,
     effectiveProfile,
   });
 
@@ -207,7 +206,6 @@ export default function DashboardPage() {
 
       <DashboardWidgetsGrid
         isPaid={isPaid}
-        lockCode={dash.lockCode}
         walletBalance={walletBalance}
         onOpenPayment={() => dash.setPaymentModalOpen(true)}
         onOpenRecharge={() => setRechargeModalOpen(true)}

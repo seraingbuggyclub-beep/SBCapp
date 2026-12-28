@@ -537,7 +537,7 @@ export default function EventsPage() {
                   {selectedCategories.length === 0 && (
                     <p className="text-[10px] text-secondary font-mono mt-2 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3 shrink-0" />
-                      <span>Veuillez cocher au moins une catégorie pour participer à l&apos;événement.</span>
+                      <span>Coche au moins une catégorie pour t&apos;inscrire !</span>
                     </p>
                   )}
                 </div>

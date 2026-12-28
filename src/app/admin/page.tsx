@@ -111,7 +111,7 @@ function AdminPageContent() {
     setPassError('');
     if (!currentUser?.email) return setPassError('Vous devez être connecté à votre compte membre.');
     const { error } = await supabase.auth.signInWithPassword({ email: currentUser.email, password: adminPass });
-    if (error) return setPassError(`Erreur d'authentification : ${error.message}`);
+    if (error) return setPassError(`Connexion impossible : ${error.message}`);
     setIsAdminUnlocked(true);
     fetchAdminData();
   };

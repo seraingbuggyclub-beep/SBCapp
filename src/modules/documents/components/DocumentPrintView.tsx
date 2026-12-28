@@ -71,6 +71,24 @@ export default function DocumentPrintView({
       border: 1px solid #cccccc !important;
       color: #000000 !important;
     }
+    .sbc-charte-2col {
+      column-count: 2;
+      column-gap: 28pt;
+      column-rule: 1px solid #d4d4d4;
+    }
+    .sbc-charte-2col h1,
+    .sbc-charte-2col h2,
+    .sbc-charte-2col h3,
+    .sbc-charte-2col h4 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .sbc-charte-2col li,
+    .sbc-charte-2col tr,
+    .sbc-charte-2col table {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
     @media print {
       .sbc-print-root {
         filter: grayscale(100%);
@@ -146,7 +164,9 @@ export default function DocumentPrintView({
           </div>
         </header>
 
-        <DocumentContentRenderer content={content} className="text-black" />
+        <div className={slug === 'charte_bienveillance' ? 'sbc-charte-2col' : undefined}>
+          <DocumentContentRenderer content={content} className="text-black" />
+        </div>
       </article>
     </div>
   );

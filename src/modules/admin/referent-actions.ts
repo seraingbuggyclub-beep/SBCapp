@@ -59,7 +59,8 @@ export async function updateMemberRoleAndPermissions(
   memberId: string,
   role: UserRole,
   permissions?: ModulePermissionsMap | null,
-  referentPermissions?: ReferentPermissions | null
+  referentPermissions?: ReferentPermissions | null,
+  assignedRegisterId?: string | null
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     const supabase = await createClient();
@@ -98,19 +99,35 @@ export async function updateMemberRoleAndPermissions(
       };
     }
 
+    let validatedAssignedRegisterId: string | null = null;
+    if (role === 'referent' && validatedReferentPermissions?.can_pos_bar) {
+      const regParsed = z.string().uuid().safeParse(assignedRegisterId);
+      if (!regParsed.success) {
+        return {
+          success: false,
+          error: 'Veuillez attribuer une caisse au référent autorisé pour la buvette.',
+        };
+      }
+      validatedAssignedRegisterId = regParsed.data;
+    }
+
     const payload: {
       role: UserRole;
       permissions: ModulePermissionsMap;
       referent_permissions: ReferentPermissions | null;
+      assigned_register_id: string | null;
       updated_at: string;
     } = {
       role,
       permissions: role === 'admin' ? (permissions || {}) : {},
       referent_permissions: validatedReferentPermissions,
+      assigned_register_id: validatedAssignedRegisterId,
       updated_at: new Date().toISOString(),
     };
 
-    const { error: updateErr } = await supabase
+    const { error: updateErr } = await (supabase as unknown as {
+      from: (t: string) => { update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } };
+    })
       .from('sbc_members')
       .update(payload)
       .eq('id', memberId);

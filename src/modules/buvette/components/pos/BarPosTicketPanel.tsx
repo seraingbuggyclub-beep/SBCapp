@@ -128,6 +128,9 @@ export default function BarPosTicketPanel({
 
       {/* Boutons d'encaissement multi-modes */}
       <div className="space-y-2 pt-2 border-t border-[#353535]">
+        <p className="text-[10px] font-mono text-amber-300/90 leading-snug bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+          Privilégiez l&apos;ardoise sur la journée puis un seul règlement global pour limiter les petites entrées bancaires.
+        </p>
         <span className="text-[10px] font-mono text-foreground/45 uppercase block">
           Sélectionnez le mode de règlement :
         </span>

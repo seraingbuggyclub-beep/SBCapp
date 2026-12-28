@@ -96,12 +96,31 @@ export async function topUpMemberWallet(
       };
     }
 
-    // Règle stricte : Les référents ne peuvent pas manipuler d'espèces
-    if (isBarReferent && !isAdmin && !isSuper && normalizedMethod === 'ESPECES') {
-      return {
-        success: false,
-        error: "Manipulation d'espèces réservée aux Administrateurs. Utilisez le virement bancaire ou Payconiq.",
-      };
+    // Règle multi-caisses : un référent peut encaisser en espèces uniquement sur sa caisse assignée.
+    const db = supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    let callerRegisterId: string | null = null;
+    if (isBarReferent && !isAdmin && !isSuper) {
+      const { data: me } = await db
+        .from('sbc_members')
+        .select('assigned_register_id')
+        .eq('id', callerProfile.id)
+        .maybeSingle();
+      callerRegisterId = me?.assigned_register_id || null;
+      if (normalizedMethod === 'ESPECES' && !callerRegisterId) {
+        return {
+          success: false,
+          error: 'Aucune caisse ne vous est assignée pour encaisser en espèces.',
+        };
+      }
+    } else if (isAdmin || isSuper) {
+      const { data: adminReg } = await db
+        .from('bar_registers')
+        .select('id')
+        .eq('code', 'ADMIN')
+        .maybeSingle();
+      callerRegisterId = adminReg?.id || null;
     }
 
     const { data: member, error: memErr } = await supabase
@@ -133,18 +152,20 @@ export async function topUpMemberWallet(
     if (updateErr) throw updateErr;
 
     // Les ajustements / reprises ne sont jamais rattachés à une session de caisse Z
-    const targetSessionId = isAdjustment
+    const targetSessionId = isAdjustment || !callerRegisterId
       ? null
       : (
-          await supabase
+          await db
             .from('bar_sessions')
             .select('id')
             .eq('status', 'OPEN')
+            .eq('register_id', callerRegisterId)
             .maybeSingle()
         ).data?.id ?? null;
 
     const movementRows: {
       session_id: string | null;
+      register_id: string | null;
       member_id: string;
       type: 'TOP_UP' | 'TAB_SETTLEMENT';
       payment_method: BarAccountMovementMethod;
@@ -156,6 +177,7 @@ export async function topUpMemberWallet(
     if (appliedToTab > 0) {
       movementRows.push({
         session_id: targetSessionId,
+        register_id: isAdjustment ? null : callerRegisterId,
         member_id: parsed.data.memberId,
         type: 'TAB_SETTLEMENT',
         payment_method: normalizedMethod,
@@ -167,6 +189,7 @@ export async function topUpMemberWallet(
     if (remainingCredit > 0) {
       movementRows.push({
         session_id: targetSessionId,
+        register_id: isAdjustment ? null : callerRegisterId,
         member_id: parsed.data.memberId,
         type: 'TOP_UP',
         payment_method: normalizedMethod,
@@ -176,7 +199,7 @@ export async function topUpMemberWallet(
       });
     }
     if (movementRows.length > 0) {
-      const { error: movErr } = await supabase
+      const { error: movErr } = await db
         .from('bar_account_movements')
         .insert(movementRows);
       if (movErr) {
@@ -226,12 +249,30 @@ export async function settleMemberTab(
 
     const normalizedMethod = normalizeBarPaymentMethod(parsed.data.method);
 
-    // Règle stricte : Les référents ne peuvent pas manipuler d'espèces
-    if (isBarReferent && !isAdmin && !isSuper && normalizedMethod === 'ESPECES') {
-      return {
-        success: false,
-        error: "Manipulation d'espèces réservée aux Administrateurs. Utilisez le virement bancaire ou Payconiq.",
-      };
+    const db = supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    let callerRegisterId: string | null = null;
+    if (isBarReferent && !isAdmin && !isSuper) {
+      const { data: me } = await db
+        .from('sbc_members')
+        .select('assigned_register_id')
+        .eq('id', callerProfile.id)
+        .maybeSingle();
+      callerRegisterId = me?.assigned_register_id || null;
+      if (normalizedMethod === 'ESPECES' && !callerRegisterId) {
+        return {
+          success: false,
+          error: 'Aucune caisse ne vous est assignée pour encaisser en espèces.',
+        };
+      }
+    } else if (isAdmin || isSuper) {
+      const { data: adminReg } = await db
+        .from('bar_registers')
+        .select('id')
+        .eq('code', 'ADMIN')
+        .maybeSingle();
+      callerRegisterId = adminReg?.id || null;
     }
 
     const { data: member, error: memErr } = await supabase
@@ -257,14 +298,18 @@ export async function settleMemberTab(
 
     if (updateErr) throw updateErr;
 
-    const { data: openSession } = await supabase
-      .from('bar_sessions')
-      .select('id')
-      .eq('status', 'OPEN')
-      .maybeSingle();
+    const { data: openSession } = callerRegisterId
+      ? await db
+          .from('bar_sessions')
+          .select('id')
+          .eq('status', 'OPEN')
+          .eq('register_id', callerRegisterId)
+          .maybeSingle()
+      : { data: null };
 
-    await supabase.from('bar_account_movements').insert({
+    await db.from('bar_account_movements').insert({
       session_id: openSession?.id ?? null,
+      register_id: callerRegisterId,
       member_id: parsed.data.memberId,
       type: 'TAB_SETTLEMENT',
       payment_method: normalizedMethod,

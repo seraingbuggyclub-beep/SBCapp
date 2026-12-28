@@ -565,7 +565,7 @@ export async function redeemVolunteerItem(
             .from('bar_stock_movements')
             .insert({
               item_id: softItem.id,
-              type: 'LOSS',
+              type: 'STAFF_PACK',
               quantity: -1,
               cost_price_at_time: softItem.cost_price || 0.65,
               reason: `Bénévolat Travaux SBC - ${session.title}`,
@@ -614,7 +614,7 @@ export async function redeemVolunteerItem(
             .from('bar_stock_movements')
             .insert({
               item_id: waterItem.id,
-              type: 'LOSS',
+              type: 'STAFF_PACK',
               quantity: -1,
               cost_price_at_time: waterItem.cost_price || 0.40,
               reason: `Bénévolat Travaux SBC (Eau) - ${session.title}`,

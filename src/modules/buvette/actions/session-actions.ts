@@ -43,23 +43,55 @@ const EMPTY_SUMMARY: SessionCashSummaryResult = {
 };
 
 /**
- * Récupère la session de caisse actuellement OUVERTE
+ * Récupère la session de caisse actuellement OUVERTE pour une caisse donnée
  */
-export async function getActiveBarSession(): Promise<{
+export async function getActiveBarSession(registerId?: string | null): Promise<{
   session: BarSession | null;
   error: string | null;
 }> {
   try {
     const supabase = await createClient();
+    const db = supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
 
-    const { data, error } = await supabase
+    let targetRegisterId = registerId || null;
+    if (!targetRegisterId) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: me } = await db
+          .from('sbc_members')
+          .select('role, assigned_register_id')
+          .eq('id', user.id)
+          .maybeSingle();
+        if (me?.assigned_register_id) {
+          targetRegisterId = me.assigned_register_id;
+        } else if (me?.role === 'admin') {
+          const { data: adminReg } = await db
+            .from('bar_registers')
+            .select('id')
+            .eq('code', 'ADMIN')
+            .maybeSingle();
+          targetRegisterId = adminReg?.id || null;
+        }
+      }
+    }
+
+    let query = db
       .from('bar_sessions')
       .select(`
         *,
         opened_by_member:opened_by (first_name, last_name)
       `)
-      .eq('status', 'OPEN')
-      .maybeSingle();
+      .eq('status', 'OPEN');
+
+    if (targetRegisterId) {
+      query = query.eq('register_id', targetRegisterId);
+    } else {
+      query = query.order('opened_at', { ascending: false }).limit(1);
+    }
+
+    const { data, error } = await query.maybeSingle();
 
     if (error) throw error;
     if (!data) return { session: null, error: null };
@@ -97,9 +129,11 @@ export async function getSessionCashSummary(
 ): Promise<SessionCashSummaryResult> {
   try {
     const supabase = await createClient();
-    const { data: session, error: sessErr } = await supabase
+    const { data: session, error: sessErr } = await (supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    })
       .from('bar_sessions')
-      .select('opening_cash, opened_at, closed_at')
+      .select('opening_cash, opened_at, closed_at, register_id')
       .eq('id', sessionId)
       .single();
 
@@ -107,18 +141,25 @@ export async function getSessionCashSummary(
 
     const windowEnd = session.closed_at || new Date().toISOString();
 
+    let orphanQuery = (supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    })
+      .from('bar_orders')
+      .select('total_amount, payment_method')
+      .is('session_id', null)
+      .eq('channel', 'POS')
+      .gte('created_at', session.opened_at)
+      .lte('created_at', windowEnd);
+    if (session.register_id) {
+      orphanQuery = orphanQuery.eq('register_id', session.register_id);
+    }
+
     const [ordersRes, orphanRes, movementsRes] = await Promise.all([
       supabase
         .from('bar_orders')
         .select('total_amount, payment_method')
         .eq('session_id', sessionId),
-      supabase
-        .from('bar_orders')
-        .select('total_amount, payment_method')
-        .is('session_id', null)
-        .eq('channel', 'POS')
-        .gte('created_at', session.opened_at)
-        .lte('created_at', windowEnd),
+      orphanQuery,
       supabase
         .from('bar_account_movements')
         .select('type, payment_method, amount')
@@ -203,24 +244,56 @@ export async function getSessionCashSummary(
 export async function openBarSession(
   openingCash: number,
   notes?: string,
-  breakdown?: Record<string, number>
+  breakdown?: Record<string, number>,
+  registerId?: string | null
 ): Promise<{ success: boolean; session?: BarSession; error: string | null }> {
   try {
     const supabase = await createClient();
-    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_manage_bar');
-    if (!authCheck.authorized || !authCheck.user) {
+    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_pos_bar');
+    if (!authCheck.authorized || !authCheck.user || !authCheck.profile) {
       return { success: false, error: authCheck.error };
     }
 
-    // Vérifier si une session est déjà ouverte
-    const { session: existing } = await getActiveBarSession();
-    if (existing) {
-      return { success: false, error: 'Une session de caisse est déjà ouverte.' };
+    const db = supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+
+    let targetRegisterId = registerId || null;
+    if (authCheck.profile.role === 'admin') {
+      if (!targetRegisterId) {
+        const { data: adminReg } = await db
+          .from('bar_registers')
+          .select('id')
+          .eq('code', 'ADMIN')
+          .maybeSingle();
+        targetRegisterId = adminReg?.id || null;
+      }
+    } else {
+      const { data: me } = await db
+        .from('sbc_members')
+        .select('assigned_register_id')
+        .eq('id', authCheck.user.id)
+        .maybeSingle();
+      if (!me?.assigned_register_id) {
+        return { success: false, error: 'Aucune caisse ne vous est assignée.' };
+      }
+      targetRegisterId = me.assigned_register_id;
     }
 
-    const { data, error } = await supabase
+    if (!targetRegisterId) {
+      return { success: false, error: 'Caisse cible introuvable.' };
+    }
+
+    // Vérifier si une session est déjà ouverte sur CETTE caisse
+    const { session: existing } = await getActiveBarSession(targetRegisterId);
+    if (existing) {
+      return { success: false, error: 'Une session est déjà ouverte sur cette caisse.' };
+    }
+
+    const { data, error } = await db
       .from('bar_sessions')
       .insert({
+        register_id: targetRegisterId,
         opened_by: authCheck.user.id,
         opening_cash: Number(openingCash || 0),
         opening_breakdown: breakdown || {},
@@ -315,36 +388,45 @@ export async function closeBarSession(
 /**
  * Récupère l'historique des sessions et dernières commandes
  */
-export async function getBarSessionHistory(): Promise<{
+export async function getBarSessionHistory(registerId?: string | null): Promise<{
   sessions: BarSession[];
   recentOrders: BarOrder[];
   error: string | null;
 }> {
   try {
     const supabase = await createClient();
+    const db = supabase as unknown as {
+      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
 
-    const [sessRes, ordersRes] = await Promise.all([
-      supabase
-        .from('bar_sessions')
-        .select(`
-          *,
-          opened_by_member:opened_by (first_name, last_name)
-        `)
-        .order('opened_at', { ascending: false })
-        .limit(20),
-      supabase
-        .from('bar_orders')
-        .select(`
-          *,
-          buyer:buyer_id (first_name, last_name, email),
-          items:bar_order_items (
-            id, item_id, quantity, unit_price, total_price,
-            bar_items:item_id (name)
-          )
-        `)
-        .order('created_at', { ascending: false })
-        .limit(50),
-    ]);
+    let sessQuery = db
+      .from('bar_sessions')
+      .select(`
+        *,
+        opened_by_member:opened_by (first_name, last_name)
+      `)
+      .order('opened_at', { ascending: false })
+      .limit(20);
+
+    let ordersQuery = db
+      .from('bar_orders')
+      .select(`
+        *,
+        buyer:buyer_id (first_name, last_name, email),
+        items:bar_order_items (
+          id, item_id, quantity, unit_price, total_price,
+          bar_items:item_id (name)
+        )
+      `)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (registerId) {
+      sessQuery = sessQuery.eq('register_id', registerId);
+      ordersQuery = ordersQuery.eq('register_id', registerId);
+    }
+
+    const [sessRes, ordersRes] = await Promise.all([sessQuery, ordersQuery]);
 
     return {
       sessions: (sessRes.data || []) as unknown as BarSession[],

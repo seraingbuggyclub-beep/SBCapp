@@ -47,7 +47,7 @@ export default function AccountingDashboard({
             {metrics.cashBalance.toFixed(2)} €
           </span>
           <p className="text-[10px] font-mono text-foreground/45 mt-0.5">
-            Argent physique disponible
+            Cumul des 5 caisses espèces
           </p>
         </div>
       </div>

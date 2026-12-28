@@ -10,6 +10,7 @@ import AccountingAgReportModal from '@/modules/accounting/components/AccountingA
 import CashBookView from '@/modules/accounting/components/CashBookView';
 import PendingPaymentsPanel from '@/modules/accounting/components/PendingPaymentsPanel';
 import BankOpeningBalanceBar from '@/modules/accounting/components/BankOpeningBalanceBar';
+import AccountingRegistersTab from '@/modules/accounting/components/AccountingRegistersTab';
 import { useAdminAlerts } from '@/hooks/useAdminAlerts';
 import { useClubSettings } from '@/hooks/useClubSettings';
 import {
@@ -40,10 +41,19 @@ export default function AdminComptabilitePage() {
   const { user, profile } = useAuth();
   const permissions = usePermissions(user, profile);
 
+  const isFullAdmin = Boolean(permissions.isAdmin || permissions.isSuperAdmin);
+  const isBarReferentOnly =
+    !isFullAdmin &&
+    profile?.role === 'referent' &&
+    Boolean(
+      profile?.referent_permissions?.can_pos_bar ||
+        profile?.referent_permissions?.can_manage_bar
+    );
+
   const currentYear = new Date().getFullYear();
   const { settings: clubSettings } = useClubSettings();
-  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'pending'>('ledger');
-  const { pendingPaymentsCount } = useAdminAlerts(Boolean(user && (permissions.isAdmin || permissions.isSuperAdmin)));
+  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'registers' | 'pending'>('ledger');
+  const { pendingPaymentsCount } = useAdminAlerts(Boolean(user && isFullAdmin));
   const [cashBookRefreshKey, setCashBookRefreshKey] = useState<number>(0);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [typeFilter, setTypeFilter] = useState<'ALL' | AccountingType>('ALL');
@@ -73,6 +83,10 @@ export default function AdminComptabilitePage() {
   const [agReportOpen, setAgReportOpen] = useState(false);
 
   const loadData = useCallback(async () => {
+    if (!isFullAdmin) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const [ledgerRes, metricsRes] = await Promise.all([
       getAccountingLedger({
@@ -91,13 +105,19 @@ export default function AdminComptabilitePage() {
     }
     setCashBookRefreshKey((k) => k + 1);
     setLoading(false);
-  }, [selectedYear, typeFilter, categoryFilter, methodFilter, searchQuery]);
+  }, [isFullAdmin, selectedYear, typeFilter, categoryFilter, methodFilter, searchQuery]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  if (!user || (!permissions.isAdmin && !permissions.isSuperAdmin)) {
+  useEffect(() => {
+    if (isBarReferentOnly && activeTab !== 'registers') {
+      setActiveTab('registers');
+    }
+  }, [isBarReferentOnly, activeTab]);
+
+  if (!user || (!isFullAdmin && !isBarReferentOnly)) {
     return (
       <div className="max-w-md mx-auto my-12 p-6 bg-surface border border-secondary/30 rounded-2xl text-center space-y-4 font-mono text-xs">
         <ShieldAlert className="w-10 h-10 text-secondary mx-auto" />
@@ -143,92 +163,115 @@ export default function AdminComptabilitePage() {
           </div>
         </div>
 
-        {/* Boutons d'action rapides */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              setEditingTransaction(null);
-              setTransactionModalOpen(true);
-            }}
-            className="premium-btn text-xs px-4 py-2.5 flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="transform skew-x-8">Nouvelle Écriture</span>
-          </button>
+        {/* Boutons d'action rapides (admin uniquement) */}
+        {isFullAdmin && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setEditingTransaction(null);
+                setTransactionModalOpen(true);
+              }}
+              className="premium-btn text-xs px-4 py-2.5 flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="transform skew-x-8">Nouvelle Écriture</span>
+            </button>
 
-          <button
-            onClick={() => setAgReportOpen(true)}
-            className="px-4 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white text-xs font-anybody font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all sport-skew cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5 text-primary" />
-            <span className="transform skew-x-8">Bilan AG</span>
-          </button>
+            <button
+              onClick={() => setAgReportOpen(true)}
+              className="px-4 py-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white text-xs font-anybody font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all sport-skew cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-primary" />
+              <span className="transform skew-x-8">Bilan AG</span>
+            </button>
 
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="p-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white transition-colors cursor-pointer"
-            title="Actualiser"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+            <button
+              onClick={loadData}
+              disabled={loading}
+              className="p-2.5 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white transition-colors cursor-pointer"
+              title="Actualiser"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Onglets Grand Livre / Livre de caisse / Paiements en attente */}
+      {/* Onglets Grand Livre / Livre de caisse / Caisses / Paiements en attente */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#353535] pb-3 [scrollbar-width:thin]">
-        <button
-          type="button"
-          onClick={() => setActiveTab('ledger')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
-            activeTab === 'ledger'
-              ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
-              : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
-          }`}
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5" />
-          <span className="transform skew-x-8">Grand Livre</span>
-        </button>
+        {isFullAdmin && (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveTab('ledger')}
+              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+                activeTab === 'ledger'
+                  ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+                  : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+              }`}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span className="transform skew-x-8">Grand Livre</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('cashbook')}
+              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+                activeTab === 'cashbook'
+                  ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+                  : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+              }`}
+            >
+              <Coins className="w-3.5 h-3.5" />
+              <span className="transform skew-x-8">Livre de caisse</span>
+            </button>
+          </>
+        )}
 
         <button
           type="button"
-          onClick={() => setActiveTab('cashbook')}
+          onClick={() => setActiveTab('registers')}
           className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
-            activeTab === 'cashbook'
+            activeTab === 'registers' || isBarReferentOnly
               ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
           }`}
         >
           <Coins className="w-3.5 h-3.5" />
-          <span className="transform skew-x-8">Livre de caisse</span>
+          <span className="transform skew-x-8">Caisses</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('pending')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
-            activeTab === 'pending'
-              ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
-              : pendingPaymentsCount > 0
-              ? 'bg-surface border border-primary/50 text-primary animate-pulse drop-shadow-[0_0_8px_rgba(255,110,0,0.9)]'
-              : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          <span className="transform skew-x-8 flex items-center gap-1.5">
-            Paiements en attente
-            {pendingPaymentsCount > 0 && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono leading-none ${
-                activeTab === 'pending' ? 'bg-black/20 text-black' : 'bg-primary text-black font-bold'
-              }`}>
-                {pendingPaymentsCount}
-              </span>
-            )}
-          </span>
-        </button>
+        {isFullAdmin && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('pending')}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+              activeTab === 'pending'
+                ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+                : pendingPaymentsCount > 0
+                ? 'bg-surface border border-primary/50 text-primary animate-pulse drop-shadow-[0_0_8px_rgba(255,110,0,0.9)]'
+                : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span className="transform skew-x-8 flex items-center gap-1.5">
+              Paiements en attente
+              {pendingPaymentsCount > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono leading-none ${
+                  activeTab === 'pending' ? 'bg-black/20 text-black' : 'bg-primary text-black font-bold'
+                }`}>
+                  {pendingPaymentsCount}
+                </span>
+              )}
+            </span>
+          </button>
+        )}
       </div>
 
-      {activeTab === 'pending' ? (
+      {isBarReferentOnly || activeTab === 'registers' ? (
+        <AccountingRegistersTab />
+      ) : activeTab === 'pending' ? (
         <PendingPaymentsPanel onChanged={loadData} />
       ) : activeTab === 'ledger' ? (
         <>

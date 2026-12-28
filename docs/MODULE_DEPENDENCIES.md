@@ -503,3 +503,20 @@ flowchart LR
   - `src/modules/accounting/opening-actions.ts` (`getBankOpeningBalance`, `upsertBankOpeningBalance` avec Zod + `assertAdmin`).
   - `src/modules/accounting/components/BankOpeningBalanceBar.tsx`.
 - **Suppression de `SBC_BANK_DETAILS` figé et de toute occurrence `Belfius` dans `src/`** : les coordonnees bancaires sont lues exclusivement depuis `sbc_club_settings` (message clair si indisponible).
+
+---
+
+## Addendum (Multi-caisses Buvette, Stocks & Dérives)
+
+- **Migration :** `supabase/migration_multi_cash_registers.sql` (5 caisses `bar_registers`, `bar_register_cash_movements`, `bar_stock_audits`, `bar_stock_audit_lines`, `sbc_members.assigned_register_id`, backfill vers `ADMIN`, RLS cloisonnée, révocation `submit_bar_self_service_order`).
+- **Buvette (`src/modules/buvette/`) :**
+  - `schemas/register.schema.ts`, `actions/register-actions.ts`, `actions/stock-audit-actions.ts`.
+  - `components/BarRegistersManager.tsx` (gestion admin des 5 caisses, renommage, fonds de caisse, ponctions banque anti-litige avec témoin référent).
+  - `components/BarDriftAuditView.tsx` (saisie audit stock central & calcul `dérive = comptage réel − stock théorique`).
+  - `/buvette/self-service` redirigé vers `/dashboard`.
+  - `pos-actions.ts`, `session-actions.ts`, `account-actions.ts`, `useBarPosCart.ts`, `BarPosTerminal.tsx`, `BarPosTicketPanel.tsx` adaptés au multi-caisses (espèces autorisées aux référents sur leur caisse assignée, message conseil ardoise).
+- **Work-sessions (`work-actions.ts`) :** packs bénévoles enregistrés en `type = 'STAFF_PACK'` (séparés des pertes `LOSS` et dérives `INVENTORY_DRIFT`).
+- **Administration (`ReferentPermissionsModal.tsx`, `referent-actions.ts`, `admin-nav.config.ts`) :** attribution obligatoire d'une caisse référent lorsque `can_pos_bar` est actif ; accès à `/admin/comptabilite` ouvert aux référents buvette uniquement sur l'onglet `Caisses`.
+- **Comptabilité (`src/modules/accounting/`) :**
+  - `actions.ts` somme les 5 `bar_registers.current_float` pour `cashBalance`.
+  - `components/AccountingRegistersTab.tsx` (vue consolidée admin / vue lecture seule cloisonnée référent).

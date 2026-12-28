@@ -1,19 +1,9 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import React from 'react';
-import { useAuth } from '@/hooks/useAuth';
-import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
-import BarSelfServiceView from '@/modules/buvette/components/BarSelfServiceView';
-
+/**
+ * Le libre-service buvette est désactivé : seuls les référents autorisés
+ * encaissent via /buvette sur leur caisse assignée.
+ */
 export default function BuvetteSelfServicePage() {
-  const { profile } = useAuth();
-  const { simulatedProfile } = useSimulation();
-  const effectiveProfile = simulatedProfile || profile;
-
-  return (
-    <BarSelfServiceView
-      member={effectiveProfile}
-      isSimulated={Boolean(simulatedProfile)}
-    />
-  );
+  redirect('/dashboard');
 }

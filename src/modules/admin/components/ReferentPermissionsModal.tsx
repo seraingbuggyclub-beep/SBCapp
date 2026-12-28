@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { MemberProfile, ReferentPermissions, TrackItem, getErrorMessage } from '@/types/models';
 import { getAvailableTracks, updateMemberRoleAndPermissions } from '../referent-actions';
+import { getReferentRegisterOptions } from '@/modules/buvette/actions/register-actions';
+import type { BarRegisterItem } from '@/modules/buvette/schemas/register.schema';
 import ModalPortal from '@/components/ui/ModalPortal';
 
 interface ReferentPermissionsModalProps {
@@ -31,6 +33,8 @@ export default function ReferentPermissionsModal({
   onSuccess,
 }: ReferentPermissionsModalProps) {
   const [tracks, setTracks] = useState<TrackItem[]>([]);
+  const [registerOptions, setRegisterOptions] = useState<BarRegisterItem[]>([]);
+  const [assignedRegisterId, setAssignedRegisterId] = useState<string>('');
   const [loadingTracks, setLoadingTracks] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -60,9 +64,15 @@ export default function ReferentPermissionsModal({
         setTracks(res.data);
         setLoadingTracks(false);
       });
+      getReferentRegisterOptions().then((res) => {
+        setRegisterOptions(res.options || []);
+      });
 
       if (member) {
         const rp = member.referent_permissions;
+        setAssignedRegisterId(
+          String((member as unknown as { assigned_register_id?: string | null }).assigned_register_id || '')
+        );
         const initialPerms: ReferentPermissions = {
           allowed_track_ids: rp?.allowed_track_ids || [],
           can_open_close_tracks: Boolean(rp?.can_open_close_tracks),
@@ -131,11 +141,16 @@ export default function ReferentPermissionsModal({
         can_view_attendance: Boolean(perms.can_view_attendance || perms.can_validate_attendance),
       };
 
+      if (sanitizedPerms.can_pos_bar && !assignedRegisterId) {
+        throw new Error('Veuillez attribuer une caisse au référent autorisé pour la buvette.');
+      }
+
       const { success, error } = await updateMemberRoleAndPermissions(
         member.id,
         'referent',
         null,
-        sanitizedPerms
+        sanitizedPerms,
+        sanitizedPerms.can_pos_bar ? assignedRegisterId : null
       );
 
       if (!success || error) {
@@ -429,6 +444,29 @@ export default function ReferentPermissionsModal({
                 />
                 <span>Accès Caisse Buvette (/buvette - encaissement POS uniquement)</span>
               </label>
+
+              {Boolean(perms.can_pos_bar) && (
+                <div className="ml-7 p-2.5 rounded-lg bg-[#111] border border-primary/30 space-y-1.5">
+                  <label className="block text-[11px] text-primary font-bold">
+                    Caisse assignée (obligatoire) :
+                  </label>
+                  <select
+                    value={assignedRegisterId}
+                    onChange={(e) => setAssignedRegisterId(e.target.value)}
+                    className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-primary cursor-pointer"
+                  >
+                    <option value="">-- Sélectionner une caisse référent --</option>
+                    {registerOptions.map((reg) => (
+                      <option key={reg.id} value={reg.id}>
+                        {reg.name} ({reg.code})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[10px] text-foreground/50">
+                    Ce référent pourra encaisser (espèces, QR, ardoise, portefeuille) uniquement sur cette caisse.
+                  </p>
+                </div>
+              )}
 
               <label className="flex items-center gap-3 cursor-pointer select-none text-xs text-foreground/90 hover:text-white transition-colors">
                 <input

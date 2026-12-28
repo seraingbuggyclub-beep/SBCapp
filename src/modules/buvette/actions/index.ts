@@ -9,3 +9,5 @@ export * from './self-service-actions';
 export * from './stock-actions';
 export * from './account-actions';
 export * from './upload-actions';
+export * from './register-actions';
+export * from './stock-audit-actions';

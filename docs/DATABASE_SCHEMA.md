@@ -269,3 +269,31 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Nouvelle colonne `bank_opening_balance numeric(10,2) NOT NULL DEFAULT 0.00` (initialisée à `1198.95` pour l'exercice `2026`).
    - Le report à nouveau bancaire est distinct de `opening_balance` (caisse espèces) et ne crée aucune écriture fictive dans `accounting_transactions`.
    - **Policy RLS :** inchangée (`public.is_sbc_admin()`).
+
+---
+
+## 19. Multi-caisses Buvette (5 caisses), Stocks & Dérives (`supabase/migration_multi_cash_registers.sql`)
+
+1. **Nouvelle table `public.bar_registers` :**
+   - 5 caisses espèces fixes (`code IN ('ADMIN', 'REF_1', 'REF_2', 'REF_3', 'REF_4')`), `name` éditable par les admins, `is_admin_register`, `current_float`, `is_active`.
+   - **Attribution :** `public.sbc_members.assigned_register_id` (`uuid NULL`, FK `ON DELETE SET NULL`).
+   - **Helper RLS :** `public.sbc_my_assigned_register_id()` (`STABLE SECURITY DEFINER`).
+2. **Rattachement historique & contraintes :**
+   - Colonne `register_id` ajoutée sur `bar_sessions` (`NOT NULL`), `bar_orders`, `bar_account_movements`, `bar_stock_movements`, `accounting_transactions` ; historique existant backfillé vers `code = 'ADMIN'`.
+   - Index unique partiel : `idx_bar_sessions_one_open_per_register` (1 seule session `OPEN` par caisse).
+3. **Table `public.bar_register_cash_movements` (anti-litige) :**
+   - Types : `'FLOAT_IN'`, `'SKIM_OUT'`, `'ADJUSTMENT'`.
+   - Champs anti-litige obligatoires : `counted_with_referent` (`boolean`), `witness_member_id` (`uuid NULL REFERENCES sbc_members(id)`).
+   - Réconciliation initiale : reprise de `cash_book_openings.opening_balance` sur `ADMIN` si aucun mouvement `FLOAT_IN` n'existe.
+4. **Stock central & audits de dérive :**
+   - `bar_stock_movements.type` étendu : ajout de `'STAFF_PACK'` (packs bénévoles) et `'INVENTORY_DRIFT'` (écart audit physique).
+   - Nouvelles tables `public.bar_stock_audits` et `public.bar_stock_audit_lines` (`drift_qty` générée = `counted_qty - theoretical_qty`).
+5. **Désactivation self-service & durcissement RLS :**
+   - `EXECUTE` révoqué sur `submit_bar_self_service_order(jsonb)` pour `PUBLIC`, `anon`, `authenticated`.
+   - `bar_order_items` : policies `USING (true)` / `WITH CHECK (true)` remplacées par alignement strict sur `bar_orders`.
+   - Référents cloisonnés en `SELECT` sur leur seul `assigned_register_id` (`bar_registers`, `bar_register_cash_movements`, `bar_sessions`, `bar_orders`, `bar_account_movements`, `bar_stock_movements`, `bar_stock_audits`).
+6. **RPC atomiques :**
+   - `create_bar_pos_order(..., p_register_id DEFAULT NULL)`
+   - `close_bar_session_atomic(...)` (orphelines et écritures compta filtrées par `register_id`)
+   - `register_cash_movement_atomic(...)` (admin uniquement, ponction banque -> écriture `DEPOT_BANQUE`)
+   - `record_stock_audit_atomic(...)` (admin uniquement, calcul dérive et mouvements `INVENTORY_DRIFT`)

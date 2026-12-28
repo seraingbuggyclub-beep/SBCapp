@@ -171,19 +171,35 @@ export async function getAccountingMetrics(
     const cashBalance = cashIncome - cashExpense;
     // Compte bancaire regroupe virements bancaires et encaissements Payconiq (strictement separe des especes)
     const bankMovementNet = (bankIncome + payconiqIncome) - (bankExpense + payconiqExpense);
-    const { data: openingRow } = await (supabase as unknown as {
-      from: (table: string) => {
-        select: (cols: string) => {
-          eq: (col: string, val: number) => {
-            maybeSingle: () => Promise<{ data: { bank_opening_balance?: number } | null }>;
+    const [{ data: openingRow }, { data: registersData }] = await Promise.all([
+      (supabase as unknown as {
+        from: (table: string) => {
+          select: (cols: string) => {
+            eq: (col: string, val: number) => {
+              maybeSingle: () => Promise<{ data: { bank_opening_balance?: number } | null }>;
+            };
           };
         };
-      };
-    })
-      .from('cash_book_openings')
-      .select('bank_opening_balance')
-      .eq('year', year)
-      .maybeSingle();
+      })
+        .from('cash_book_openings')
+        .select('bank_opening_balance')
+        .eq('year', year)
+        .maybeSingle(),
+      (supabase as unknown as {
+        from: (table: string) => {
+          select: (cols: string) => Promise<{ data: { current_float?: number }[] | null; error: unknown }>;
+        };
+      })
+        .from('bar_registers')
+        .select('current_float'),
+    ]);
+    // Si la migration multi-caisses est appliquée, le solde espèces global somme les 5 caisses
+    const registersCashSum =
+      registersData && registersData.length > 0
+        ? registersData.reduce((sum, r) => sum + Number(r.current_float || 0), 0)
+        : null;
+    const effectiveCashBalance =
+      registersCashSum !== null ? Number(registersCashSum.toFixed(2)) : cashBalance;
     const bankOpeningBalance = Number(openingRow?.bank_opening_balance || 0);
     const expectedBankBalance = bankOpeningBalance + bankMovementNet;
     const bankBalance = bankMovementNet;
@@ -191,7 +207,7 @@ export async function getAccountingMetrics(
 
     return {
       metrics: {
-        cashBalance,
+        cashBalance: effectiveCashBalance,
         bankBalance,
         bankOpeningBalance,
         bankMovementNet,

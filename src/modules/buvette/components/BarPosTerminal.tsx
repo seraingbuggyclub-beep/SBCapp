@@ -38,35 +38,43 @@ export default function BarPosTerminal() {
     <div className="space-y-4">
       {/* Top Bar Session Info */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded-xl border border-[#353535]">
-        {pos.session ? (
-          <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/15 border border-green-500/30 text-green-400 font-bold uppercase tracking-wider text-[10px]">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              Session Espèces Active
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+          {pos.isAdminUser && pos.registers.length > 1 ? (
+            <select
+              value={pos.activeRegisterId || ''}
+              onChange={(e) => pos.switchRegister(e.target.value)}
+              className="bg-background border border-primary/40 rounded-lg px-2.5 py-1 text-white font-bold text-xs focus:outline-none focus:border-primary cursor-pointer"
+            >
+              {pos.registers.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          ) : pos.activeRegister ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/15 border border-primary/35 text-primary font-bold text-[11px]">
+              <Coins className="w-3.5 h-3.5" />
+              {pos.activeRegister.name}
             </span>
-            <span className="text-foreground/50">•</span>
-            <span className="text-foreground/70">
-              Fond : <strong className="text-white">{pos.session.opening_cash.toFixed(2)} €</strong>
-            </span>
-            <span className="text-foreground/50">•</span>
-            <span className="text-foreground/70">
-              Par :{' '}
-              <strong className="text-white">
-                {pos.session.opened_by_member?.first_name} {pos.session.opened_by_member?.last_name}
-              </strong>
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+          ) : null}
+
+          {pos.session ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/15 border border-green-500/30 text-green-400 font-bold uppercase tracking-wider text-[10px]">
+                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                Session Espèces Active
+              </span>
+              <span className="text-foreground/70">
+                Fond : <strong className="text-white">{pos.session.opening_cash.toFixed(2)} €</strong>
+              </span>
+            </>
+          ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 font-bold uppercase tracking-wider text-[10px]">
               <Wallet className="w-3 h-3" />
-              Mode Débit Compte / Dématérialisé
+              Débit Compte / Dématérialisé
             </span>
-            <span className="text-foreground/50 text-[11px] hidden sm:inline">
-              (Débit immédiat portefeuille / ardoise / Payconiq)
-            </span>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
           {pos.session ? (
@@ -87,6 +95,14 @@ export default function BarPosTerminal() {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Bandeau conseil ardoise */}
+      <div className="p-2.5 px-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 font-mono text-[11px] flex items-center gap-2">
+        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+        <span>
+          <strong>Conseil :</strong> invitez les membres à mettre leurs consommations sur l&apos;ardoise toute la journée et à régler leur compte en une seule fois pour éviter de multiplier les entrées bancaires.
+        </span>
       </div>
 
       {/* Notifications */}
@@ -199,6 +215,7 @@ export default function BarPosTerminal() {
       {openRegisterModalOpen && (
         <BarCashRegisterOpenModal
           isOpen={openRegisterModalOpen}
+          registerId={pos.activeRegisterId}
           onClose={() => setOpenRegisterModalOpen(false)}
           onSessionOpened={(newSession) => {
             pos.setSession(newSession);

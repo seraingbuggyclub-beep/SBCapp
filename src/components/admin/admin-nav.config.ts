@@ -60,7 +60,15 @@ export const ADMIN_THEMES: AdminThemeConfig[] = [
     label: 'Finances',
     icon: Scale,
     items: [
-      { id: 'comptabilite', label: 'Comptabilité ASBL', href: '/admin/comptabilite', icon: Scale, isVisible: (p) => p.isAdmin },
+      {
+        id: 'comptabilite',
+        label: 'Comptabilité ASBL',
+        href: '/admin/comptabilite',
+        icon: Scale,
+        isVisible: (p) =>
+          p.isAdmin ||
+          Boolean(p.referentPermissions?.can_pos_bar || p.referentPermissions?.can_manage_bar),
+      },
       { id: 'treasury', label: 'Tarifs du club', href: '/admin?tab=treasury', tab: 'treasury', icon: Coins, isVisible: (p) => p.isAdmin },
     ],
   },

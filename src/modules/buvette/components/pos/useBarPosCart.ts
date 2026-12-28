@@ -14,7 +14,9 @@ import {
   getActiveBarSession,
   createPosOrder,
   getMembersBalancesList,
+  getBarRegisters,
 } from '../../actions';
+import type { BarRegisterItem } from '../../schemas/register.schema';
 import { sortBarItems } from '../../utils/beverage-branding';
 
 export interface PosNotification {
@@ -24,6 +26,9 @@ export interface PosNotification {
 
 export function useBarPosCart() {
   const [categories, setCategories] = useState<BarCategory[]>([]);
+  const [registers, setRegisters] = useState<BarRegisterItem[]>([]);
+  const [activeRegisterId, setActiveRegisterId] = useState<string | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
   const [session, setSession] = useState<BarSession | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -36,13 +41,28 @@ export function useBarPosCart() {
   const [msg, setMsg] = useState<PosNotification | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
-  const loadPosData = useCallback(async () => {
+  const loadPosData = useCallback(async (overrideRegisterId?: string | null) => {
     setLoading(true);
-    const [catRes, sessRes, membersRes] = await Promise.all([
+    const [catRes, regRes, membersRes] = await Promise.all([
       getBarCatalogue(),
-      getActiveBarSession(),
+      getBarRegisters(),
       getMembersBalancesList(),
     ]);
+
+    const regList = regRes.registers || [];
+    setRegisters(regList);
+    setIsAdminUser(regRes.isAdmin);
+
+    const chosenId =
+      overrideRegisterId ??
+      activeRegisterId ??
+      regRes.assignedRegisterId ??
+      regList.find((r) => r.is_admin_register)?.id ??
+      regList[0]?.id ??
+      null;
+
+    setActiveRegisterId(chosenId);
+    const sessRes = await getActiveBarSession(chosenId);
 
     setCategories(catRes.data || []);
     setSession(sessRes.session);
@@ -52,7 +72,17 @@ export function useBarPosCart() {
       prev ? updatedMembers.find((m) => m.id === prev.id) || prev : null
     );
     setLoading(false);
-  }, []);
+  }, [activeRegisterId]);
+
+  const switchRegister = useCallback(
+    async (registerId: string) => {
+      setActiveRegisterId(registerId);
+      setCart([]);
+      setMsg(null);
+      await loadPosData(registerId);
+    },
+    [loadPosData]
+  );
 
   useEffect(() => {
     loadPosData();
@@ -140,6 +170,7 @@ export function useBarPosCart() {
 
     const res = await createPosOrder({
       sessionId: session?.id || null,
+      registerId: activeRegisterId,
       buyerId: selectedBuyer?.id || null,
       items: cart.map((c) => ({ itemId: c.item.id, quantity: c.quantity })),
       paymentMethod,
@@ -164,6 +195,11 @@ export function useBarPosCart() {
 
   return {
     categories,
+    registers,
+    activeRegisterId,
+    activeRegister: registers.find((r) => r.id === activeRegisterId) || null,
+    isAdminUser,
+    switchRegister,
     session,
     setSession,
     loading,

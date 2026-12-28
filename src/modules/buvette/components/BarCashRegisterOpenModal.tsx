@@ -21,6 +21,7 @@ import ModalPortal from '@/components/ui/ModalPortal';
 interface BarCashRegisterOpenModalProps {
   isOpen: boolean;
   onClose: () => void;
+  registerId?: string | null;
   onSessionOpened?: (session: BarSession) => void;
 }
 
@@ -29,6 +30,7 @@ const STORAGE_KEY_PREPARATION = 'sbc_bar_cash_prep_draft';
 export default function BarCashRegisterOpenModal({
   isOpen,
   onClose,
+  registerId,
   onSessionOpened,
 }: BarCashRegisterOpenModalProps) {
   const [breakdown, setBreakdown] = useState<Record<string, number>>({});
@@ -113,7 +115,7 @@ export default function BarCashRegisterOpenModal({
     setLoading(true);
     setErrorMsg(null);
 
-    const res = await openBarSession(totalCounted, notes, breakdown);
+    const res = await openBarSession(totalCounted, notes, breakdown, registerId);
     setLoading(false);
 
     if (res.success && res.session) {

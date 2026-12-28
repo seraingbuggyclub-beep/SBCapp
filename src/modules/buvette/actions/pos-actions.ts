@@ -13,6 +13,7 @@ import { createPosOrderSchema } from '../schemas/buvette.schema';
  */
 export async function createPosOrder(input: {
   sessionId?: string | null;
+  registerId?: string | null;
   buyerId?: string | null;
   items: { itemId: string; quantity: number }[];
   paymentMethod: BarPaymentMethod;
@@ -44,12 +45,16 @@ export async function createPosOrder(input: {
       quantity: line.quantity,
     }));
 
-    const { data, error } = await supabase.rpc('create_bar_pos_order', {
+    const { data, error } = await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ data: unknown; error: { message: string } | null }>)('create_bar_pos_order', {
       p_items: rpcItems as unknown as Json,
       p_payment_method: parsed.data.paymentMethod,
       p_session_id: parsed.data.sessionId ?? null,
       p_buyer_id: parsed.data.buyerId ?? null,
       p_cash_given: parsed.data.cashGiven ?? null,
+      p_register_id: input.registerId ?? null,
     });
 
     if (error) {

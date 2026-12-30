@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import ModalPortal from '@/components/ui/ModalPortal';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   X,
@@ -236,13 +236,10 @@ export default function MembershipPaymentModal({
 
   if (!isOpen || !member || !mounted) return null;
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/85 backdrop-blur-md animate-fade-in">
-      {/* Click outside backdrop */}
-      <div className="fixed inset-0" onClick={onClose} />
-
+  return (
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md animate-fade-in">
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-2xl bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90vh] my-auto">
+      <div className="relative z-10 w-full max-w-2xl bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90dvh] my-auto">
         {/* Header */}
         <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim shrink-0">
           <div className="flex items-center gap-2.5">
@@ -641,7 +638,6 @@ export default function MembershipPaymentModal({
           )}
         </div>
       </div>
-    </div>,
-    document.body
+    </ModalPortal>
   );
 }

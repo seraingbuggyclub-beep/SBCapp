@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   Wrench,
   Calendar,
@@ -477,7 +478,7 @@ export default function WorkSessionBarTerminal() {
 
       {/* Modal Confirmation Clôture Définitive */}
       {showCloseModal && activeSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
+        <ModalPortal overlayClassName="bg-black/85 backdrop-blur-sm animate-fade-in">
           <div className="bg-surface border border-red-500/40 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl p-6 space-y-5">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-red-400">
@@ -543,12 +544,12 @@ export default function WorkSessionBarTerminal() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modal Rapport post-clôture */}
       {closingReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
+        <ModalPortal overlayClassName="bg-black/85 backdrop-blur-sm animate-fade-in">
           <div className="bg-surface border border-primary/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl p-6 space-y-4 text-center">
             <div className="w-12 h-12 rounded-full bg-green-500/20 border border-green-500/40 text-green-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
@@ -579,7 +580,7 @@ export default function WorkSessionBarTerminal() {
               <span className="transform skew-x-8">Fermer le Rapport</span>
             </button>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

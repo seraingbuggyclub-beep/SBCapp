@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ModalPortal from '@/components/ui/ModalPortal';
 import {
   Lightbulb,
   AlertTriangle,
@@ -439,7 +440,7 @@ export default function AdminFeedbackTab() {
 
       {/* MODALE DE TRAITEMENT ET RÉPONSE OFFICIELLE DU CA */}
       {selectedFeedback && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <ModalPortal overlayClassName="bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="premium-card w-full max-w-lg p-6 rounded-lg border border-[#353535] space-y-5 relative">
             <button
               onClick={() => setSelectedFeedback(null)}
@@ -535,12 +536,12 @@ export default function AdminFeedbackTab() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* DIALOGUE DE CONFIRMATION DE SUPPRESSION */}
       {deletingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <ModalPortal overlayClassName="bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="bg-surface border border-red-500/30 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-scale-up">
             <div className="flex items-center gap-3 text-red-400">
               <div className="p-2.5 rounded-lg bg-red-500/15 border border-red-500/30">
@@ -577,7 +578,7 @@ export default function AdminFeedbackTab() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { PresenceSession, PublicPresenceItem, CheckInType } from '@/types/models';
 import { checkInPayloadSchema } from './utils/geofence';
+import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
 
 /**
  * Enregistre la présence d'un membre sur site (check-in GPS)
@@ -91,6 +92,28 @@ export async function checkInMember(presence: {
  */
 export async function checkOutMember(presenceId: string): Promise<{ data: PresenceSession | null; error: string | null }> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { data: null, error: 'Non authentifié.' };
+  }
+
+  const { data: existing } = await supabase
+    .from('sbc_presence')
+    .select('id, member_id')
+    .eq('id', presenceId)
+    .maybeSingle();
+
+  if (!existing) {
+    return { data: null, error: 'Session de présence introuvable.' };
+  }
+
+  if (existing.member_id !== user.id) {
+    const auth = await assertReferentOrAdmin(supabase, user, 'can_validate_attendance');
+    if (!auth.authorized) {
+      return { data: null, error: 'Action non autorisée pour cette présence.' };
+    }
+  }
+
   const nowIso = new Date().toISOString();
 
   const { data, error } = await supabase
@@ -133,6 +156,18 @@ export async function checkOutMember(presenceId: string): Promise<{ data: Presen
  */
 export async function checkOutByMemberId(memberId: string): Promise<{ success: boolean; error: string | null }> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: 'Non authentifié.' };
+  }
+
+  if (user.id !== memberId) {
+    const auth = await assertReferentOrAdmin(supabase, user, 'can_validate_attendance');
+    if (!auth.authorized) {
+      return { success: false, error: 'Action non autorisée pour ce compte.' };
+    }
+  }
+
   const nowIso = new Date().toISOString();
 
   const { error } = await supabase

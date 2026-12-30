@@ -2,7 +2,14 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { isSuperAdmin, hasPermission } from './permissions';
+
+const lockCodeSchema = z
+  .string({ message: 'Code cadenas invalide.' })
+  .trim()
+  .min(3, 'Le code cadenas doit contenir au moins 3 caractères.')
+  .max(20, 'Le code cadenas ne peut pas dépasser 20 caractères.');
 import { MemberProfile, ClubConfig, PaymentStatus, ModulePermissionsMap } from '@/types/models';
 
 // Récupérer la liste des membres (sécurisée)
@@ -169,19 +176,31 @@ export async function updateLockCode(newCode: string): Promise<{ success: boolea
     return { success: false, error: 'Accès refusé. Vous n\'avez pas la permission de modifier la configuration.' };
   }
 
-  const { data: config } = await getClubConfig();
+  const parsedCode = lockCodeSchema.safeParse(newCode);
+  if (!parsedCode.success) {
+    return {
+      success: false,
+      error: parsedCode.error.issues[0]?.message || 'Code cadenas invalide.',
+    };
+  }
+
+  const { data: config } = await supabase
+    .from('sbc_club_config')
+    .select('id')
+    .limit(1)
+    .maybeSingle();
 
   let error;
   if (config) {
     const { error: updateError } = await supabase
       .from('sbc_club_config')
-      .update({ lock_code: newCode, updated_at: new Date().toISOString() })
+      .update({ lock_code: parsedCode.data, updated_at: new Date().toISOString() })
       .eq('id', config.id);
     error = updateError;
   } else {
     const { error: insertError } = await supabase
       .from('sbc_club_config')
-      .insert({ lock_code: newCode });
+      .insert({ lock_code: parsedCode.data });
     error = insertError;
   }
 

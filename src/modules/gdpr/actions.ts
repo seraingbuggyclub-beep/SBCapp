@@ -108,6 +108,15 @@ export async function getMemberConsents(
 }> {
   try {
     const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { data: null, error: 'Non authentifié' };
+
+    if (user.id !== memberId) {
+      const auth = await assertAdmin(supabase, user);
+      if (!auth.authorized) {
+        return { data: null, error: auth.error || 'Action non autorisée' };
+      }
+    }
 
     const { data, error } = await supabase
       .from('sbc_members')

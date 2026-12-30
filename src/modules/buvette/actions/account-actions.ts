@@ -6,7 +6,6 @@ import { MemberBalanceItem } from '@/types/models';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import {
-  BarAccountMovementMethod,
   memberBalanceAmountSchema,
   normalizeBarPaymentMethod,
 } from '../schemas/buvette.schema';
@@ -69,7 +68,6 @@ export async function topUpMemberWallet(
     const callerProfile = authCheck.profile;
     const isSuper = isSuperAdmin(callerProfile.email);
     const isAdmin = callerProfile.role === 'admin';
-    const isBarReferent = callerProfile.role === 'referent';
 
     const parsed = memberBalanceAmountSchema.safeParse({
       memberId,
@@ -96,117 +94,25 @@ export async function topUpMemberWallet(
       };
     }
 
-    // Règle multi-caisses : un référent peut encaisser en espèces uniquement sur sa caisse assignée.
-    const db = supabase as unknown as {
-      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    };
-    let callerRegisterId: string | null = null;
-    if (isBarReferent && !isAdmin && !isSuper) {
-      const { data: me } = await db
-        .from('sbc_members')
-        .select('assigned_register_id')
-        .eq('id', callerProfile.id)
-        .maybeSingle();
-      callerRegisterId = me?.assigned_register_id || null;
-      if (normalizedMethod === 'ESPECES' && !callerRegisterId) {
-        return {
-          success: false,
-          error: 'Aucune caisse ne vous est assignée pour encaisser en espèces.',
-        };
-      }
-    } else if (isAdmin || isSuper) {
-      const { data: adminReg } = await db
-        .from('bar_registers')
-        .select('id')
-        .eq('code', 'ADMIN')
-        .maybeSingle();
-      callerRegisterId = adminReg?.id || null;
+    const { data: rpcData, error: rpcErr } = await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{
+      data: { new_wallet_balance?: number; new_tab_balance?: number } | null;
+      error: { message: string } | null;
+    }>)('top_up_member_wallet_atomic', {
+      p_member_id: parsed.data.memberId,
+      p_amount: Number(parsed.data.amount.toFixed(2)),
+      p_payment_method: normalizedMethod,
+      p_note: parsed.data.note ?? null,
+    });
+
+    if (rpcErr) {
+      return { success: false, error: rpcErr.message };
     }
 
-    const { data: member, error: memErr } = await supabase
-      .from('sbc_members')
-      .select('wallet_balance, tab_balance')
-      .eq('id', parsed.data.memberId)
-      .single();
-
-    if (memErr || !member) return { success: false, error: 'Membre introuvable' };
-
-    const currentWallet = Number(member.wallet_balance || 0);
-    const currentTab = Number(member.tab_balance || 0);
-    const amountNum = Number(parsed.data.amount);
-
-    // Un crédit apure d'abord l'ardoise existante, puis alimente le portefeuille
-    const appliedToTab = Number(Math.min(currentTab, amountNum).toFixed(2));
-    const newTabBalance = Number(Math.max(0, currentTab - appliedToTab).toFixed(2));
-    const remainingCredit = Number((amountNum - appliedToTab).toFixed(2));
-    const newWalletBalance = Number((currentWallet + remainingCredit).toFixed(2));
-
-    const { error: updateErr } = await supabase
-      .from('sbc_members')
-      .update({
-        wallet_balance: newWalletBalance,
-        tab_balance: newTabBalance,
-      })
-      .eq('id', parsed.data.memberId);
-
-    if (updateErr) throw updateErr;
-
-    // Les ajustements / reprises ne sont jamais rattachés à une session de caisse Z
-    const targetSessionId = isAdjustment || !callerRegisterId
-      ? null
-      : (
-          await db
-            .from('bar_sessions')
-            .select('id')
-            .eq('status', 'OPEN')
-            .eq('register_id', callerRegisterId)
-            .maybeSingle()
-        ).data?.id ?? null;
-
-    const movementRows: {
-      session_id: string | null;
-      register_id: string | null;
-      member_id: string;
-      type: 'TOP_UP' | 'TAB_SETTLEMENT';
-      payment_method: BarAccountMovementMethod;
-      amount: number;
-      note: string | null;
-      admin_id: string | null;
-    }[] = [];
-
-    if (appliedToTab > 0) {
-      movementRows.push({
-        session_id: targetSessionId,
-        register_id: isAdjustment ? null : callerRegisterId,
-        member_id: parsed.data.memberId,
-        type: 'TAB_SETTLEMENT',
-        payment_method: normalizedMethod,
-        amount: appliedToTab,
-        note: parsed.data.note ?? null,
-        admin_id: authCheck.user?.id ?? null,
-      });
-    }
-    if (remainingCredit > 0) {
-      movementRows.push({
-        session_id: targetSessionId,
-        register_id: isAdjustment ? null : callerRegisterId,
-        member_id: parsed.data.memberId,
-        type: 'TOP_UP',
-        payment_method: normalizedMethod,
-        amount: remainingCredit,
-        note: parsed.data.note ?? null,
-        admin_id: authCheck.user?.id ?? null,
-      });
-    }
-    if (movementRows.length > 0) {
-      const { error: movErr } = await db
-        .from('bar_account_movements')
-        .insert(movementRows);
-      if (movErr) {
-        console.error('[topUpMemberWallet] Erreur journalisation mouvement:', movErr);
-      }
-    }
-
+    const newWalletBalance = Number(rpcData?.new_wallet_balance ?? 0);
+    const newTabBalance = Number(rpcData?.new_tab_balance ?? 0);
     const newBalance = computeNetBarBalance(newWalletBalance, newTabBalance);
 
     revalidatePath('/admin/buvette');
@@ -234,11 +140,6 @@ export async function settleMemberTab(
       return { success: false, error: authCheck.error };
     }
 
-    const callerProfile = authCheck.profile;
-    const isSuper = isSuperAdmin(callerProfile.email);
-    const isAdmin = callerProfile.role === 'admin';
-    const isBarReferent = callerProfile.role === 'referent';
-
     const parsed = memberBalanceAmountSchema.safeParse({ memberId, amount, method });
     if (!parsed.success) {
       return {
@@ -248,74 +149,30 @@ export async function settleMemberTab(
     }
 
     const normalizedMethod = normalizeBarPaymentMethod(parsed.data.method);
-
-    const db = supabase as unknown as {
-      from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    };
-    let callerRegisterId: string | null = null;
-    if (isBarReferent && !isAdmin && !isSuper) {
-      const { data: me } = await db
-        .from('sbc_members')
-        .select('assigned_register_id')
-        .eq('id', callerProfile.id)
-        .maybeSingle();
-      callerRegisterId = me?.assigned_register_id || null;
-      if (normalizedMethod === 'ESPECES' && !callerRegisterId) {
-        return {
-          success: false,
-          error: 'Aucune caisse ne vous est assignée pour encaisser en espèces.',
-        };
-      }
-    } else if (isAdmin || isSuper) {
-      const { data: adminReg } = await db
-        .from('bar_registers')
-        .select('id')
-        .eq('code', 'ADMIN')
-        .maybeSingle();
-      callerRegisterId = adminReg?.id || null;
+    if (normalizedMethod === 'AJUSTEMENT' || normalizedMethod === 'REPRISE_SOLDE') {
+      return {
+        success: false,
+        error: 'Mode de paiement non autorisé pour un règlement d’ardoise.',
+      };
     }
 
-    const { data: member, error: memErr } = await supabase
-      .from('sbc_members')
-      .select('tab_balance')
-      .eq('id', parsed.data.memberId)
-      .single();
-
-    if (memErr || !member) return { success: false, error: 'Membre introuvable' };
-
-    const currentTab = Number(member.tab_balance || 0);
-    const appliedAmount = Math.min(currentTab, parsed.data.amount);
-    if (appliedAmount <= 0) {
-      return { success: false, error: 'Aucune ardoise à régler pour ce membre.' };
-    }
-
-    const newTabBalance = Number(Math.max(0, currentTab - appliedAmount).toFixed(2));
-
-    const { error: updateErr } = await supabase
-      .from('sbc_members')
-      .update({ tab_balance: newTabBalance })
-      .eq('id', parsed.data.memberId);
-
-    if (updateErr) throw updateErr;
-
-    const { data: openSession } = callerRegisterId
-      ? await db
-          .from('bar_sessions')
-          .select('id')
-          .eq('status', 'OPEN')
-          .eq('register_id', callerRegisterId)
-          .maybeSingle()
-      : { data: null };
-
-    await db.from('bar_account_movements').insert({
-      session_id: openSession?.id ?? null,
-      register_id: callerRegisterId,
-      member_id: parsed.data.memberId,
-      type: 'TAB_SETTLEMENT',
-      payment_method: normalizedMethod,
-      amount: appliedAmount,
-      admin_id: authCheck.user?.id ?? null,
+    const { data: rpcData, error: rpcErr } = await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{
+      data: { new_tab_balance?: number } | null;
+      error: { message: string } | null;
+    }>)('settle_member_tab_atomic', {
+      p_member_id: parsed.data.memberId,
+      p_amount: Number(parsed.data.amount.toFixed(2)),
+      p_payment_method: normalizedMethod,
     });
+
+    if (rpcErr) {
+      return { success: false, error: rpcErr.message };
+    }
+
+    const newTabBalance = Number(rpcData?.new_tab_balance ?? 0);
 
     revalidatePath('/admin/buvette');
     return { success: true, newTabBalance, error: null };

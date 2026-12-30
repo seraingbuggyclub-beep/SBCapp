@@ -79,6 +79,23 @@ export async function checkOutMember(
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { success: false, error: 'Non authentifié' };
 
+    const { data: attendance, error: fetchErr } = await supabase
+      .from('fba_attendances')
+      .select('id, user_id')
+      .eq('id', attendanceId)
+      .maybeSingle();
+
+    if (fetchErr || !attendance) {
+      return { success: false, error: 'Pointage introuvable.' };
+    }
+
+    if (attendance.user_id !== user.id) {
+      const auth = await assertReferentOrAdmin(supabase, user, 'can_validate_attendance');
+      if (!auth.authorized) {
+        return { success: false, error: 'Action non autorisée pour ce pointage.' };
+      }
+    }
+
     const { error } = await supabase
       .from('fba_attendances')
       .update({

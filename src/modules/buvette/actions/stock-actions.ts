@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { ShoppingListItem } from '@/types/models';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
+import { barInventoryAdjustmentsSchema, barStockEntrySchema } from '../schemas/buvette.schema';
 
 /**
  * Entrée de stock (Réapprovisionnement / Achat)
@@ -21,31 +22,44 @@ export async function addBarStockEntry(
       return { success: false, error: authCheck.error };
     }
 
+    const parsed = barStockEntrySchema.safeParse({
+      itemId,
+      quantity: Number(quantity),
+      costPrice: Number(costPrice),
+      reason,
+    });
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || 'Paramètres d’entrée de stock invalides.',
+      };
+    }
+
     const { data: item, error: itemErr } = await supabase
       .from('bar_items')
       .select('stock_quantity')
-      .eq('id', itemId)
+      .eq('id', parsed.data.itemId)
       .single();
 
     if (itemErr || !item) return { success: false, error: 'Article introuvable' };
 
-    const newStock = Number(item.stock_quantity || 0) + Number(quantity);
+    const newStock = Number(item.stock_quantity || 0) + parsed.data.quantity;
 
     await Promise.all([
       supabase
         .from('bar_items')
         .update({
           stock_quantity: newStock,
-          cost_price: Number(costPrice),
+          cost_price: parsed.data.costPrice,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', itemId),
+        .eq('id', parsed.data.itemId),
       supabase.from('bar_stock_movements').insert({
-        item_id: itemId,
+        item_id: parsed.data.itemId,
         type: 'ENTRY',
-        quantity: Number(quantity),
-        cost_price_at_time: Number(costPrice),
-        reason: reason?.trim() || 'Réapprovisionnement',
+        quantity: parsed.data.quantity,
+        cost_price_at_time: parsed.data.costPrice,
+        reason: parsed.data.reason?.trim() || 'Réapprovisionnement',
         admin_id: authCheck.user.id,
       }),
     ]);
@@ -71,7 +85,21 @@ export async function adjustBarInventory(
       return { success: false, error: authCheck.error };
     }
 
-    for (const adj of adjustments) {
+    const parsed = barInventoryAdjustmentsSchema.safeParse(
+      (adjustments || []).map((a) => ({
+        itemId: a.itemId,
+        countedQuantity: Number(a.countedQuantity),
+        reason: a.reason,
+      }))
+    );
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || 'Ajustements d’inventaire invalides.',
+      };
+    }
+
+    for (const adj of parsed.data) {
       const { data: item } = await supabase
         .from('bar_items')
         .select('stock_quantity, cost_price')

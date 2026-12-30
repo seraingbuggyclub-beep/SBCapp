@@ -107,6 +107,79 @@ export const closeBarSessionSchema = z.object({
   breakdown: z.record(z.string(), z.number().int().min(0)).optional(),
 });
 
+export const openBarSessionSchema = z.object({
+  openingCash: z
+    .number({ message: 'Fond de caisse invalide.' })
+    .finite('Fond de caisse invalide.')
+    .min(0, 'Le fond de caisse ne peut pas être négatif.')
+    .max(10000, 'Le fond de caisse ne peut pas dépasser 10 000 €.'),
+  notes: z.string().max(1000).optional(),
+  breakdown: z.record(z.string(), z.number().int().min(0)).optional(),
+  registerId: z.string().uuid('Caisse invalide.').nullable().optional(),
+});
+
+export const upsertBarItemSchema = z.object({
+  name: z
+    .string({ message: "Le nom de l'article est obligatoire." })
+    .trim()
+    .min(1, "Le nom de l'article est obligatoire.")
+    .max(120, "Le nom de l'article est limité à 120 caractères."),
+  selling_price: z
+    .number({ message: 'Prix de vente invalide.' })
+    .finite('Prix de vente invalide.')
+    .min(0, 'Le prix de vente ne peut pas être négatif.')
+    .max(1000, 'Prix de vente excessif.'),
+  cost_price: z
+    .number({ message: "Prix d'achat invalide." })
+    .finite("Prix d'achat invalide.")
+    .min(0, "Le prix d'achat ne peut pas être négatif.")
+    .max(1000, "Prix d'achat excessif."),
+  stock_quantity: z
+    .number({ message: 'Stock invalide.' })
+    .finite('Stock invalide.')
+    .int('Le stock doit être un entier.')
+    .min(0, 'Le stock ne peut pas être négatif.')
+    .max(100000, 'Stock excessif.'),
+  alert_threshold: z
+    .number({ message: "Seuil d'alerte invalide." })
+    .finite("Seuil d'alerte invalide.")
+    .int("Le seuil d'alerte doit être un entier.")
+    .min(0, "Le seuil d'alerte ne peut pas être négatif.")
+    .max(10000, "Seuil d'alerte excessif."),
+  is_active: z.boolean(),
+});
+
+export const barStockEntrySchema = z.object({
+  itemId: z.string().uuid('Identifiant article invalide.'),
+  quantity: z
+    .number({ message: 'Quantité invalide.' })
+    .finite('Quantité invalide.')
+    .int('La quantité doit être un entier.')
+    .positive('La quantité doit être strictement positive.')
+    .max(100000, 'Quantité excessive.'),
+  costPrice: z
+    .number({ message: "Prix d'achat invalide." })
+    .finite("Prix d'achat invalide.")
+    .min(0, "Le prix d'achat ne peut pas être négatif.")
+    .max(1000, "Prix d'achat excessif."),
+  reason: z.string().trim().max(300).optional(),
+});
+
+export const barInventoryAdjustmentsSchema = z
+  .array(
+    z.object({
+      itemId: z.string().uuid('Identifiant article invalide.'),
+      countedQuantity: z
+        .number({ message: 'Quantité comptée invalide.' })
+        .finite('Quantité comptée invalide.')
+        .int('La quantité comptée doit être un entier.')
+        .min(0, 'La quantité comptée ne peut pas être négative.')
+        .max(100000, 'Quantité comptée excessive.'),
+      reason: z.string().trim().max(300).optional(),
+    })
+  )
+  .min(1, 'Aucun ajustement fourni.');
+
 export type BarAccountMovementMethod =
   | 'ESPECES'
   | 'BANQUE'

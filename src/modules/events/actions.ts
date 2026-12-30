@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { 
   ClubEvent, 
   ClubEventInsert, 
@@ -21,6 +22,42 @@ import { eventTrackAssignmentSchema } from './schemas/event-params.schema';
 
 export type { RaceCategoryItem, MealOptionItem, EventType, EventFormData, SelectedCategoryItem, SelectedMealItem };
 export type EventFormDataWithTrack = EventFormData & { track_id?: string | null };
+
+const optionalHttpsUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: "L'URL externe doit utiliser le protocole sécurisé https://." }
+  )
+  .nullable()
+  .optional();
+
+const eventAdminPayloadSchema = z.object({
+  registration_fee: z
+    .number({ message: "Frais d'inscription invalides." })
+    .finite("Frais d'inscription invalides.")
+    .min(0, "Les frais d'inscription ne peuvent pas être négatifs.")
+    .max(5000, "Frais d'inscription excessifs.")
+    .optional(),
+  max_participants: z
+    .number({ message: 'Nombre maximum de participants invalide.' })
+    .finite('Nombre maximum de participants invalide.')
+    .int('Le nombre maximum de participants doit être un entier.')
+    .positive('Le nombre maximum de participants doit être positif.')
+    .max(10000, 'Nombre maximum de participants excessif.')
+    .nullable()
+    .optional(),
+  external_link: optionalHttpsUrlSchema,
+});
 
 // 1. Récupérer tous les événements ouverts (public / membres)
 export async function getActiveEvents(): Promise<{ data: ClubEvent[]; error: string | null }> {
@@ -98,6 +135,18 @@ export async function createEventAdmin(formData: EventFormDataWithTrack): Promis
     return { data: null, error: parsedTrack.error.issues[0]?.message || 'Piste invalide.' };
   }
 
+  const parsedFields = eventAdminPayloadSchema.safeParse({
+    registration_fee: formData.registration_fee !== undefined ? Number(formData.registration_fee) : undefined,
+    max_participants:
+      formData.max_participants !== undefined && formData.max_participants !== null
+        ? Number(formData.max_participants)
+        : formData.max_participants,
+    external_link: formData.external_link ?? null,
+  });
+  if (!parsedFields.success) {
+    return { data: null, error: parsedFields.error.issues[0]?.message || 'Données événement invalides.' };
+  }
+
   const payload = {
     title: formData.title,
     description: formData.description || null,
@@ -106,14 +155,14 @@ export async function createEventAdmin(formData: EventFormDataWithTrack): Promis
     end_time: formData.end_time || '18:00:00',
     category: formData.category || 'Compétition',
     location: formData.location || 'Seraing Buggy Track, Belgium',
-    registration_fee: formData.registration_fee || 0,
+    registration_fee: parsedFields.data.registration_fee ?? 0,
     status: formData.status || 'open',
     event_type: (formData.event_type as ClubEventInsert['event_type']) || 'sbc_race',
     has_registration: formData.has_registration ?? true,
-    external_link: formData.external_link || null,
+    external_link: parsedFields.data.external_link || null,
     categories: (formData.categories as unknown as Json) || null,
     meal_options: (formData.meal_options as unknown as Json) || null,
-    max_participants: formData.max_participants || null,
+    max_participants: parsedFields.data.max_participants ?? null,
     track_id: formData.track_id || null,
   } as ClubEventInsert;
 
@@ -151,6 +200,18 @@ export async function updateEventAdmin(eventId: string, formData: Partial<EventF
     return { data: null, error: 'Action réservée aux administrateurs.' };
   }
 
+  const parsedFields = eventAdminPayloadSchema.safeParse({
+    registration_fee: formData.registration_fee !== undefined ? Number(formData.registration_fee) : undefined,
+    max_participants:
+      formData.max_participants !== undefined && formData.max_participants !== null
+        ? Number(formData.max_participants)
+        : formData.max_participants,
+    external_link: formData.external_link !== undefined ? formData.external_link : undefined,
+  });
+  if (!parsedFields.success) {
+    return { data: null, error: parsedFields.error.issues[0]?.message || 'Données événement invalides.' };
+  }
+
   const updatePayload = {
     ...(formData.title ? { title: formData.title } : {}),
     ...(formData.description !== undefined ? { description: formData.description } : {}),
@@ -159,14 +220,14 @@ export async function updateEventAdmin(eventId: string, formData: Partial<EventF
     ...(formData.end_time ? { end_time: formData.end_time } : {}),
     ...(formData.category ? { category: formData.category } : {}),
     ...(formData.location ? { location: formData.location } : {}),
-    ...(formData.registration_fee !== undefined ? { registration_fee: formData.registration_fee } : {}),
+    ...(parsedFields.data.registration_fee !== undefined ? { registration_fee: parsedFields.data.registration_fee } : {}),
     ...(formData.status ? { status: formData.status } : {}),
     ...(formData.event_type ? { event_type: formData.event_type as ClubEventUpdate['event_type'] } : {}),
     ...(formData.has_registration !== undefined ? { has_registration: formData.has_registration } : {}),
-    ...(formData.external_link !== undefined ? { external_link: formData.external_link } : {}),
+    ...(formData.external_link !== undefined ? { external_link: parsedFields.data.external_link || null } : {}),
     ...(formData.categories ? { categories: formData.categories as unknown as Json } : {}),
     ...(formData.meal_options ? { meal_options: formData.meal_options as unknown as Json } : {}),
-    ...(formData.max_participants !== undefined ? { max_participants: formData.max_participants } : {}),
+    ...(formData.max_participants !== undefined ? { max_participants: parsedFields.data.max_participants ?? null } : {}),
     ...(formData.track_id !== undefined ? { track_id: formData.track_id || null } : {}),
   } as ClubEventUpdate;
 
@@ -469,6 +530,16 @@ export async function updateEventRegistration(registrationId: string, payload: {
 // 8. Récupérer toutes les inscriptions d'un membre avec les détails des événements
 export async function getMemberRegistrations(memberId: string) {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { data: [], error: 'Non authentifié.' };
+  }
+  if (user.id !== memberId) {
+    const auth = await assertAdmin(supabase, user);
+    if (!auth.authorized) {
+      return { data: [], error: 'Action non autorisée pour ce compte.' };
+    }
+  }
   const { data, error } = await supabase
     .from('sbc_event_registrations')
     .select(`

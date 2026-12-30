@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { BarSession, BarOrder } from '@/types/models';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
-import { closeBarSessionSchema } from '../schemas/buvette.schema';
+import { closeBarSessionSchema, openBarSessionSchema } from '../schemas/buvette.schema';
 
 export interface SessionCashSummaryResult {
   openingCash: number;
@@ -129,6 +129,10 @@ export async function getSessionCashSummary(
 ): Promise<SessionCashSummaryResult> {
   try {
     const supabase = await createClient();
+    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_pos_bar');
+    if (!authCheck.authorized) {
+      return { ...EMPTY_SUMMARY, error: authCheck.error || 'Accès réservé au personnel buvette.' };
+    }
     const { data: session, error: sessErr } = await (supabase as unknown as {
       from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
     })
@@ -254,6 +258,19 @@ export async function openBarSession(
       return { success: false, error: authCheck.error };
     }
 
+    const parsedOpen = openBarSessionSchema.safeParse({
+      openingCash: Number(openingCash ?? 0),
+      notes,
+      breakdown,
+      registerId: registerId ?? null,
+    });
+    if (!parsedOpen.success) {
+      return {
+        success: false,
+        error: parsedOpen.error.issues[0]?.message || 'Paramètres d\'ouverture invalides.',
+      };
+    }
+
     const db = supabase as unknown as {
       from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
     };
@@ -308,10 +325,10 @@ export async function openBarSession(
       .insert({
         register_id: targetRegisterId,
         opened_by: authCheck.user.id,
-        opening_cash: Number(openingCash || 0),
-        opening_breakdown: breakdown || {},
+        opening_cash: parsedOpen.data.openingCash,
+        opening_breakdown: parsedOpen.data.breakdown || {},
         status: 'OPEN',
-        notes: notes?.trim() || null,
+        notes: parsedOpen.data.notes?.trim() || null,
       })
       .select()
       .single();
@@ -408,6 +425,10 @@ export async function getBarSessionHistory(registerId?: string | null): Promise<
 }> {
   try {
     const supabase = await createClient();
+    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_pos_bar');
+    if (!authCheck.authorized) {
+      return { sessions: [], recentOrders: [], error: authCheck.error || 'Accès réservé au personnel buvette.' };
+    }
     const db = supabase as unknown as {
       from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
     };

@@ -118,6 +118,17 @@ export async function getBlacklistEntries(): Promise<{
       return { data: null, error: 'Non authentifié.' };
     }
 
+    const { data: caller } = await supabase
+      .from('sbc_members')
+      .select('role, email')
+      .eq('id', user.id)
+      .single();
+
+    const isSuper = isSuperAdmin(caller?.email || user.email);
+    if (!isSuper && caller?.role !== 'admin') {
+      return { data: null, error: 'Action réservée aux administrateurs.' };
+    }
+
     const { data, error } = await supabase
       .from('blacklist')
       .select(`

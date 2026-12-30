@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { BarCategory, BarItem, BarItemRow } from '@/types/models';
 import { assertReferentOrAdmin } from '@/lib/auth/assert-role';
 import { barItemImageUrlSchema } from '../utils/beverage-branding';
+import { upsertBarItemSchema } from '../schemas/buvette.schema';
 
 /**
  * Récupère le catalogue actif complet groupé par catégorie
@@ -137,6 +138,10 @@ export async function cleanInvalidBarCategories(): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    const authCheck = await assertReferentOrAdmin(supabase, null, 'can_manage_bar');
+    if (!authCheck.authorized) {
+      return { success: false, cleanedCount: 0, error: authCheck.error || 'Non autorisé.' };
+    }
 
     // 1. S'assurer que la catégorie de repli 'Boissons' existe
     let boissonsId: string | null = null;
@@ -431,14 +436,29 @@ export async function upsertBarItem(
       };
     }
 
+    const parsedItem = upsertBarItemSchema.safeParse({
+      name: item.name ?? '',
+      selling_price: Number(item.selling_price ?? 0),
+      cost_price: Number(item.cost_price ?? 0),
+      stock_quantity: Number(item.stock_quantity ?? 0),
+      alert_threshold: Number(item.alert_threshold ?? 10),
+      is_active: item.is_active ?? true,
+    });
+    if (!parsedItem.success) {
+      return {
+        success: false,
+        error: parsedItem.error.issues[0]?.message || 'Données article invalides.',
+      };
+    }
+
     const payload = {
       category_id: finalCategoryId,
-      name: item.name?.trim(),
-      selling_price: Number(item.selling_price || 0),
-      cost_price: Number(item.cost_price || 0),
-      stock_quantity: Number(item.stock_quantity || 0),
-      alert_threshold: Number(item.alert_threshold || 10),
-      is_active: item.is_active ?? true,
+      name: parsedItem.data.name,
+      selling_price: parsedItem.data.selling_price,
+      cost_price: parsedItem.data.cost_price,
+      stock_quantity: parsedItem.data.stock_quantity,
+      alert_threshold: parsedItem.data.alert_threshold,
+      is_active: parsedItem.data.is_active,
       image_url: imgValidation.data || null,
       updated_at: new Date().toISOString(),
     };

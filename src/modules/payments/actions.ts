@@ -205,6 +205,16 @@ export async function getMemberMembershipPayment(
 ): Promise<{ data: MembershipPaymentItem | null; error: string | null }> {
   try {
     const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { data: null, error: 'Non authentifié.' };
+    }
+    if (user.id !== userId) {
+      const auth = await assertAdmin(supabase, user);
+      if (!auth.authorized) {
+        return { data: null, error: 'Action non autorisée pour ce compte.' };
+      }
+    }
     const { data, error } = await supabase
       .from('membership_payments')
       .select('*')

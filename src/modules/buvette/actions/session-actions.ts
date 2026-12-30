@@ -258,15 +258,22 @@ export async function openBarSession(
       from: (t: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
     };
 
-    let targetRegisterId = registerId || null;
+    let targetRegisterId: string | null = null;
     if (authCheck.profile.role === 'admin') {
+      const { data: adminReg } = await db
+        .from('bar_registers')
+        .select('id')
+        .eq('code', 'ADMIN')
+        .maybeSingle();
+      targetRegisterId = adminReg?.id || null;
       if (!targetRegisterId) {
-        const { data: adminReg } = await db
-          .from('bar_registers')
-          .select('id')
-          .eq('code', 'ADMIN')
-          .maybeSingle();
-        targetRegisterId = adminReg?.id || null;
+        return { success: false, error: 'Caisse Administrateurs introuvable.' };
+      }
+      if (registerId && registerId !== targetRegisterId) {
+        return {
+          success: false,
+          error: 'Accès refusé : un administrateur ne peut ouvrir que la Caisse Administrateurs.',
+        };
       }
     } else {
       const { data: me } = await db
@@ -276,6 +283,12 @@ export async function openBarSession(
         .maybeSingle();
       if (!me?.assigned_register_id) {
         return { success: false, error: 'Aucune caisse ne vous est assignée.' };
+      }
+      if (registerId && registerId !== me.assigned_register_id) {
+        return {
+          success: false,
+          error: 'Accès refusé : vous ne pouvez ouvrir que votre caisse attribuée.',
+        };
       }
       targetRegisterId = me.assigned_register_id;
     }

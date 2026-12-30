@@ -45,6 +45,48 @@ export async function createPosOrder(input: {
       quantity: line.quantity,
     }));
 
+    const db = supabase as unknown as {
+      from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+
+    let allowedRegisterId: string | null = null;
+    if (authCheck.profile?.role === 'admin') {
+      const { data: adminReg } = await db
+        .from('bar_registers')
+        .select('id')
+        .eq('code', 'ADMIN')
+        .maybeSingle();
+      allowedRegisterId = adminReg?.id || null;
+      if (!allowedRegisterId) {
+        return { success: false, error: 'Caisse Administrateurs introuvable.' };
+      }
+      if (input.registerId && input.registerId !== allowedRegisterId) {
+        return {
+          success: false,
+          error: 'Accès refusé : un administrateur ne peut encaisser que sur la Caisse Administrateurs.',
+        };
+      }
+    } else {
+      const { data: me } = await db
+        .from('sbc_members')
+        .select('assigned_register_id')
+        .eq('id', authCheck.user.id)
+        .maybeSingle();
+      allowedRegisterId = me?.assigned_register_id || null;
+      if (!allowedRegisterId) {
+        return {
+          success: false,
+          error: 'Aucune caisse ne vous est attribuée. Contactez un administrateur.',
+        };
+      }
+      if (input.registerId && input.registerId !== allowedRegisterId) {
+        return {
+          success: false,
+          error: 'Accès refusé : vous ne pouvez encaisser que sur votre caisse attribuée.',
+        };
+      }
+    }
+
     const { data, error } = await (supabase.rpc as unknown as (
       fn: string,
       args: Record<string, unknown>
@@ -54,7 +96,7 @@ export async function createPosOrder(input: {
       p_session_id: parsed.data.sessionId ?? null,
       p_buyer_id: parsed.data.buyerId ?? null,
       p_cash_given: parsed.data.cashGiven ?? null,
-      p_register_id: input.registerId ?? null,
+      p_register_id: allowedRegisterId,
     });
 
     if (error) {

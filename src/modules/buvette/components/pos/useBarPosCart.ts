@@ -41,7 +41,7 @@ export function useBarPosCart() {
   const [msg, setMsg] = useState<PosNotification | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
-  const loadPosData = useCallback(async (overrideRegisterId?: string | null) => {
+  const loadPosData = useCallback(async () => {
     setLoading(true);
     const [catRes, regRes, membersRes] = await Promise.all([
       getBarCatalogue(),
@@ -53,16 +53,12 @@ export function useBarPosCart() {
     setRegisters(regList);
     setIsAdminUser(regRes.isAdmin);
 
-    const chosenId =
-      overrideRegisterId ??
-      activeRegisterId ??
-      regRes.assignedRegisterId ??
-      regList.find((r) => r.is_admin_register)?.id ??
-      regList[0]?.id ??
-      null;
+    const chosenId = regRes.isAdmin
+      ? regList.find((r) => r.is_admin_register)?.id ?? null
+      : regRes.assignedRegisterId ?? null;
 
     setActiveRegisterId(chosenId);
-    const sessRes = await getActiveBarSession(chosenId);
+    const sessRes = chosenId ? await getActiveBarSession(chosenId) : { session: null, error: null };
 
     setCategories(catRes.data || []);
     setSession(sessRes.session);
@@ -72,17 +68,7 @@ export function useBarPosCart() {
       prev ? updatedMembers.find((m) => m.id === prev.id) || prev : null
     );
     setLoading(false);
-  }, [activeRegisterId]);
-
-  const switchRegister = useCallback(
-    async (registerId: string) => {
-      setActiveRegisterId(registerId);
-      setCart([]);
-      setMsg(null);
-      await loadPosData(registerId);
-    },
-    [loadPosData]
-  );
+  }, []);
 
   useEffect(() => {
     loadPosData();
@@ -199,7 +185,6 @@ export function useBarPosCart() {
     activeRegisterId,
     activeRegister: registers.find((r) => r.id === activeRegisterId) || null,
     isAdminUser,
-    switchRegister,
     session,
     setSession,
     loading,

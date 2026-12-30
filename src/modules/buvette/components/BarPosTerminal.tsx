@@ -34,27 +34,32 @@ export default function BarPosTerminal() {
     );
   }
 
+  if (!pos.isAdminUser && !pos.activeRegister) {
+    return (
+      <div className="p-8 rounded-2xl bg-surface border border-secondary/40 text-center space-y-3 max-w-lg mx-auto">
+        <div className="w-12 h-12 rounded-full bg-secondary/15 border border-secondary/30 flex items-center justify-center text-secondary mx-auto">
+          <Lock className="w-6 h-6" aria-hidden="true" />
+        </div>
+        <h2 className="font-anybody font-black text-lg uppercase tracking-tight text-white">
+          Caisse non attribuée
+        </h2>
+        <p className="text-xs font-mono text-foreground/70 leading-relaxed">
+          Aucune caisse ne vous est attribuée. Contactez un administrateur.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Top Bar Session Info */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded-xl border border-[#353535]">
         <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
-          {pos.isAdminUser && pos.registers.length > 1 ? (
-            <select
-              value={pos.activeRegisterId || ''}
-              onChange={(e) => pos.switchRegister(e.target.value)}
-              className="bg-background border border-primary/40 rounded-lg px-2.5 py-1 text-white font-bold text-xs focus:outline-none focus:border-primary cursor-pointer"
-            >
-              {pos.registers.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          ) : pos.activeRegister ? (
+          {pos.activeRegister ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/15 border border-primary/35 text-primary font-bold text-[11px]">
-              <Coins className="w-3.5 h-3.5" />
-              {pos.activeRegister.name}
+              <Coins className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{pos.activeRegister.name}</span>
+              <Lock className="w-3 h-3 opacity-75 shrink-0" aria-hidden="true" />
             </span>
           ) : null}
 

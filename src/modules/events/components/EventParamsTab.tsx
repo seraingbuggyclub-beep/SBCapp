@@ -25,7 +25,6 @@ export default function EventParamsTab() {
 
   const [newMealName, setNewMealName] = useState('');
   const [newMealPrice, setNewMealPrice] = useState('4.5');
-  const [newMealDesc, setNewMealDesc] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -80,18 +79,20 @@ export default function EventParamsTab() {
     const res = await upsertMealOptionParam({
       name: newMealName,
       default_price: Number(newMealPrice.replace(',', '.')) || 0,
-      description: newMealDesc || null,
+      description: null,
       display_order: meals.length + 1,
     });
     if (!res.success) return notify(res.error || 'Erreur ajout repas.', 'err');
     setNewMealName('');
-    setNewMealDesc('');
     notify('Option repas ajoutée.', 'ok');
     loadAll();
   };
 
   const handleSaveMeal = async (meal: MealOptionParamRow) => {
-    const res = await upsertMealOptionParam(meal);
+    const res = await upsertMealOptionParam({
+      ...meal,
+      description: meal.description ?? null,
+    });
     if (!res.success) return notify(res.error || 'Erreur sauvegarde.', 'err');
     notify('Option repas mise à jour.', 'ok');
     loadAll();
@@ -208,10 +209,9 @@ export default function EventParamsTab() {
         <div className="space-y-2">
           {meals.map((meal, idx) => (
             <div key={meal.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-background p-2 rounded border border-[#353535]">
-              <input className="md:col-span-4 bg-surface border border-[#353535] rounded px-2 py-1 text-white" value={meal.name} onChange={(e) => setMeals((prev) => prev.map((m, i) => (i === idx ? { ...m, name: e.target.value } : m)))} />
-              <input className="md:col-span-4 bg-surface border border-[#353535] rounded px-2 py-1 text-foreground/80" value={meal.description || ''} placeholder="Description" onChange={(e) => setMeals((prev) => prev.map((m, i) => (i === idx ? { ...m, description: e.target.value } : m)))} />
+              <input className="md:col-span-7 bg-surface border border-[#353535] rounded px-2 py-1 text-white" value={meal.name} onChange={(e) => setMeals((prev) => prev.map((m, i) => (i === idx ? { ...m, name: e.target.value } : m)))} />
               <input type="number" step="0.5" min="0" className="md:col-span-2 bg-surface border border-[#353535] rounded px-2 py-1 text-right text-primary font-bold" value={meal.default_price} onChange={(e) => setMeals((prev) => prev.map((m, i) => (i === idx ? { ...m, default_price: Number(e.target.value) || 0 } : m)))} />
-              <div className="md:col-span-2 flex justify-end gap-1">
+              <div className="md:col-span-3 flex justify-end gap-1">
                 <button type="button" disabled={idx === 0} onClick={() => handleMoveMeal(idx, -1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Monter"><ArrowUp className="w-3 h-3" /></button>
                 <button type="button" disabled={idx === meals.length - 1} onClick={() => handleMoveMeal(idx, 1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Descendre"><ArrowDown className="w-3 h-3" /></button>
                 <button type="button" onClick={() => handleSaveMeal(meal)} className="p-1.5 rounded bg-emerald-500/15 text-emerald-300 cursor-pointer" title="Enregistrer"><Save className="w-3.5 h-3.5" /></button>
@@ -222,10 +222,9 @@ export default function EventParamsTab() {
         </div>
 
         <form onSubmit={handleAddMeal} className="grid grid-cols-1 md:grid-cols-12 gap-2 pt-2 border-t border-[#353535]">
-          <input className="md:col-span-4 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" placeholder="Nom (ex: Pain garni Hamburger)" value={newMealName} onChange={(e) => setNewMealName(e.target.value)} />
-          <input className="md:col-span-4 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" placeholder="Description (optionnel)" value={newMealDesc} onChange={(e) => setNewMealDesc(e.target.value)} />
+          <input className="md:col-span-7 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" placeholder="Nom (ex: Pain garni Hamburger)" value={newMealName} onChange={(e) => setNewMealName(e.target.value)} />
           <input type="number" step="0.5" min="0" className="md:col-span-2 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-right text-white" value={newMealPrice} onChange={(e) => setNewMealPrice(e.target.value)} />
-          <button type="submit" className="md:col-span-2 premium-btn px-3 py-1.5 flex items-center justify-center gap-1 cursor-pointer"><Plus className="w-3.5 h-3.5" /> Ajouter</button>
+          <button type="submit" className="md:col-span-3 premium-btn px-3 py-1.5 flex items-center justify-center gap-1 cursor-pointer"><Plus className="w-3.5 h-3.5" /> Ajouter</button>
         </form>
       </div>
 

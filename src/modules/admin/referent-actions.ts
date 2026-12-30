@@ -34,7 +34,7 @@ const RoiReferenceTitleSchema = z.string().trim().max(120).nullable().optional()
 
 const DEFAULT_TRACKS_FALLBACK: TrackItem[] = [
   { id: '11111111-1111-4111-8111-111111111111', name: 'Piste Astro 1/10', slug: 'astro-1-10', type: '1/10 Electric', is_open: true, status: 'OPEN', order_index: 1 },
-  { id: '22222222-2222-4222-8222-222222222222', name: 'Piste Multi 1/8', slug: 'multi-1-8', type: '1/8 Nitro & Elec', is_open: true, status: 'OPEN', order_index: 2 },
+  { id: '22222222-2222-4222-8222-222222222222', name: 'Piste Multi 1/8', slug: 'multi-1-8', type: '1/8 Électrique', is_open: true, status: 'OPEN', order_index: 2 },
   { id: '33333333-3333-4333-8333-333333333333', name: 'Piste Terre Vintage / Rallye Game', slug: 'terre-vintage-rallye', type: 'Vintage & Rallye', is_open: true, status: 'OPEN', order_index: 3 },
   { id: '44444444-4444-4444-8444-444444444444', name: 'Piste Crawler / Scale', slug: 'crawler-scale', type: 'Crawler & Scale', is_open: true, status: 'OPEN', order_index: 4 },
 ];

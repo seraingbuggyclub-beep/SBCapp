@@ -95,7 +95,7 @@ export default function AppSidebar() {
             </span>
           </div>
           <p className="text-[11px] text-foreground/60 leading-relaxed font-mono">
-            Piste tout-terrain 1/8ème & 1/10ème thermique & électrique située à Seraing. Affilié FBA.
+            Piste tout-terrain 1/8ème & 1/10ème électrique située à Seraing. Affilié FBA.
           </p>
         </div>
       </div>

@@ -34,8 +34,8 @@ const DEFAULT_CATEGORIES: RaceCategoryItem[] = [
   { name: 'Buggy 1/10 2WD', fee: 10, type: 'Electric' },
   { name: 'Buggy 1/10 4WD', fee: 10, type: 'Electric' },
   { name: 'Truck 1/10 2wD', fee: 10, type: 'Electric' },
-  { name: 'Buggy 1/8', fee: 15, type: 'Nitro / Elec' },
-  { name: 'Truggy 1/8', fee: 15, type: 'Nitro / Elec' },
+  { name: 'Buggy 1/8', fee: 15, type: 'Électrique' },
+  { name: 'Truggy 1/8', fee: 15, type: 'Électrique' },
   { name: 'Vintage 1/10', fee: 10, type: 'Electric' },
   { name: 'Rallye Game 1/10', fee: 10, type: 'Electric' },
 ];

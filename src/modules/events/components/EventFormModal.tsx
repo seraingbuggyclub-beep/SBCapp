@@ -198,7 +198,7 @@ export default function EventFormModal({
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Ex: Compétition officielle 1/8 Thermique & Électrique. Contrôle technique dès 08h30..."
+            placeholder="Ex: Compétition officielle 1/8 Électrique. Contrôle technique dès 08h30..."
             className="w-full bg-background border border-[#353535] rounded px-3 py-2 text-white focus:outline-none focus:border-primary font-sans text-xs leading-relaxed"
           />
         </div>

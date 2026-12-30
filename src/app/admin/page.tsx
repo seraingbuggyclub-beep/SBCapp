@@ -143,7 +143,7 @@ function AdminPageContent() {
 
   const handleRoleChange = async (memberId: string, nextRole: UserRole, currentPermissions: ModulePermissionsMap | null | undefined) => {
     if (simulatedProfile) return showNotice('Simulation active : modification de rôle bloquée.', 4000);
-    if (!permissions.isSuperAdmin) return;
+    if (!permissions.isAdmin) return;
     const finalPermissions: ModulePermissionsMap = nextRole === 'admin' ? (currentPermissions || {}) : {};
     const { success, error } = await updateMemberRoleAndPermissions(memberId, nextRole, finalPermissions);
     if (!success) return alert(`Erreur : ${error}`);
@@ -154,7 +154,7 @@ function AdminPageContent() {
 
   const handleSavePermissions = async (memberId: string, role: string, newPerms: Record<string, string[]>) => {
     if (simulatedProfile) return showNotice('Simulation active : modification de permissions bloquée.', 4000);
-    if (!permissions.isSuperAdmin) return;
+    if (!permissions.isAdmin) return;
     setSavingPerms(memberId);
     const { success, error } = await updateMemberRoleAndPermissions(memberId, role as UserRole, newPerms);
     setSavingPerms(null);

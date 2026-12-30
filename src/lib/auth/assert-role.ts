@@ -1,5 +1,4 @@
 import { SupabaseClient, User } from '@supabase/supabase-js';
-import { isSuperAdmin } from '@/modules/admin/permissions';
 import { MemberProfile, ReferentPermissions } from '@/types/models';
 
 export interface AuthAssertionResult {
@@ -33,10 +32,9 @@ export async function assertAdmin(
       .eq('id', authUser.id)
       .single();
 
-    const isSuper = isSuperAdmin(profile?.email || authUser.email);
     const isAdmin = profile?.role === 'admin';
 
-    if (!isSuper && !isAdmin) {
+    if (!isAdmin) {
       return {
         authorized: false,
         user: authUser,
@@ -82,11 +80,10 @@ export async function assertReferentOrAdmin(
       .eq('id', authUser.id)
       .single();
 
-    const isSuper = isSuperAdmin(profile?.email || authUser.email);
     const isAdmin = profile?.role === 'admin';
     const isReferent = profile?.role === 'referent';
 
-    if (!isSuper && !isAdmin && !isReferent) {
+    if (!isAdmin && !isReferent) {
       return {
         authorized: false,
         user: authUser,
@@ -96,7 +93,7 @@ export async function assertReferentOrAdmin(
     }
 
     // Validation optionnelle d'une permission granulaire pour les référents
-    if (isReferent && !isAdmin && !isSuper && requiredReferentPermissionKey) {
+    if (isReferent && !isAdmin && requiredReferentPermissionKey) {
       const referentPerms = profile?.referent_permissions as ReferentPermissions | null;
       let hasRequired = false;
 

@@ -1,13 +1,11 @@
 import { ModulePermissionsMap, UserRole } from '@/types/models';
 
-const SUPER_ADMIN_EMAILS = ['stefga1@gmail.com', 'elipic1@hotmail.com'];
-
 /**
- * Vérifie si l'adresse e-mail correspond à un Super-Administrateur de SBC (Secrétaire ou Président).
+ * Bypass par email désactivé : les privilèges administrateur reposent
+ * exclusivement sur role = 'admin' en base de données.
  */
-export function isSuperAdmin(email: string | undefined | null): boolean {
-  if (!email) return false;
-  return SUPER_ADMIN_EMAILS.includes(email.trim().toLowerCase());
+export function isSuperAdmin(_email: string | undefined | null): boolean {
+  return false;
 }
 
 /**

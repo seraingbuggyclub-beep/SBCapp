@@ -82,8 +82,8 @@ export async function updateMemberRoleAndPermissions(
       .eq('id', user.id)
       .single();
 
-    if (!isSuperAdmin(caller?.email || user.email)) {
-      return { success: false, error: 'Accès refusé. Seul un Super-Administrateur peut modifier les rôles et permissions.' };
+    if (caller?.role !== 'admin') {
+      return { success: false, error: 'Accès refusé. Seul un Administrateur peut modifier les rôles et permissions.' };
     }
 
     if (user.id === memberId && role !== 'admin') {
@@ -179,7 +179,7 @@ export async function canUserManageTrack(
       return { canManage: false, error: 'Membre introuvable.' };
     }
 
-    if (isSuperAdmin(member.email) || member.role === 'admin') {
+    if (member.role === 'admin') {
       return { canManage: true, error: null };
     }
 

@@ -57,7 +57,7 @@ export default function BarDriftAuditView() {
 
   return (
     <div className="space-y-5 font-mono text-xs">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-anybody font-black text-base uppercase text-white flex items-center gap-2">
             <ClipboardCheck className="w-4 h-4 text-primary" />
@@ -92,7 +92,51 @@ export default function BarDriftAuditView() {
       )}
 
       <form onSubmit={handleSubmit} className="bg-surface rounded-xl border border-[#353535] overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Vue Cartes Empilées (Mobile) */}
+        <div className="md:hidden divide-y divide-[#353535]/60">
+          {items.map((item) => {
+            const counted = Number(counts[item.id] ?? item.stock_quantity);
+            const drift = counted - item.stock_quantity;
+            return (
+              <div key={item.id} className="p-3.5 space-y-2.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="text-white font-sans font-bold text-sm break-words min-w-0">
+                    {item.name}
+                  </span>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded border text-xs font-bold ${
+                      drift < 0
+                        ? 'bg-secondary/15 border-secondary/35 text-secondary'
+                        : drift > 0
+                        ? 'bg-blue-500/15 border-blue-500/35 text-blue-400'
+                        : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                    }`}
+                  >
+                    {drift > 0 ? `+${drift}` : drift}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 text-[11px]">
+                  <span className="text-foreground/65">
+                    Théorique : <strong className="text-white">{item.stock_quantity}</strong>
+                  </span>
+                  <label className="flex items-center gap-2 text-foreground/65 shrink-0">
+                    <span>Réel</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={counts[item.id] ?? ''}
+                      onChange={(e) => setCounts({ ...counts, [item.id]: e.target.value })}
+                      className="w-24 min-h-[40px] bg-background border border-[#353535] rounded px-2.5 py-1.5 text-right text-white font-bold focus:outline-none focus:border-primary"
+                    />
+                  </label>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Tableau Desktop */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#353535] bg-surface-dim text-[10px] uppercase text-foreground/50">
@@ -139,7 +183,7 @@ export default function BarDriftAuditView() {
             placeholder="Remarques audit (ex: frigo cave + buvette)..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="flex-1 min-w-[220px] bg-background border border-[#353535] rounded-lg px-3 py-1.5 text-white"
+            className="w-full sm:flex-1 min-w-0 bg-background border border-[#353535] rounded-lg px-3 py-2 text-white"
           />
           <button
             type="submit"

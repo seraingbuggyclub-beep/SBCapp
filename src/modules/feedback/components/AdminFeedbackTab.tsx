@@ -207,9 +207,9 @@ export default function AdminFeedbackTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 overflow-x-clip space-y-6">
       {/* Header & Filtres */}
-      <div className="premium-card p-6 rounded-lg border border-[#353535] space-y-4">
+      <div className="premium-card p-4 sm:p-6 rounded-lg border border-[#353535] space-y-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
@@ -252,81 +252,85 @@ export default function AdminFeedbackTab() {
         )}
 
         {/* Filtres Type & Statut */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#353535]">
-          <div className="flex items-center gap-1.5 bg-surface-dim p-1 rounded border border-[#353535]">
-            <span className="text-[10px] font-mono text-foreground/40 px-2 uppercase font-bold">Type :</span>
-            {(['ALL', 'IDEA', 'INCIDENT_TRACK', 'BUG_APP'] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setFilterType(t)}
-                className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                  filterType === t
-                    ? 'bg-primary text-black'
-                    : 'text-foreground/60 hover:text-white'
-                }`}
-              >
-                {t === 'ALL' ? (
-                  'Tous'
-                ) : t === 'IDEA' ? (
-                  <>
-                    <Lightbulb className="w-3.5 h-3.5" />
-                    Idées
-                  </>
-                ) : t === 'INCIDENT_TRACK' ? (
-                  <>
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    Pistes
-                  </>
-                ) : (
-                  <>
-                    <Bug className="w-3.5 h-3.5" />
-                    Bugs
-                  </>
-                )}
-              </button>
-            ))}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-2 border-t border-[#353535] min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-surface-dim p-2 sm:p-1.5 rounded border border-[#353535] w-full sm:w-auto min-w-0">
+            <span className="text-[10px] font-mono text-foreground/40 px-1 sm:px-2 uppercase font-bold whitespace-nowrap shrink-0">Type :</span>
+            <div className="flex flex-wrap gap-2 min-w-0">
+              {(['ALL', 'IDEA', 'INCIDENT_TRACK', 'BUG_APP'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setFilterType(t)}
+                  className={`px-3 py-1.5 sm:py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                    filterType === t
+                      ? 'bg-primary text-black'
+                      : 'text-foreground/60 hover:text-white'
+                  }`}
+                >
+                  {t === 'ALL' ? (
+                    'Tous'
+                  ) : t === 'IDEA' ? (
+                    <>
+                      <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                      Idées
+                    </>
+                  ) : t === 'INCIDENT_TRACK' ? (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      Pistes
+                    </>
+                  ) : (
+                    <>
+                      <Bug className="w-3.5 h-3.5 shrink-0" />
+                      Bugs
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-surface-dim p-1 rounded border border-[#353535]">
-            <span className="text-[10px] font-mono text-foreground/40 px-2 uppercase font-bold">Statut :</span>
-            {(['ALL', 'PENDING', 'APPROVED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'] as const).map((st) => (
-              <button
-                key={st}
-                onClick={() => setFilterStatus(st as FeedbackStatus | 'ALL')}
-                className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                  filterStatus === st
-                    ? 'bg-primary text-black'
-                    : 'text-foreground/60 hover:text-white'
-                }`}
-              >
-                {st !== 'ALL' && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      st === 'PENDING'
-                        ? 'bg-amber-400'
-                        : st === 'APPROVED'
-                        ? 'bg-emerald-400'
-                        : st === 'IN_PROGRESS'
-                        ? 'bg-blue-400'
-                        : st === 'RESOLVED'
-                        ? 'bg-primary'
-                        : 'bg-zinc-400'
-                    }`}
-                  />
-                )}
-                {st === 'ALL'
-                  ? 'Tous'
-                  : st === 'PENDING'
-                  ? 'En attente'
-                  : st === 'APPROVED'
-                  ? 'Approuvé'
-                  : st === 'IN_PROGRESS'
-                  ? 'En cours'
-                  : st === 'RESOLVED'
-                  ? 'Réalisé'
-                  : 'Refusé'}
-              </button>
-            ))}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-surface-dim p-2 sm:p-1.5 rounded border border-[#353535] w-full sm:w-auto min-w-0">
+            <span className="text-[10px] font-mono text-foreground/40 px-1 sm:px-2 uppercase font-bold whitespace-nowrap shrink-0">Statut :</span>
+            <div className="flex flex-wrap gap-2 min-w-0">
+              {(['ALL', 'PENDING', 'APPROVED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setFilterStatus(st as FeedbackStatus | 'ALL')}
+                  className={`px-3 py-1.5 sm:py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                    filterStatus === st
+                      ? 'bg-primary text-black'
+                      : 'text-foreground/60 hover:text-white'
+                  }`}
+                >
+                  {st !== 'ALL' && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        st === 'PENDING'
+                          ? 'bg-amber-400'
+                          : st === 'APPROVED'
+                          ? 'bg-emerald-400'
+                          : st === 'IN_PROGRESS'
+                          ? 'bg-blue-400'
+                          : st === 'RESOLVED'
+                          ? 'bg-primary'
+                          : 'bg-zinc-400'
+                      }`}
+                    />
+                  )}
+                  {st === 'ALL'
+                    ? 'Tous'
+                    : st === 'PENDING'
+                    ? 'En attente'
+                    : st === 'APPROVED'
+                    ? 'Approuvé'
+                    : st === 'IN_PROGRESS'
+                    ? 'En cours'
+                    : st === 'RESOLVED'
+                    ? 'Réalisé'
+                    : 'Refusé'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -10,25 +10,45 @@ function resolveSafeNextPath(rawNext: string | null): string {
   return ALLOWED_NEXT_PATHS.has(pathOnly) ? pathOnly : '/reset-password';
 }
 
-function resolveBaseUrl(request: NextRequest): string {
-  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (envUrl) return envUrl.replace(/\/+$/, '');
+function parseAllowedOrigin(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const host = forwardedHost || request.headers.get('host')?.split(',')[0]?.trim();
-  if (host) {
-    const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
-    const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
-    const proto = forwardedProto || (isLocal ? 'http' : 'https');
-    return `${proto}://${host}`.replace(/\/+$/, '');
+function resolveBaseUrl(): string | null {
+  const envOrigin = parseAllowedOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  const allowedOrigins = new Set<string>();
+  if (envOrigin) allowedOrigins.add(envOrigin);
+  if (process.env.NODE_ENV !== 'production') {
+    allowedOrigins.add('http://localhost:3000');
   }
 
-  return new URL(request.url).origin;
+  if (envOrigin && allowedOrigins.has(envOrigin)) {
+    return envOrigin;
+  }
+  if (process.env.NODE_ENV !== 'production' && allowedOrigins.has('http://localhost:3000')) {
+    return 'http://localhost:3000';
+  }
+  return null;
 }
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const baseUrl = resolveBaseUrl(request);
+  const baseUrl = resolveBaseUrl();
+  if (!baseUrl) {
+    console.error('[auth/confirm] Configuration serveur invalide : NEXT_PUBLIC_SITE_URL requis.');
+    return NextResponse.json(
+      { error: 'Configuration serveur indisponible.' },
+      { status: 500 }
+    );
+  }
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as EmailOtpType | null;
   const nextPath = resolveSafeNextPath(searchParams.get('next'));

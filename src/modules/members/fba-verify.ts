@@ -1,5 +1,3 @@
-'use server';
-
 import { matchFbaRegistryMember } from './fba/fba-matcher';
 import { FbaMemberVerificationStatus } from './fba/fba-schemas';
 import { fetchFbaRegistrySnapshot } from './fba/fba-scraper';

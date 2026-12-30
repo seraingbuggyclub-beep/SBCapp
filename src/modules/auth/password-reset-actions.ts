@@ -1,6 +1,5 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { renderEmailTemplate, sendClubEmail } from '@/lib/email/resend';
@@ -16,21 +15,32 @@ const FALLBACK_SUBJECT = 'SBC ASBL — Réinitialisation de votre mot de passe';
 const FALLBACK_BODY =
   'Bonjour {prenom},\n\nVous avez demandé la réinitialisation de votre mot de passe sur la plateforme Seraing Buggy Club ASBL.\n\nCliquez sur le lien ci-dessous pour choisir un nouveau mot de passe :\n{lien_reset}\n\nSi vous n\'êtes pas à l\'origine de cette demande, vous pouvez ignorer cet email en toute sécurité.\n\nLe Comité — Seraing Buggy Club ASBL';
 
-async function resolveBaseUrl(): Promise<string | null> {
-  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (envUrl) return envUrl.replace(/\/+$/, '');
+function parseAllowedOrigin(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 
-  const h = await headers();
-  const forwardedHost = h.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const forwardedProto = h.get('x-forwarded-proto')?.split(',')[0]?.trim();
-  if (forwardedHost) {
-    const proto = forwardedProto || (forwardedHost.startsWith('localhost') ? 'http' : 'https');
-    return `${proto}://${forwardedHost}`.replace(/\/+$/, '');
+function resolveBaseUrl(): string | null {
+  const envOrigin = parseAllowedOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  const allowedOrigins = new Set<string>();
+  if (envOrigin) allowedOrigins.add(envOrigin);
+  if (process.env.NODE_ENV !== 'production') {
+    allowedOrigins.add('http://localhost:3000');
   }
 
-  const origin = h.get('origin')?.trim();
-  if (origin) return origin.replace(/\/+$/, '');
-
+  if (envOrigin && allowedOrigins.has(envOrigin)) {
+    return envOrigin;
+  }
+  if (process.env.NODE_ENV !== 'production' && allowedOrigins.has('http://localhost:3000')) {
+    return 'http://localhost:3000';
+  }
   return null;
 }
 
@@ -49,10 +59,14 @@ export async function requestPasswordReset(
   const email = parsed.data.email.toLowerCase();
 
   try {
-    const baseUrl = await resolveBaseUrl();
+    const baseUrl = resolveBaseUrl();
     if (!baseUrl) {
-      console.error('[password-reset] Impossible de résoudre l’URL de base (NEXT_PUBLIC_SITE_URL / headers absents).');
-      return { success: true, message: NEUTRAL_MESSAGE, error: null };
+      console.error('[password-reset] Configuration serveur invalide : NEXT_PUBLIC_SITE_URL requis.');
+      return {
+        success: false,
+        message: '',
+        error: 'Configuration serveur indisponible. Contactez un administrateur.',
+      };
     }
 
     const supabaseAdmin = createAdminClient();

@@ -1479,7 +1479,6 @@ export interface Database {
         Args: Record<PropertyKey, never>
         Returns: {
           id: string
-          member_id: string
           first_name: string | null
           last_name: string | null
           check_in_time: string

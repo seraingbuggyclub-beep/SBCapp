@@ -18,6 +18,8 @@ export interface PrimaryMemberCandidate {
   has_active_membership: boolean;
 }
 
+const MAX_FAMILY_MEMBERS_PER_PARENT = 5;
+
 /**
  * Recherche RGPD de compte principal via RPC SECURITY DEFINER.
  * Retourne uniquement { id, display_name, has_active_membership }.
@@ -122,6 +124,25 @@ export async function createFamilyMemberAccount(
     const guardianEmail = minor ? data.guardian_email || parent.email : null;
 
     const adminClient = createAdminClient();
+    const { count: existingLinkedCount, error: countErr } = await adminClient
+      .from('sbc_members')
+      .select('id', { count: 'exact', head: true })
+      .eq('primary_member_id', parent.id);
+
+    if (countErr) {
+      return {
+        success: false,
+        error: 'Impossible de vérifier le nombre de comptes famille rattachés.',
+      };
+    }
+
+    if ((existingLinkedCount ?? 0) >= MAX_FAMILY_MEMBERS_PER_PARENT) {
+      return {
+        success: false,
+        error: `Limite atteinte : un compte principal ne peut pas rattacher plus de ${MAX_FAMILY_MEMBERS_PER_PARENT} membres famille.`,
+      };
+    }
+
     const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
       email: data.email,
       password: data.password,

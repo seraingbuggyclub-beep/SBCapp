@@ -22,7 +22,6 @@ export default function EventParamsTab() {
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatFee, setNewCatFee] = useState('10');
-  const [newCatPower, setNewCatPower] = useState('Electric');
 
   const [newMealName, setNewMealName] = useState('');
   const [newMealPrice, setNewMealPrice] = useState('4.5');
@@ -50,7 +49,7 @@ export default function EventParamsTab() {
     const res = await upsertRaceCategoryParam({
       name: newCatName,
       default_fee: Number(newCatFee.replace(',', '.')) || 0,
-      power_type: newCatPower,
+      power_type: 'Electric',
       display_order: categories.length + 1,
     });
     if (!res.success) return notify(res.error || 'Erreur ajout catégorie.', 'err');
@@ -60,7 +59,10 @@ export default function EventParamsTab() {
   };
 
   const handleSaveCat = async (cat: RaceCategoryParamRow) => {
-    const res = await upsertRaceCategoryParam(cat);
+    const res = await upsertRaceCategoryParam({
+      ...cat,
+      power_type: 'Electric',
+    });
     if (!res.success) return notify(res.error || 'Erreur sauvegarde.', 'err');
     notify('Catégorie mise à jour.', 'ok');
     loadAll();
@@ -167,14 +169,9 @@ export default function EventParamsTab() {
           {categories.map((cat, idx) => (
             <div key={cat.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-background p-2 rounded border border-[#353535]">
               <input
-                className="md:col-span-5 bg-surface border border-[#353535] rounded px-2 py-1 text-white"
+                className="md:col-span-7 bg-surface border border-[#353535] rounded px-2 py-1 text-white"
                 value={cat.name}
                 onChange={(e) => setCategories((prev) => prev.map((c, i) => (i === idx ? { ...c, name: e.target.value } : c)))}
-              />
-              <input
-                className="md:col-span-3 bg-surface border border-[#353535] rounded px-2 py-1 text-foreground/80"
-                value={cat.power_type}
-                onChange={(e) => setCategories((prev) => prev.map((c, i) => (i === idx ? { ...c, power_type: e.target.value } : c)))}
               />
               <input
                 type="number"
@@ -184,7 +181,7 @@ export default function EventParamsTab() {
                 value={cat.default_fee}
                 onChange={(e) => setCategories((prev) => prev.map((c, i) => (i === idx ? { ...c, default_fee: Number(e.target.value) || 0 } : c)))}
               />
-              <div className="md:col-span-2 flex justify-end gap-1">
+              <div className="md:col-span-3 flex justify-end gap-1">
                 <button type="button" disabled={idx === 0} onClick={() => handleMoveCat(idx, -1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Monter"><ArrowUp className="w-3 h-3" /></button>
                 <button type="button" disabled={idx === categories.length - 1} onClick={() => handleMoveCat(idx, 1)} className="p-1 rounded bg-surface border border-[#353535] text-foreground/70 hover:text-white disabled:opacity-25 cursor-pointer" title="Descendre"><ArrowDown className="w-3 h-3" /></button>
                 <button type="button" onClick={() => handleSaveCat(cat)} className="p-1.5 rounded bg-emerald-500/15 text-emerald-300 cursor-pointer" title="Enregistrer"><Save className="w-3.5 h-3.5" /></button>
@@ -195,10 +192,9 @@ export default function EventParamsTab() {
         </div>
 
         <form onSubmit={handleAddCat} className="grid grid-cols-1 md:grid-cols-12 gap-2 pt-2 border-t border-[#353535]">
-          <input className="md:col-span-5 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" placeholder="Nom (ex: Buggy 1/10 2WD)" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} />
-          <input className="md:col-span-3 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" placeholder="Motorisation" value={newCatPower} onChange={(e) => setNewCatPower(e.target.value)} />
+          <input className="md:col-span-7 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-white" placeholder="Nom (ex: Buggy 1/10 2WD)" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} />
           <input type="number" step="0.5" min="0" className="md:col-span-2 bg-background border border-[#353535] rounded px-2.5 py-1.5 text-right text-white" value={newCatFee} onChange={(e) => setNewCatFee(e.target.value)} />
-          <button type="submit" className="md:col-span-2 premium-btn px-3 py-1.5 flex items-center justify-center gap-1 cursor-pointer"><Plus className="w-3.5 h-3.5" /> Ajouter</button>
+          <button type="submit" className="md:col-span-3 premium-btn px-3 py-1.5 flex items-center justify-center gap-1 cursor-pointer"><Plus className="w-3.5 h-3.5" /> Ajouter</button>
         </form>
       </div>
 

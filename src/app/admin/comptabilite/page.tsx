@@ -201,13 +201,13 @@ export default function AdminComptabilitePage() {
       </div>
 
       {/* Onglets Grand Livre / Livre de caisse / Caisses / Paiements en attente */}
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#353535] pb-3 [scrollbar-width:thin]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#353535] pb-3">
         {isFullAdmin && (
           <>
             <button
               type="button"
               onClick={() => setActiveTab('ledger')}
-              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+              className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
                 activeTab === 'ledger'
                   ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
                   : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
@@ -220,7 +220,7 @@ export default function AdminComptabilitePage() {
             <button
               type="button"
               onClick={() => setActiveTab('cashbook')}
-              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+              className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
                 activeTab === 'cashbook'
                   ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
                   : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
@@ -235,7 +235,7 @@ export default function AdminComptabilitePage() {
         <button
           type="button"
           onClick={() => setActiveTab('registers')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+          className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
             activeTab === 'registers' || isBarReferentOnly
               ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
@@ -249,7 +249,7 @@ export default function AdminComptabilitePage() {
           <button
             type="button"
             onClick={() => setActiveTab('pending')}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+            className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
               activeTab === 'pending'
                 ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
                 : pendingPaymentsCount > 0

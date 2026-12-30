@@ -181,8 +181,102 @@ export default function AccountingLedgerTable({
         </div>
       </div>
 
-      {/* Tableau Journal */}
-      <div className="bg-surface rounded-xl border border-[#353535] overflow-hidden shadow-[4px_4px_0px_#000]">
+      {/* Vue Cartes Empilées (Mobile) */}
+      <div className="md:hidden space-y-3">
+        {transactions.length === 0 ? (
+          <div className="bg-surface rounded-xl border border-[#353535] p-8 text-center text-foreground/40">
+            Aucune écriture comptable trouvée pour cette sélection.
+          </div>
+        ) : (
+          transactions.map((t) => {
+            const isIncome = t.type === 'RECETTE';
+            return (
+              <article
+                key={t.id}
+                className="bg-surface rounded-xl border border-[#353535] p-4 space-y-2.5 font-mono text-xs min-w-0"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-foreground/75 font-bold">{formatDateBE(t.date)}</span>
+                    {isIncome ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-green-500/15 border border-green-500/30 text-green-400">
+                        <ArrowDownRight className="w-3 h-3 shrink-0" />
+                        Recette
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-secondary/15 border border-secondary/30 text-secondary">
+                        <ArrowUpRight className="w-3 h-3 shrink-0" />
+                        Dépense
+                      </span>
+                    )}
+                  </div>
+                  <span className={`font-bold text-sm shrink-0 ${isIncome ? 'text-green-400' : 'text-secondary'}`}>
+                    {isIncome ? `+${t.amount.toFixed(2)} €` : `-${t.amount.toFixed(2)} €`}
+                  </span>
+                </div>
+
+                <div className="space-y-1 min-w-0">
+                  <div className="text-[10px] uppercase tracking-wider text-foreground/50">
+                    {getCategoryLabel(t.category)}
+                  </div>
+                  <div className="font-bold text-white font-sans text-xs break-words">
+                    {t.description}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#353535]/60 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] text-foreground/55 min-w-0">
+                    <span className="uppercase font-bold px-1.5 py-0.5 rounded bg-background border border-[#353535]">
+                      {t.payment_method}
+                    </span>
+                    {t.source_type !== 'MANUAL' ? (
+                      <span className="text-primary font-bold uppercase text-[9px]">
+                        Auto ({t.source_type})
+                      </span>
+                    ) : t.author ? (
+                      <span className="truncate">
+                        {t.author.first_name} {t.author.last_name}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {t.receipt_url && (
+                      <a
+                        href={t.receipt_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded bg-background border border-[#353535] text-primary"
+                        title="Voir le justificatif"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    <button
+                      onClick={() => onEdit(t)}
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded bg-background border border-[#353535] text-foreground/70 hover:text-white cursor-pointer"
+                      title="Modifier"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(t.id)}
+                      disabled={deletingId === t.id}
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded bg-background border border-[#353535] text-foreground/50 hover:text-secondary cursor-pointer disabled:opacity-40"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tableau Journal (Desktop) */}
+      <div className="hidden md:block bg-surface rounded-xl border border-[#353535] overflow-hidden shadow-[4px_4px_0px_#000]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

@@ -52,10 +52,10 @@ function AdminPageContent() {
   const permState = useMemo(
     () => ({
       isAdmin: permissions.isAdmin,
-      isSuperAdmin: permissions.isSuperAdmin,
+      isSuperAdmin: permissions.isAdmin,
       referentPermissions: permissions.referentPermissions,
     }),
-    [permissions.isAdmin, permissions.isSuperAdmin, permissions.referentPermissions]
+    [permissions.isAdmin, permissions.referentPermissions]
   );
 
   const rawTab = searchParams.get('tab');
@@ -215,7 +215,7 @@ function AdminPageContent() {
           currentUserProfile={userProfile}
           simulatedProfile={simulatedProfile}
           isAdmin={permissions.isAdmin}
-          isSuperAdmin={permissions.isSuperAdmin}
+          isSuperAdmin={permissions.isAdmin}
           canEditMembers={permissions.can('members', 'edit')}
           canEditNews={permissions.can('news', 'edit')}
           canEditConfig={permissions.can('config', 'edit')}

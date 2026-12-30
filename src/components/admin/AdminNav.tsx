@@ -26,7 +26,7 @@ function AdminNavInner() {
 
   const permState = {
     isAdmin: permissions.isAdmin,
-    isSuperAdmin: permissions.isSuperAdmin,
+    isSuperAdmin: permissions.isAdmin,
     referentPermissions: permissions.referentPermissions,
   };
 

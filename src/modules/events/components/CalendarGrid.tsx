@@ -123,17 +123,19 @@ export default function CalendarGrid({
     <div className="premium-card p-5 md:p-7 rounded-lg border border-[#353535] space-y-5">
       {/* Header : Navigation Mois/Annee + Filtres & Action Admin */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#353535] pb-4">
-        <div className="flex items-center gap-2.5">
-          <button onClick={onPrevMonth} className="p-2 rounded hover:bg-surface border border-[#353535] text-foreground/70 hover:text-white cursor-pointer" title="Mois précédent">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <h2 className="font-anybody font-black text-xl md:text-2xl uppercase tracking-tight sport-skew text-white min-w-44 text-center">
-            {MONTH_NAMES[currentMonth]} <span className="text-primary">{currentYear}</span>
-          </h2>
-          <button onClick={onNextMonth} className="p-2 rounded hover:bg-surface border border-[#353535] text-foreground/70 hover:text-white cursor-pointer" title="Mois suivant">
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <button onClick={onGoToToday} className="px-2.5 py-1 text-[10px] font-mono uppercase bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white rounded cursor-pointer">
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-2">
+            <button onClick={onPrevMonth} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded hover:bg-surface border border-[#353535] text-foreground/70 hover:text-white cursor-pointer" title="Mois précédent">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <h2 className="font-anybody font-black text-lg sm:text-xl md:text-2xl uppercase tracking-tight sport-skew text-white min-w-0 sm:min-w-44 text-center">
+              {MONTH_NAMES[currentMonth]} <span className="text-primary">{currentYear}</span>
+            </h2>
+            <button onClick={onNextMonth} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded hover:bg-surface border border-[#353535] text-foreground/70 hover:text-white cursor-pointer" title="Mois suivant">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          <button onClick={onGoToToday} className="min-h-[36px] px-3 py-1.5 text-[10px] font-mono uppercase bg-surface hover:bg-surface-high border border-[#353535] text-foreground/70 hover:text-white rounded cursor-pointer">
             Aujourd&apos;hui
           </button>
         </div>

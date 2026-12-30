@@ -83,7 +83,7 @@ export default async function LandingPage() {
           fill
           priority
           sizes="100vw"
-          className="object-cover"
+          className="object-cover object-[20%_center] md:object-center"
         />
         {/* Darkening overlay gradient so the text on the right pops */}
         <div className="absolute inset-0 bg-linear-to-r from-black/35 via-black/60 to-black/95 md:bg-linear-to-r md:from-transparent md:via-black/50 md:to-black/95" />

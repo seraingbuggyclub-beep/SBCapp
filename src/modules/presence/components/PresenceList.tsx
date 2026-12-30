@@ -85,9 +85,6 @@ export default function PresenceList({ presences }: PresenceListProps) {
                       <h4 className="text-sm font-semibold text-white">
                         {member?.first_name || 'Pilote'} {member?.last_name || 'SBC'}
                       </h4>
-                      <p className="text-[10px] text-foreground/45 font-mono">
-                        {member?.license_number || 'Pas de licence FBA'}
-                      </p>
                     </div>
                   </div>
 

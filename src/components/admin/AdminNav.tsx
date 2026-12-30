@@ -62,7 +62,7 @@ function AdminNavInner() {
     <div className="space-y-2 mb-4">
       <nav
         aria-label="Navigation principale administration"
-        className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#353535] pb-2.5 [scrollbar-width:thin]"
+        className="flex flex-wrap items-center gap-2 border-b border-[#353535] pb-2.5"
       >
         {visibleThemes.map((theme) => {
           const Icon = theme.icon;
@@ -74,7 +74,7 @@ function AdminNavInner() {
             <Link
               key={theme.id}
               href={targetHref}
-              className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-3.5 py-2 rounded font-anybody font-extrabold uppercase text-xs tracking-wider transition-all sport-skew cursor-pointer ${
+              className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded font-anybody font-extrabold uppercase text-xs tracking-wider transition-all sport-skew cursor-pointer ${
                 isActive
                   ? 'bg-primary text-black shadow-[3px_3px_0px_#000]'
                   : count > 0

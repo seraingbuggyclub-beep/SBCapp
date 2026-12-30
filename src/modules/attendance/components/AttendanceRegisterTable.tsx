@@ -162,8 +162,119 @@ export default function AttendanceRegisterTable({
         </div>
       </div>
 
-      {/* Tableau Registre */}
-      <div className="bg-surface rounded-xl border border-[#353535] overflow-hidden shadow-[4px_4px_0px_#000]">
+      {/* Vue Cartes Empilées (Mobile) */}
+      <div className="md:hidden space-y-3">
+        {filteredAttendances.length === 0 ? (
+          <div className="bg-surface rounded-xl border border-[#353535] p-8 text-center text-foreground/40 text-xs font-mono">
+            Aucun émargement enregistré pour cette période.
+          </div>
+        ) : (
+          filteredAttendances.map((item) => {
+            const isMember = Boolean(item.user_id);
+            const fullName = isMember
+              ? `${item.sbc_members?.first_name || ''} ${item.sbc_members?.last_name || ''}`.trim()
+              : item.visitor_name || 'Pilote Visiteur';
+            const isOngoing = !item.check_out_at;
+            const checkInTime = new Date(item.check_in_at).toLocaleTimeString('fr-FR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            const checkOutTime = item.check_out_at
+              ? new Date(item.check_out_at).toLocaleTimeString('fr-FR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : null;
+
+            return (
+              <article
+                key={item.id}
+                className="bg-surface rounded-xl border border-[#353535] p-4 space-y-2.5 font-mono text-xs min-w-0"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-white font-sans text-sm flex items-center gap-1.5 min-w-0">
+                      <User className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="break-words">{fullName}</span>
+                    </div>
+                    {isMember && item.sbc_members?.email && (
+                      <div className="text-[11px] text-foreground/50 break-all mt-0.5">
+                        {item.sbc_members.email}
+                      </div>
+                    )}
+                  </div>
+
+                  {checkOutTime ? (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded bg-background border border-[#353535] text-foreground/70 text-[10px] font-bold shrink-0">
+                      Terminé
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-green-500/15 border border-green-500/30 text-green-400 animate-pulse shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                      Sur Site
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  {isMember ? (
+                    <span className="inline-block px-1.5 py-0.5 rounded bg-primary/10 border border-primary/30 text-primary text-[9px] font-bold">
+                      Membre SBC
+                    </span>
+                  ) : (
+                    <span className="inline-block px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-bold">
+                      Visiteur 1j
+                    </span>
+                  )}
+
+                  {isMember ? (
+                    item.sbc_members?.license_number ? (
+                      <span className="text-foreground/90 font-bold">
+                        FBA : {item.sbc_members.license_number}
+                      </span>
+                    ) : (
+                      <span className="text-green-400 text-[10px]">Affilié Club</span>
+                    )
+                  ) : (
+                    <span className="text-amber-300 font-bold">
+                      FBA : {item.visitor_license || 'Non spécifié'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-[#353535]/60 grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="min-w-0">
+                    <span className="text-[9px] uppercase text-foreground/45 block">Site</span>
+                    <span className="text-foreground/85 font-semibold break-words">
+                      {item.tracks?.name || 'Complexe SBC'}
+                    </span>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <span className="text-[9px] uppercase text-foreground/45 block">Date</span>
+                    <span className="text-foreground/85">{item.check_in_at.split('T')[0]}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[9px] uppercase text-foreground/45 block">Horaires</span>
+                    <span className="text-white font-bold">
+                      {checkInTime}
+                      {checkOutTime ? ` → ${checkOutTime}` : ''}
+                    </span>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <span className="text-[9px] uppercase text-foreground/45 block">Durée</span>
+                    <span className="text-foreground/70">
+                      {item.duration_minutes ? `${item.duration_minutes} min` : isOngoing ? 'En cours' : '-'}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tableau Registre (Desktop) */}
+      <div className="hidden md:block bg-surface rounded-xl border border-[#353535] overflow-hidden shadow-[4px_4px_0px_#000]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

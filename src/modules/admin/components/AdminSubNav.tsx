@@ -28,7 +28,7 @@ export default function AdminSubNav({
   return (
     <nav
       aria-label="Sous-navigation administration"
-      className="flex items-center gap-2 overflow-x-auto pb-2.5 border-b border-[#353535] [scrollbar-width:thin]"
+      className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-[#353535]"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -40,7 +40,7 @@ export default function AdminSubNav({
           <Link
             key={item.id}
             href={item.href}
-            className={`shrink-0 whitespace-nowrap h-9 px-3 py-1.5 rounded font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-1.5 cursor-pointer ${
+            className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-1.5 cursor-pointer ${
               active
                 ? isDanger
                   ? 'bg-secondary text-white shadow-[2px_2px_0px_#000]'

@@ -97,28 +97,28 @@ export default function PitLanePage() {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-in">
+    <div className="w-full max-w-5xl min-w-0 mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8 overflow-x-clip animate-fade-in">
       {/* 1. Header Brief Pit-Lane */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#353535] pb-6">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <Radio className="w-6 h-6 text-primary animate-pulse" />
-            <h1 className="font-anybody font-black text-2xl md:text-3xl uppercase tracking-tight sport-skew text-white">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#353535] pb-6 min-w-0">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Radio className="w-6 h-6 text-primary animate-pulse shrink-0" />
+            <h1 className="font-anybody font-black text-2xl md:text-3xl uppercase tracking-tight sport-skew text-white break-words min-w-0 px-0.5">
               Pit-Lane : <span className="text-primary">Le Brief</span>
             </h1>
           </div>
-          <p className="text-xs font-mono text-foreground/50 mt-1">
+          <p className="text-xs font-mono text-foreground/50 mt-1 break-words">
             Communications officielles, état de la piste et briefings du Comité SBC
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           {isAdmin && (
             <Link
               href="/admin?tab=communications"
               className="premium-btn text-xs px-4 py-2 flex items-center gap-2"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="transform skew-x-8">Publier une annonce</span>
             </Link>
           )}
@@ -126,7 +126,7 @@ export default function PitLanePage() {
           <button
             onClick={fetchNews}
             disabled={loading}
-            className="p-2.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-foreground/60 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded bg-surface hover:bg-surface-high border border-[#353535] text-foreground/60 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
             title="Actualiser le flux"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -135,9 +135,9 @@ export default function PitLanePage() {
       </div>
 
       {/* 2. Filtres & Recherche */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-surface-dim p-4 rounded-lg border border-[#353535]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-surface-dim p-4 rounded-lg border border-[#353535] min-w-0">
         {/* Recherche textuelle */}
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-72 min-w-0">
           <Search className="w-4 h-4 text-foreground/40 absolute left-3 top-1/2 -translate-y-1/2" />
           <input spellCheck={false}
             type="text"
@@ -149,12 +149,12 @@ export default function PitLanePage() {
         </div>
 
         {/* Boutons de filtres */}
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
           {categoriesList.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 rounded font-mono text-xs whitespace-nowrap transition-all cursor-pointer ${selectedCategory === cat.id
+              className={`min-h-[38px] px-3 py-1.5 rounded font-mono text-xs transition-all cursor-pointer ${selectedCategory === cat.id
                   ? 'bg-primary text-black font-bold shadow-[0_0_10px_rgba(255,110,0,0.3)]'
                   : 'bg-surface hover:bg-surface-high border border-[#353535] text-foreground/60 hover:text-white'
                 }`}
@@ -190,14 +190,14 @@ export default function PitLanePage() {
             return (
               <article
                 key={item.id}
-                className={`premium-card p-6 md:p-8 rounded-lg border transition-all relative overflow-hidden ${item.is_pinned
+                className={`premium-card p-5 sm:p-6 md:p-8 rounded-lg border transition-all relative overflow-hidden min-w-0 ${item.is_pinned
                     ? 'border-primary/50 shadow-[0_0_25px_rgba(255,110,0,0.1)] ring-1 ring-primary/20'
                     : 'border-[#353535] hover:border-[#454545]'
                   }`}
               >
                 {/* Ligne supérieure : Catégorie, Épinglé, Date */}
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-4 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider border ${catConfig.colorClass}`}
                     >
@@ -226,12 +226,12 @@ export default function PitLanePage() {
                 </div>
 
                 {/* Titre */}
-                <h2 className="font-anybody font-black text-lg md:text-xl uppercase tracking-tight sport-skew text-white mb-3 leading-snug">
+                <h2 className="font-anybody font-black text-lg md:text-xl uppercase tracking-tight sport-skew text-white mb-3 leading-snug break-words min-w-0 px-0.5">
                   {item.title}
                 </h2>
 
                 {/* Contenu */}
-                <div className="text-foreground/80 font-mono text-xs leading-relaxed whitespace-pre-line border-t border-[#353535]/40 pt-4">
+                <div className="text-foreground/80 font-mono text-xs leading-relaxed whitespace-pre-line break-words min-w-0 border-t border-[#353535]/40 pt-4">
                   {item.content}
                 </div>
 

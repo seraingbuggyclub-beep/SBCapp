@@ -14,6 +14,7 @@ import {
   deleteBarItem,
 } from '../actions';
 import BarImageUploader from './BarImageUploader';
+import BarStockMobileCard from './BarStockMobileCard';
 import ModalPortal from '@/components/ui/ModalPortal';
 import {
   Package,
@@ -309,7 +310,7 @@ export default function BarStockManager() {
     <div className="space-y-6">
       {/* Navigation Sous-onglets */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-[#353535] p-3.5 rounded-2xl">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setActiveTab('stocks')}
             className={`px-3 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-1.5 cursor-pointer ${
@@ -443,8 +444,21 @@ export default function BarStockManager() {
             />
           </div>
 
-          {/* Tableau des stocks */}
-          <div className="bg-surface rounded-xl border border-[#353535] overflow-hidden shadow-[4px_4px_0px_#000]">
+          {/* Vue Cartes Empilées (Mobile) */}
+          <div className="md:hidden space-y-3">
+            {filteredItems.map((item) => (
+              <BarStockMobileCard
+                key={item.id}
+                item={item}
+                isDeleting={deleteLoadingId === item.id}
+                onEdit={handleOpenEditItemModal}
+                onDelete={handleDeleteItem}
+              />
+            ))}
+          </div>
+
+          {/* Tableau des stocks (Desktop) */}
+          <div className="hidden md:block bg-surface rounded-xl border border-[#353535] overflow-hidden shadow-[4px_4px_0px_#000]">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse font-mono text-xs">
                 <thead>

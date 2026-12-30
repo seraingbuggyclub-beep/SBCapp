@@ -95,14 +95,14 @@ export default function AdminBuvettePage() {
         </div>
       </div>
 
-      {/* Ligne 2 : Barre d'onglets dédiée (scroll horizontal mobile) */}
+      {/* Ligne 2 : Barre d'onglets dédiée */}
       <nav
         aria-label="Onglets buvette"
-        className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#353535] pb-3 [scrollbar-width:thin]"
+        className="flex flex-wrap items-center gap-2 border-b border-[#353535] pb-3"
       >
         <button
           onClick={() => setActiveTab('stocks')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
             activeTab === 'stocks'
               ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
@@ -114,7 +114,7 @@ export default function AdminBuvettePage() {
 
         <button
           onClick={() => setActiveTab('audit')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
             activeTab === 'audit'
               ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
@@ -124,17 +124,9 @@ export default function AdminBuvettePage() {
           <span className="transform skew-x-8">Audit Dérives</span>
         </button>
 
-        <Link
-          href="/admin/comptabilite?tab=registers"
-          className="shrink-0 whitespace-nowrap ml-auto px-3 py-2 rounded-lg text-xs font-mono text-foreground/60 hover:text-primary flex items-center gap-1.5 transition-colors"
-        >
-          <span>Voir les caisses</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-
         <button
           onClick={() => setActiveTab('accounts')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
             activeTab === 'accounts'
               ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
@@ -146,7 +138,7 @@ export default function AdminBuvettePage() {
 
         <button
           onClick={() => setActiveTab('volunteers')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider transition-all sport-skew flex items-center gap-2 cursor-pointer ${
             activeTab === 'volunteers'
               ? 'bg-white text-black shadow-[2px_2px_0px_#000]'
               : 'bg-surface border border-[#353535] text-foreground/60 hover:text-white'
@@ -155,6 +147,14 @@ export default function AdminBuvettePage() {
           <Wrench className="w-4 h-4 shrink-0" />
           <span className="transform skew-x-8">Packs Bénévoles</span>
         </button>
+
+        <Link
+          href="/admin/comptabilite?tab=registers"
+          className="shrink-0 sm:ml-auto px-3 py-2 rounded-lg text-xs font-mono text-foreground/60 hover:text-primary flex items-center gap-1.5 transition-colors"
+        >
+          <span>Voir les caisses</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </nav>
 
       {/* Contenu Onglet Actif */}

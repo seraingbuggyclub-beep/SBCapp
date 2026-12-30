@@ -227,7 +227,7 @@ export default function PilotAttendanceWidget({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#353535] flex items-center justify-between gap-3">
+          <div className="pt-2 border-t border-[#353535] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-[11px] text-foreground/60">
               Assurance FBA active pour cette session.
             </span>
@@ -236,9 +236,9 @@ export default function PilotAttendanceWidget({
               type="button"
               onClick={handleCheckOut}
               disabled={actionLoading}
-              className="px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-white font-anybody font-black uppercase text-xs tracking-wider flex items-center gap-1.5 transition-all sport-skew shadow-[2px_2px_0px_#000] cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-secondary hover:bg-secondary/80 text-white font-anybody font-black uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 transition-all sport-skew shadow-[2px_2px_0px_#000] cursor-pointer disabled:opacity-50"
             >
-              <Square className="w-3.5 h-3.5 fill-current" />
+              <Square className="w-3.5 h-3.5 fill-current shrink-0" />
               <span className="transform skew-x-8">
                 {actionLoading ? 'Départ...' : 'Terminer ma session (Départ)'}
               </span>
@@ -247,7 +247,7 @@ export default function PilotAttendanceWidget({
         </div>
       ) : (
         /* ÉTAT 2 : MEMBRE NON POINTÉ (PRÊT À ROULER) */
-        <div className="space-y-3 font-mono text-xs">
+        <div className="space-y-3 font-mono text-xs min-w-0">
           <p className="text-[11px] text-foreground/50">
             Enregistrez votre présence sur le complexe pour activer la couverture assurance FBA.
           </p>
@@ -256,10 +256,10 @@ export default function PilotAttendanceWidget({
             type="button"
             onClick={handleCheckIn}
             disabled={actionLoading}
-            className="w-full premium-btn text-xs py-3.5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full max-w-full premium-btn text-[11px] sm:text-xs !px-3 sm:!px-6 py-3.5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            <Play className="w-4 h-4 fill-current" />
-            <span className="transform skew-x-8">
+            <Play className="w-4 h-4 fill-current shrink-0" />
+            <span className="transform skew-x-8 text-center">
               {actionLoading ? 'Pointage en cours...' : 'Enregistrer ma présence (FBA)'}
             </span>
           </button>

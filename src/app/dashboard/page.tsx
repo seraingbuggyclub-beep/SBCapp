@@ -146,7 +146,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-in">
+    <div className="w-full max-w-6xl min-w-0 mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8 overflow-x-clip animate-fade-in">
       {!simulatedProfile && pendingDocuments.length > 0 && (
         <div className="space-y-3">
           {pendingDocuments.map((doc) => (

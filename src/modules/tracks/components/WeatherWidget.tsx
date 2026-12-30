@@ -197,19 +197,19 @@ export default function WeatherWidget() {
   const weatherInfo = getWeatherInfo(weather.weatherCode, weather.isDay);
 
   return (
-    <div className={`w-full bg-linear-to-r ${weatherInfo.bgColor} bg-surface border border-[#353535] rounded-xl p-4 shadow-[4px_4px_0px_#000] relative overflow-hidden transition-all duration-300`}>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-stretch w-full">
+    <div className={`w-full min-w-0 bg-linear-to-r ${weatherInfo.bgColor} bg-surface border border-[#353535] rounded-xl p-3 sm:p-4 shadow-[4px_4px_0px_#000] relative overflow-hidden transition-all duration-300`}>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 items-stretch w-full min-w-0">
         {/* 1. Température + condition */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-background/80 border border-[#353535] flex items-center justify-center shadow-inner shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-background/80 border border-[#353535] flex items-center justify-center shadow-inner shrink-0">
             {weatherInfo.icon}
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="font-anybody font-black text-xl sm:text-2xl text-white tracking-tight">
+            <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+              <span className="font-anybody font-black text-lg sm:text-2xl text-white tracking-tight">
                 {weather.temperature}°C
               </span>
-              <span className="text-[10px] sm:text-[11px] font-mono text-foreground/60 uppercase px-1.5 sm:px-2 py-0.5 rounded bg-background/60 border border-[#353535] truncate">
+              <span className="text-[9px] sm:text-[11px] font-mono text-foreground/60 uppercase px-1.5 sm:px-2 py-0.5 rounded bg-background/60 border border-[#353535] truncate max-w-full">
                 {weatherInfo.label}
               </span>
             </div>
@@ -220,10 +220,10 @@ export default function WeatherWidget() {
         </div>
 
         {/* 2. Ressenti */}
-        <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
           <Thermometer className="w-4 h-4 text-primary shrink-0" />
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none">Ressenti</span>
+            <span className="text-[9px] sm:text-[10px] text-foreground/50 uppercase font-mono leading-none truncate">Ressenti</span>
             <span className="text-xs font-mono font-bold text-white leading-tight mt-0.5">
               {weather.apparentTemperature}°C
             </span>
@@ -231,22 +231,22 @@ export default function WeatherWidget() {
         </div>
 
         {/* 3. Vent */}
-        <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
           <Wind className="w-4 h-4 text-cyan-400 shrink-0" />
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none">Vent</span>
-            <span className="text-xs font-mono font-bold text-white leading-tight mt-0.5">
+            <span className="text-[9px] sm:text-[10px] text-foreground/50 uppercase font-mono leading-none truncate">Vent</span>
+            <span className="text-xs font-mono font-bold text-white leading-tight mt-0.5 whitespace-nowrap">
               {weather.windSpeed} <span className="text-[10px] text-foreground/60 font-normal">km/h</span>
             </span>
           </div>
         </div>
 
         {/* 4. Risque Pluie + Bouton rafraîchir */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-lg bg-background/60 border border-[#353535] min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <Droplets className="w-4 h-4 text-blue-400 shrink-0" />
             <div className="flex flex-col min-w-0">
-              <span className="text-[10px] text-foreground/50 uppercase font-mono leading-none truncate">Risque Pluie</span>
+              <span className="text-[9px] sm:text-[10px] text-foreground/50 uppercase font-mono leading-none truncate">Risque Pluie</span>
               <span className={`text-xs font-mono font-bold leading-tight mt-0.5 ${weather.precipitationProbability > 40 ? 'text-amber-400' : 'text-white'}`}>
                 {weather.precipitationProbability} <span className="text-[10px] text-foreground/60 font-normal">%</span>
               </span>

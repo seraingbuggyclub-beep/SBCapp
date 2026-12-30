@@ -84,14 +84,14 @@ export default function TracksLiveStatus({
   return (
     <div className="w-full space-y-4">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#353535] pb-3">
-        <div className="flex items-center gap-2">
-          <Activity className="w-5 h-5 text-primary animate-pulse" />
-          <h2 className="font-anybody font-black text-lg md:text-xl uppercase tracking-tight sport-skew text-white">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#353535] pb-3 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Activity className="w-5 h-5 text-primary animate-pulse shrink-0" />
+          <h2 className="font-anybody font-black text-lg md:text-xl uppercase tracking-tight sport-skew text-white break-words min-w-0">
             {title}
           </h2>
         </div>
-        <span className="text-[11px] font-mono text-foreground/50">
+        <span className="text-[11px] font-mono text-foreground/50 break-words">
           Mise à jour en temps réel par les commissaires de piste
         </span>
       </div>

@@ -59,13 +59,13 @@ export default function PilotPassCard({
         <div className={`absolute -top-12 -right-12 w-36 h-36 rounded-full blur-2xl pointer-events-none ${theme.isPaid ? 'bg-green-500/10' : 'bg-red-500/15'}`} />
 
         {/* En-tête unique */}
-        <div className="flex items-center justify-between gap-2 relative z-10 border-b border-[#353535] pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary">
+        <div className="flex flex-wrap items-center justify-between gap-2 relative z-10 border-b border-[#353535] pb-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary shrink-0">
               <Shield className="w-4 h-4" />
             </div>
-            <div>
-              <span className="font-anybody font-black text-sm uppercase tracking-wider text-white block">
+            <div className="min-w-0">
+              <span className="font-anybody font-black text-sm uppercase tracking-wider text-white block truncate">
                 Pass Pilote Officiel
               </span>
               <span className="text-[10px] font-mono text-foreground/50">Seraing Buggy Club</span>
@@ -75,7 +75,7 @@ export default function PilotPassCard({
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-xs font-mono text-foreground/70 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer hover:border-primary"
+            className="min-h-[36px] px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-high border border-[#353535] text-xs font-mono text-foreground/70 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer hover:border-primary shrink-0"
           >
             <Maximize2 className="w-3.5 h-3.5 text-primary" />
             <span className="text-[11px] font-bold">Agrandir</span>
@@ -152,8 +152,8 @@ export default function PilotPassCard({
         </div>
 
         {/* Pied de carte unique */}
-        <div className="pt-2 border-t border-[#353535] relative z-10 flex items-center justify-between gap-2">
-          <div className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 text-[11px] font-mono font-bold ${theme.badgeClass}`}>
+        <div className="pt-2 border-t border-[#353535] relative z-10 flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 text-[11px] font-mono font-bold min-w-0 max-w-full ${theme.badgeClass}`}>
             {theme.isPaid ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
             <span className="truncate">{theme.badgeText}</span>
           </div>

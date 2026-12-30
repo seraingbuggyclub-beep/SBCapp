@@ -99,6 +99,96 @@ export async function checkOutMember(
   }
 }
 
+function getBrusselsDateStr(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Brussels',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function getBrusselsEndOfDayIso(dateStr: string): string {
+  const probe = new Date(`${dateStr}T12:00:00Z`);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Brussels',
+    timeZoneName: 'shortOffset',
+  }).formatToParts(probe);
+  const tzOffset = parts.find((p) => p.type === 'timeZoneName')?.value || 'GMT+1';
+  const match = tzOffset.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  const sign = match ? match[1] : '+';
+  const hh = match ? match[2].padStart(2, '0') : '01';
+  const mm = match?.[3] ? match[3].padStart(2, '0') : '00';
+  return new Date(`${dateStr}T23:59:00${sign}${hh}:${mm}`).toISOString();
+}
+
+/**
+ * Clôture manuelle d'une présence FBA par un administrateur ou référent.
+ * - Jour précédent (Europe/Brussels) : fixe check_out_at à 23:59 du jour du check-in.
+ * - Aujourd'hui : fixe check_out_at à maintenant.
+ * Ferme aussi la session sbc_presence active correspondante pour le membre.
+ */
+export async function adminCloseAttendance(
+  attendanceId: string
+): Promise<{ success: boolean; error: string | null }> {
+  try {
+    const supabase = await createClient();
+    const auth = await assertReferentOrAdmin(supabase, undefined, 'can_validate_attendance');
+    if (!auth.authorized) {
+      return { success: false, error: auth.error || 'Accès refusé.' };
+    }
+
+    const { data: attendance, error: fetchError } = await supabase
+      .from('fba_attendances')
+      .select('id, user_id, check_in_at, check_out_at')
+      .eq('id', attendanceId)
+      .maybeSingle();
+
+    if (fetchError) throw fetchError;
+    if (!attendance) {
+      return { success: false, error: 'Présence introuvable.' };
+    }
+    if (attendance.check_out_at) {
+      return { success: true, error: null };
+    }
+
+    const checkInDateStr = getBrusselsDateStr(new Date(attendance.check_in_at));
+    const todayDateStr = getBrusselsDateStr(new Date());
+    const checkOutIso =
+      checkInDateStr < todayDateStr
+        ? getBrusselsEndOfDayIso(checkInDateStr)
+        : new Date().toISOString();
+
+    const { error: updateError } = await supabase
+      .from('fba_attendances')
+      .update({ check_out_at: checkOutIso })
+      .eq('id', attendanceId);
+
+    if (updateError) throw updateError;
+
+    if (attendance.user_id) {
+      await supabase
+        .from('sbc_presence')
+        .update({
+          is_active: false,
+          check_out_time: checkOutIso,
+        })
+        .eq('member_id', attendance.user_id)
+        .eq('is_active', true);
+    }
+
+    revalidatePath('/');
+    revalidatePath('/dashboard');
+    revalidatePath('/check-in');
+    revalidatePath('/admin/presences');
+
+    return { success: true, error: null };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erreur lors de la clôture manuelle.';
+    return { success: false, error: message };
+  }
+}
+
 /**
  * Récupère la session active en cours d'un membre (si présent sur la piste)
  */

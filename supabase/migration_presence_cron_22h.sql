@@ -1,43 +1,62 @@
 -- =========================================================================
--- MIGRATION : CLÔTURE AUTOMATIQUE DES PRÉSENCES À 22H00 (HEURE BELGE)
+-- MIGRATION : CLÔTURE AUTOMATIQUE DES PRÉSENCES (HEURE EUROPE/BRUSSELS)
 -- =========================================================================
--- La Belgique est en UTC+2 (été) / UTC+1 (hiver).
--- Pour cibler 22h00 heure locale (été) = 20h00 UTC.
--- Le cron pg_cron fonctionne en UTC.
+-- Script idempotent : clôture toute session ouverte datant d'un jour
+-- précédent à 23:59 (heure locale Europe/Brussels) du jour du check-in.
 -- =========================================================================
 
--- 1. Mettre à jour la fonction pour clôturer à la fois sbc_presence et fba_attendances
-CREATE OR REPLACE FUNCTION sbc_reset_daily_presences()
-RETURNS void SECURITY DEFINER AS $$
+-- 1. Fonction de clôture quotidienne (sbc_presence + fba_attendances)
+CREATE OR REPLACE FUNCTION public.sbc_reset_daily_presences()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
-    -- Clôture des présences actives en direct
-    UPDATE sbc_presence
+    -- Clôture des présences actives en direct datant d'un jour précédent
+    UPDATE public.sbc_presence
     SET is_active = false,
-        check_out_time = COALESCE(check_out_time, now())
-    WHERE is_active = true;
+        check_out_time = COALESCE(
+            check_out_time,
+            (((check_in_time AT TIME ZONE 'Europe/Brussels')::date + TIME '23:59') AT TIME ZONE 'Europe/Brussels')
+        )
+    WHERE is_active = true
+      AND (check_in_time AT TIME ZONE 'Europe/Brussels')::date < (now() AT TIME ZONE 'Europe/Brussels')::date;
 
-    -- Clôture du registre officiel d'émargement FBA
-    UPDATE fba_attendances
-    SET check_out_at = COALESCE(check_out_at, now())
-    WHERE check_out_at IS NULL;
+    -- Clôture du registre officiel FBA des jours précédents (23:59 heure belge du jour du check-in)
+    UPDATE public.fba_attendances
+    SET check_out_at = (
+        ((check_in_at AT TIME ZONE 'Europe/Brussels')::date + TIME '23:59') AT TIME ZONE 'Europe/Brussels'
+    )
+    WHERE check_out_at IS NULL
+      AND (check_in_at AT TIME ZONE 'Europe/Brussels')::date < (now() AT TIME ZONE 'Europe/Brussels')::date;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
--- 2. Supprimer les anciennes planifications de manière sécurisée (sans erreur si inexistantes)
+-- 2. Nettoyage immédiat des sessions déjà bloquées d'un jour précédent
+SELECT public.sbc_reset_daily_presences();
+
+-- 3. Planification pg_cron idempotente (23:05 UTC = 00:05 hiver / 01:05 été à Bruxelles)
 DO $$
 DECLARE
     job_rec RECORD;
 BEGIN
-    FOR job_rec IN 
-        SELECT jobid FROM cron.job WHERE jobname IN ('sbc-daily-reset', 'sbc-daily-reset-22h')
-    LOOP
-        PERFORM cron.unschedule(job_rec.jobid);
-    END LOOP;
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+        FOR job_rec IN
+            SELECT jobid FROM cron.job
+            WHERE jobname IN ('sbc-daily-reset', 'sbc-daily-reset-22h', 'sbc-daily-reset-midnight')
+        LOOP
+            PERFORM cron.unschedule(job_rec.jobid);
+        END LOOP;
+
+        PERFORM cron.schedule(
+            'sbc-daily-reset-midnight',
+            '5 23 * * *',
+            $cmd$SELECT public.sbc_reset_daily_presences()$cmd$
+        );
+    END IF;
 END $$;
 
--- 3. Planifier la clôture à 20h00 UTC = 22h00 heure belge (été)
-SELECT cron.schedule(
-    'sbc-daily-reset-22h',
-    '0 20 * * *',
-    $$SELECT sbc_reset_daily_presences()$$
-);
+-- Vérification rapide à exécuter manuellement dans le SQL Editor Supabase :
+-- SELECT jobid, jobname, schedule, active FROM cron.job;
+-- SELECT * FROM cron.job_run_details ORDER BY start_time DESC LIMIT 10;

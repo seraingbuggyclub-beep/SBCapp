@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { FbaAttendanceItem, TrackItem } from '@/types/models';
-import { generateFbaRegisterExport } from '../actions';
+import { adminCloseAttendance, generateFbaRegisterExport } from '../actions';
 import {
   Search,
   Download,
@@ -14,6 +14,8 @@ import {
   AlertTriangle,
   User,
   Filter,
+  LogOut,
+  Loader2,
 } from 'lucide-react';
 
 interface AttendanceRegisterTableProps {
@@ -27,6 +29,7 @@ interface AttendanceRegisterTableProps {
   onSearchChange: (q: string) => void;
   onOpenVisitorModal: () => void;
   onOpenPrintModal: () => void;
+  onRefresh?: () => void;
 }
 
 export default function AttendanceRegisterTable({
@@ -40,8 +43,23 @@ export default function AttendanceRegisterTable({
   onSearchChange,
   onOpenVisitorModal,
   onOpenPrintModal,
+  onRefresh,
 }: AttendanceRegisterTableProps) {
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const [closeError, setCloseError] = useState<string | null>(null);
+
+  const handleCloseAttendance = async (attendanceId: string) => {
+    setClosingId(attendanceId);
+    setCloseError(null);
+    const res = await adminCloseAttendance(attendanceId);
+    setClosingId(null);
+    if (!res.success) {
+      setCloseError(res.error || 'Erreur lors de la clôture.');
+      return;
+    }
+    onRefresh?.();
+  };
 
   const handleExportCsv = async () => {
     setExportingCsv(true);
@@ -162,6 +180,13 @@ export default function AttendanceRegisterTable({
         </div>
       </div>
 
+      {/* Erreur éventuelle de clôture manuelle */}
+      {closeError && (
+        <div className="p-3 rounded-lg bg-secondary/15 border border-secondary/40 text-secondary text-xs font-mono">
+          {closeError}
+        </div>
+      )}
+
       {/* Vue Cartes Empilées (Mobile) */}
       <div className="md:hidden space-y-3">
         {filteredAttendances.length === 0 ? (
@@ -267,6 +292,22 @@ export default function AttendanceRegisterTable({
                     </span>
                   </div>
                 </div>
+
+                {isOngoing && (
+                  <button
+                    type="button"
+                    disabled={closingId === item.id}
+                    onClick={() => handleCloseAttendance(item.id)}
+                    className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-secondary/15 hover:bg-secondary/25 border border-secondary/40 text-secondary font-mono text-[11px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {closingId === item.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <LogOut className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{closingId === item.id ? 'Clôture...' : 'Clôturer'}</span>
+                  </button>
+                )}
               </article>
             );
           })
@@ -375,10 +416,26 @@ export default function AttendanceRegisterTable({
                             })}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase bg-green-500/15 border border-green-500/30 text-green-400 animate-pulse">
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                            Sur Site
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase bg-green-500/15 border border-green-500/30 text-green-400 animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                              Sur Site
+                            </span>
+                            <button
+                              type="button"
+                              disabled={closingId === item.id}
+                              onClick={() => handleCloseAttendance(item.id)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-secondary/15 hover:bg-secondary/25 border border-secondary/40 text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                              title="Clôturer manuellement cette présence"
+                            >
+                              {closingId === item.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <LogOut className="w-3 h-3" />
+                              )}
+                              <span>Clôturer</span>
+                            </button>
+                          </div>
                         )}
                       </td>
 

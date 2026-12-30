@@ -221,6 +221,7 @@ export default function AdminPresencesPage() {
           onSearchChange={setSearchQuery}
           onOpenVisitorModal={() => setVisitorModalOpen(true)}
           onOpenPrintModal={() => setPrintModalOpen(true)}
+          onRefresh={loadData}
         />
       ) : (
         <AttendanceAnalyticsView

@@ -43,6 +43,7 @@ import MemberKeysManager from './MemberKeysManager';
 import MemberFamilyInfoBlock from './MemberFamilyInfoBlock';
 import MembersPrintModal from './MembersPrintModal';
 import MembersKpiStrip from './MembersKpiStrip';
+import PilotMobileCard from './PilotMobileCard';
 import ValidatePilotPaymentModal from './ValidatePilotPaymentModal';
 import PilotTreasuryActions from './PilotTreasuryActions';
 import { TreasuryFbaPendingBanner, FbaAlertPilotItem } from './TreasuryFbaAlertBadge';
@@ -422,8 +423,53 @@ export default function MembersManagementTab({
         </div>
       </div>
 
-      {/* Table des Membres */}
-      <div className="overflow-x-auto rounded-lg border border-[#353535]">
+      {/* Vue Cartes Empilées (Mobile) */}
+      <div className="md:hidden space-y-3">
+        {filteredMembers.length === 0 ? (
+          <div className="px-4 py-8 text-center text-foreground/40 font-mono text-xs rounded-lg border border-[#353535] bg-surface">
+            Aucun membre trouvé pour cette recherche.
+          </div>
+        ) : (
+          filteredMembers.map((member) => (
+            <PilotMobileCard
+              key={member.id}
+              member={member}
+              allMembers={members}
+              payment={paymentsByMember[member.id]}
+              currentUserId={currentUserId}
+              isSuperAdmin={isSuperAdmin}
+              canEditMembers={canEditMembers}
+              syncingMemberId={syncingMemberId}
+              buvetteLoadingId={buvetteLoadingId}
+              expandedMemberId={expandedMemberId}
+              savingPerms={savingPerms}
+              formatLicenseBadge={formatLicenseBadge}
+              getRoleLabel={getRoleLabel}
+              getRoleBadgeClass={getRoleBadgeClass}
+              onSyncFba={handleSyncMemberFba}
+              onOpenPaymentModal={setPaymentModalMember}
+              onTreasurySuccess={(text) => {
+                setActionSuccess(text);
+                setKpiRefreshKey((k) => k + 1);
+                if (onRefreshMembers) onRefreshMembers();
+                setTimeout(() => setActionSuccess(''), 4000);
+              }}
+              onTreasuryError={(text) => setActionError(text)}
+              onBuvetteStatusChange={handleBuvetteStatusChange}
+              onRoleChange={onRoleChange}
+              onOpenReferentModal={setReferentModalMember}
+              onToggleExpandedMember={onToggleExpandedMember}
+              onSavePermissions={onSavePermissions}
+              onOpenQrModal={setQrModalMember}
+              onSelectMember={setSelectedMember}
+              onOpenBlacklistModal={handleOpenBlacklistModal}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Table des Membres (Desktop) */}
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#353535]">
         <table className="w-full text-left font-mono text-xs border-collapse">
           <thead>
             <tr className="bg-surface-dim text-foreground/60 border-b border-[#353535]">

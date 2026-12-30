@@ -14,6 +14,7 @@ import {
   FBA_STATUS_LABELS,
   FbaMemberVerificationStatus,
 } from '@/modules/members/fba/fba-schemas';
+import { isPlaceholderLicense, isVisitorRole } from '@/modules/members/fba/fba-matcher';
 
 interface MemberFbaCellProps {
   member: MemberProfile;
@@ -56,6 +57,19 @@ export default function MemberFbaCell({
   const status: FbaMemberVerificationStatus =
     (member.fba_verification_status as FbaMemberVerificationStatus | undefined) || 'unknown';
   const displayedLicense = member.fba_license_number || member.license_number;
+  const isVisitorWithoutLicense =
+    isVisitorRole(member.role) && isPlaceholderLicense(displayedLicense);
+
+  if (isVisitorWithoutLicense) {
+    return (
+      <div className="space-y-1">
+        <span className="text-foreground/45 italic text-[11px]">
+          Non requis (visiteur)
+        </span>
+      </div>
+    );
+  }
+
   const clubName = member.fba_club_name;
   const isSbcClub = clubName
     ? clubName.toLowerCase().includes('seraing')

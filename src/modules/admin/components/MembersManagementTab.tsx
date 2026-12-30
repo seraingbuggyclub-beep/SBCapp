@@ -52,6 +52,7 @@ import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
 import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions';
 import { FBA_STATUS_LABELS, FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
+import { isVisitorRole } from '@/modules/members/fba/fba-matcher';
 import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 
 interface MembersManagementTabProps {
@@ -118,6 +119,7 @@ export default function MembersManagementTab({
     const pilots: FbaAlertPilotItem[] = [];
 
     for (const m of realMembers) {
+      if (isVisitorRole(m.role)) continue;
       const fullName = `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email || 'Pilote';
       const status = m.fba_verification_status;
       if (status === 'missing_from_registry') {

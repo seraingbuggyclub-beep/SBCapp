@@ -1,5 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js';
-import { isPlaceholderLicense, matchFbaRegistryMember } from './fba-matcher';
+import { isPlaceholderLicense, isVisitorRole, matchFbaRegistryMember } from './fba-matcher';
 import { isSimulatorTestAccount } from '../utils/test-accounts';
 import { FbaScrapedMember } from './fba-schemas';
 
@@ -24,13 +24,17 @@ export function shouldSyncMemberRow(row: MemberSyncRow): boolean {
   if (isSimulatorTestAccount(row)) {
     return false;
   }
+  const hasRealLicense = !isPlaceholderLicense(getPreviousCandidateLicense(row));
+  if (isVisitorRole(row.role) && !hasRealLicense) {
+    return false;
+  }
   if (row.role === 'member' || row.role === 'referent' || row.role === 'admin') {
     return true;
   }
   if (row.membership_choice === 'annual') {
     return true;
   }
-  return !isPlaceholderLicense(getPreviousCandidateLicense(row));
+  return hasRealLicense;
 }
 
 export async function getLastSuccessfulRegistryTotal(

@@ -22,6 +22,11 @@ export function normalizeFbaName(value?: string | null): string {
     .replace(/\s+/g, ' ');
 }
 
+export function isVisitorRole(role?: string | null): boolean {
+  const normalized = (role || '').trim().toLowerCase();
+  return normalized === 'visitor' || normalized === 'visiteur';
+}
+
 export function isPlaceholderLicense(license?: string | null): boolean {
   const upper = (license || '').trim().toUpperCase();
   if (!upper) return true;

@@ -19,6 +19,7 @@ import {
   buildMemberUpdateFromMatch,
   updateActivePaymentStatusIfVerified,
 } from './fba/fba-sync-helpers';
+import { isPlaceholderLicense, isVisitorRole } from './fba/fba-matcher';
 
 export type { FbaScrapedMember };
 export type FbaSyncResult = FbaSingleSyncResult;
@@ -82,6 +83,19 @@ export async function syncMyFbaLicense(memberId?: string): Promise<FbaSyncResult
 
     if (memberError || !member) {
       return { success: false, error: 'Membre introuvable' };
+    }
+
+    const candidateLicense = member.fba_license_number || member.license_number;
+    if (isVisitorRole(member.role) && isPlaceholderLicense(candidateLicense)) {
+      return {
+        success: true,
+        status: 'unknown',
+        licenseNumber: null,
+        club: null,
+        type: null,
+        detail: null,
+        message: 'Contrôle FBA non requis pour un compte visiteur sans licence.',
+      };
     }
 
     if (!member.first_name || !member.last_name) {

@@ -35,7 +35,7 @@ export default function ModalPortal({
       aria-modal="true"
     >
       {onClose && <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />}
-      <div className="relative z-10 w-full my-auto max-h-[90vh] flex items-center justify-center pointer-events-none [&>*]:pointer-events-auto">
+      <div className="relative z-10 w-full my-auto max-h-[90dvh] flex items-center justify-center pointer-events-none [&>*]:pointer-events-auto">
         {children}
       </div>
     </div>,

@@ -4,12 +4,14 @@ import { useEffect } from "react";
 
 export default function ServiceWorkerRegister() {
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js", { scope: "/" })
-        .catch((err) => {
-          console.error("Service Worker registration failed:", err);
-        });
+    if (
+      process.env.NODE_ENV === "production" &&
+      typeof window !== "undefined" &&
+      "serviceWorker" in navigator
+    ) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+        // Échec silencieux si le navigateur ou le contexte bloque le Service Worker.
+      });
     }
   }, []);
 

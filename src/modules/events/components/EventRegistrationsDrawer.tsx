@@ -125,7 +125,11 @@ export default function EventRegistrationsDrawer({
                 <span>Export CSV</span>
               </button>
             )}
-            <button onClick={onClose} className="p-1 rounded text-foreground/40 hover:text-white cursor-pointer">
+            <button
+              onClick={onClose}
+              aria-label="Fermer le panneau"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded text-foreground/40 hover:text-white cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>

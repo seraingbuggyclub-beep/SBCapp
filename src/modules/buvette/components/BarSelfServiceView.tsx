@@ -368,7 +368,7 @@ export default function BarSelfServiceView({ member: initialMember, isSimulated 
 
       {/* 4. PANIER FLOTTANT / BAS DE PAGE & VALIDATION INSTANTANÉE */}
       {cart.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 p-4 bg-[#0d0d0de6] backdrop-blur-xl border-t border-primary/40 shadow-[0_-10px_35px_rgba(0,0,0,0.8)] animate-slide-up">
+        <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#0d0d0de6] backdrop-blur-xl border-t border-primary/40 shadow-[0_-10px_35px_rgba(0,0,0,0.8)] animate-slide-up">
           <div className="max-w-3xl mx-auto space-y-3 font-mono">
             {/* Ligne récapitulative des articles */}
             <div className="flex items-center justify-between text-xs border-b border-[#353535] pb-2.5">

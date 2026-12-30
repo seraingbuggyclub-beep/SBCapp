@@ -208,11 +208,11 @@ export default function CalendarGrid({
                   )}
                 </div>
 
-                <div className="space-y-0.5 w-full mt-1 overflow-hidden">
+                <div className="hidden sm:block space-y-0.5 w-full mt-1 overflow-hidden">
                   {items.slice(0, 2).map((item) => {
                     const spec = getCalendarItemColor(item);
                     return (
-                      <div key={item.id} className={`text-[8px] md:text-[9px] truncate px-1 py-0.5 rounded font-mono font-bold leading-tight ${spec.pillClass}`} title={item.title}>
+                      <div key={item.id} className={`text-[9px] truncate px-1 py-0.5 rounded font-mono font-bold leading-tight ${spec.pillClass}`} title={item.title}>
                         {item.source === 'work_session' ? (
                           <span className="inline-flex items-center gap-1"><Wrench className="w-2.5 h-2.5 shrink-0" /><span className="truncate">{item.title}</span></span>
                         ) : (
@@ -224,9 +224,9 @@ export default function CalendarGrid({
                   {items.length > 2 && <div className="text-[8px] text-foreground/40 font-mono text-right">+{items.length - 2} autre(s)</div>}
                 </div>
 
-                <div className="flex gap-1 mt-auto pt-1">
+                <div className="flex flex-wrap gap-1 mt-auto pt-1">
                   {dots.map((d) => (
-                    <div key={d.key} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: d.dotColor }} title={d.label} />
+                    <div key={d.key} className="w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full" style={{ backgroundColor: d.dotColor }} title={d.label} />
                   ))}
                 </div>
               </button>

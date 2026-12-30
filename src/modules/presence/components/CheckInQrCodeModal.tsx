@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import ModalPortal from '@/components/ui/ModalPortal';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { X, Download, Printer, QrCode } from 'lucide-react';
 
@@ -56,10 +56,8 @@ export default function CheckInQrCodeModal({ isOpen, onClose }: CheckInQrCodeMod
     window.print();
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in print:p-0 print:bg-white">
-      <div className="absolute inset-0 print:hidden" onClick={onClose} />
-
+  return (
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/80 backdrop-blur-sm animate-fade-in">
       <div className="relative z-10 w-full max-w-md bg-[#161616] border border-[#353535] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden print:bg-white print:text-black print:border-none print:shadow-none">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#353535] flex items-center justify-between print:hidden">
@@ -151,7 +149,6 @@ export default function CheckInQrCodeModal({ isOpen, onClose }: CheckInQrCodeMod
           </button>
         </div>
       </div>
-    </div>,
-    document.body
+    </ModalPortal>
   );
 }

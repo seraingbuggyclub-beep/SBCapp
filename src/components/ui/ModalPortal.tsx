@@ -30,12 +30,12 @@ export default function ModalPortal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 overflow-y-auto ${overlayClassName}`}
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 overflow-y-auto print:static print:p-0 print:bg-white print:overflow-visible ${overlayClassName}`}
       role="dialog"
       aria-modal="true"
     >
-      {onClose && <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />}
-      <div className="relative z-10 w-full my-auto max-h-[90dvh] flex items-center justify-center pointer-events-none [&>*]:pointer-events-auto">
+      {onClose && <div className="fixed inset-0 print:hidden" onClick={onClose} aria-hidden="true" />}
+      <div className="relative z-10 w-full my-auto max-h-[90dvh] print:max-h-none flex items-center justify-center pointer-events-none [&>*]:pointer-events-auto">
         {children}
       </div>
     </div>,

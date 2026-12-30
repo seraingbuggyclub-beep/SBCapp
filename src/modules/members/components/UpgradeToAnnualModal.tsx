@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import ModalPortal from '@/components/ui/ModalPortal';
 import { X, ArrowUpCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { MemberProfile } from '@/types/models';
 import { submitUpgradeToAnnual } from '../actions';
@@ -95,10 +95,9 @@ export default function UpgradeToAnnualModal({
     onReadyForPayment();
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/85 backdrop-blur-md">
-      <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg bg-[#0f0f0f] border border-[#353535] rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+  return (
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md">
+      <div className="relative z-10 w-full max-w-lg bg-[#0f0f0f] border border-[#353535] rounded-2xl overflow-hidden flex flex-col max-h-[90dvh]">
         <div className="p-5 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
           <div className="flex items-center gap-2.5">
             <ArrowUpCircle className="w-5 h-5 text-primary" />
@@ -188,7 +187,6 @@ export default function UpgradeToAnnualModal({
           </button>
         </form>
       </div>
-    </div>,
-    document.body
+    </ModalPortal>
   );
 }

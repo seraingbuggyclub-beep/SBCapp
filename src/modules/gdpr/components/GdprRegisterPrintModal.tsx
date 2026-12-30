@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import ModalPortal from '@/components/ui/ModalPortal';
 import { GdprProcessingActivity } from '@/types/models';
 import { X, Printer, ShieldCheck } from 'lucide-react';
 
@@ -28,10 +29,8 @@ export default function GdprRegisterPrintModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in print:p-0 print:bg-white">
-      <div className="absolute inset-0 print:hidden" onClick={onClose} />
-
-      <div className="relative z-10 w-full max-w-4xl bg-white text-black border border-zinc-300 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[92vh] print:max-h-none print:border-none print:shadow-none print:rounded-none">
+    <ModalPortal isOpen={isOpen} onClose={onClose} overlayClassName="bg-black/85 backdrop-blur-md animate-fade-in">
+      <div className="relative z-10 w-full max-w-4xl bg-white text-black border border-zinc-300 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[92dvh] print:max-h-none print:border-none print:shadow-none print:rounded-none">
         {/* Header non imprimé */}
         <div className="p-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50 print:hidden">
           <div className="flex items-center gap-2">
@@ -145,6 +144,6 @@ export default function GdprRegisterPrintModal({
           </div>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

@@ -217,18 +217,18 @@ export default function CheckInPage() {
 
   // En ordre -> Afficher le module de présence complet
   return (
-    <div className="max-w-4xl mx-auto space-y-6 py-4">
+    <div className="max-w-4xl mx-auto space-y-6 py-4 px-4 sm:px-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#353535] pb-4">
-        <div>
-          <h1 className="font-anybody font-black text-2xl md:text-3xl uppercase tracking-tight sport-skew text-white">
+      <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:justify-between sm:text-left gap-3 border-b border-[#353535] pb-4">
+        <div className="px-1">
+          <h1 className="font-anybody font-black text-2xl md:text-3xl uppercase tracking-tight sport-skew text-white px-1">
             Enregistrement <span className="text-primary">Sur Site</span>
           </h1>
           <p className="text-xs text-foreground/50 font-mono mt-1">
             Pilote : {effectiveProfile?.first_name} {effectiveProfile?.last_name} • Licence: {effectiveProfile?.license_number || 'Non encodée'}
           </p>
         </div>
-        <div className="flex items-center gap-1 bg-success/15 border border-success/30 px-3 py-1 rounded text-[10px] text-success font-mono font-bold uppercase tracking-wider">
+        <div className="flex items-center gap-1 bg-success/15 border border-success/30 px-3 py-1 rounded text-[10px] text-success font-mono font-bold uppercase tracking-wider shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-success animate-ping shrink-0" />
           Radar FBA Actif
         </div>

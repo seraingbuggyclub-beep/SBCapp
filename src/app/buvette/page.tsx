@@ -67,14 +67,9 @@ export default function BuvetteCaissePage() {
             <Coffee className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-anybody font-black text-xl sm:text-2xl uppercase tracking-tight text-white sport-skew">
-                Caisse Buvette <span className="text-primary">SBC</span>
-              </h1>
-              <span className="px-2 py-0.5 rounded bg-primary/15 border border-primary/30 text-primary text-[10px] font-mono font-bold uppercase">
-                Service POS
-              </span>
-            </div>
+            <h1 className="font-anybody font-black text-xl sm:text-2xl uppercase tracking-tight text-white sport-skew">
+              Caisse Buvette <span className="text-primary">SBC</span>
+            </h1>
             <p className="text-xs font-mono text-foreground/50">
               Sélectionnez ou scannez le pilote pour débiter ses consommations sur son compte.
             </p>

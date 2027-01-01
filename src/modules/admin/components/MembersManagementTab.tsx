@@ -61,6 +61,7 @@ import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions'
 import { FBA_STATUS_LABELS, FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
 import { isVisitorRole } from '@/modules/members/fba/fba-matcher';
 import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
+import { formatBelgianPhone, formatDate } from '@/lib/utils/formatters';
 
 interface MembersManagementTabProps {
   members: MemberProfile[];
@@ -549,10 +550,15 @@ export default function MembersManagementTab({
                         {member.phone && (
                           <>
                             <span>•</span>
-                            <span>{member.phone}</span>
+                            <span>{formatBelgianPhone(member.phone)}</span>
                           </>
                         )}
                       </div>
+                      {member.created_at && (
+                        <div className="text-[10px] text-foreground/40 mt-0.5">
+                          Inscrit le {formatDate(member.created_at)}
+                        </div>
+                      )}
                       {(member.guardian_name || member.primary_member_id) && (
                         <div className="flex flex-wrap gap-1.5 mt-1">
                           {member.guardian_name && (

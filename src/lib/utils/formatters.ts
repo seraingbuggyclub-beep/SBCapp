@@ -76,3 +76,32 @@ export function formatDateBE(date: string | Date | null | undefined): string {
     return '-';
   }
 }
+
+/**
+ * Formate un numéro de téléphone mobile belge au format uniforme "+32 4xx xx xx xx".
+ * Si le numéro n'est pas reconnu comme mobile belge, retourne la valeur nettoyée.
+ */
+export function formatBelgianPhone(phone?: string | null): string {
+  if (!phone) return '';
+  const cleaned = phone.trim();
+  if (!cleaned) return '';
+
+  const digits = cleaned.replace(/[^\d+]/g, '');
+  let national = '';
+
+  if (/^\+324\d{8}$/.test(digits)) {
+    national = digits.slice(3); // 4xxxxxxxx
+  } else if (/^00324\d{8}$/.test(digits)) {
+    national = digits.slice(4); // 4xxxxxxxx
+  } else if (/^324\d{8}$/.test(digits)) {
+    national = digits.slice(2); // 4xxxxxxxx
+  } else if (/^04\d{8}$/.test(digits)) {
+    national = digits.slice(1); // 4xxxxxxxx
+  }
+
+  if (national.length === 9) {
+    return `+32 ${national.slice(0, 3)} ${national.slice(3, 5)} ${national.slice(5, 7)} ${national.slice(7, 9)}`;
+  }
+
+  return cleaned;
+}

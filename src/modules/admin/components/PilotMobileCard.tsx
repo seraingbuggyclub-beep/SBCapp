@@ -19,6 +19,7 @@ import {
   UserRole,
 } from '@/types/models';
 import { getMemberQrTheme } from '@/modules/members/utils/qrcode';
+import { formatBelgianPhone, formatDate } from '@/lib/utils/formatters';
 import {
   ReferentSeasonConfirmationStatus,
   resolveMemberSeasonStatus,
@@ -118,7 +119,14 @@ export default function PilotMobileCard({
             {member.email}
           </div>
           {member.phone && (
-            <div className="text-[11px] text-foreground/50 mt-0.5">{member.phone}</div>
+            <div className="text-[11px] text-foreground/50 mt-0.5">
+              {formatBelgianPhone(member.phone)}
+            </div>
+          )}
+          {member.created_at && (
+            <div className="text-[10px] text-foreground/40 mt-0.5">
+              Inscrit le {formatDate(member.created_at)}
+            </div>
           )}
         </div>
 

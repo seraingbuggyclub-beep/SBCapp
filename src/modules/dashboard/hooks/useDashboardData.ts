@@ -38,6 +38,7 @@ export function useDashboardData({
   const [paymentTargetYear, setPaymentTargetYear] = useState<number>(new Date().getFullYear());
   const [activePublicYear, setActivePublicYear] = useState<number>(new Date().getFullYear());
   const [memberPayment, setMemberPayment] = useState<MembershipPaymentItem | null>(null);
+  const [currentYearPricing, setCurrentYearPricing] = useState<MembershipPricing | null>(null);
   const [nextYearPayment, setNextYearPayment] = useState<MembershipPaymentItem | null>(null);
   const [nextYearPricing, setNextYearPricing] = useState<MembershipPricing | null>(null);
   const [latestFbaSyncAt, setLatestFbaSyncAt] = useState<string | null>(null);
@@ -92,13 +93,15 @@ export function useDashboardData({
 
     Promise.all([
       getMemberMembershipPayment(activeUserId, currentYear),
+      getClubMembershipPricing(currentYear),
       getMemberMembershipPayment(activeUserId, currentYear + 1),
       getClubMembershipPricing(currentYear + 1),
       getActivePublicMembershipPricing(),
       getLatestSuccessfulFbaSyncAt(),
-    ]).then(([curRes, nextRes, nextPricingRes, activePublicRes, fbaSyncAt]) => {
+    ]).then(([curRes, curPricingRes, nextRes, nextPricingRes, activePublicRes, fbaSyncAt]) => {
       if (!isMountedRef.current) return;
       setMemberPayment(curRes.data);
+      setCurrentYearPricing(curPricingRes.data);
       setNextYearPayment(nextRes.data);
       setNextYearPricing(nextPricingRes.data);
       setLatestFbaSyncAt(fbaSyncAt);
@@ -151,6 +154,7 @@ export function useDashboardData({
     setPaymentTargetYear,
     activePublicYear,
     memberPayment,
+    currentYearPricing,
     nextYearPayment,
     nextYearPricing,
     latestFbaSyncAt,

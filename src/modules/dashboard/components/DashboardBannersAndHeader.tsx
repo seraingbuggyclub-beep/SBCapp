@@ -5,14 +5,17 @@ import Link from 'next/link';
 import { AlertTriangle, Lock, MapPin, ShieldCheck, Trophy } from 'lucide-react';
 import SupplementDueBanner from '@/modules/payments/components/SupplementDueBanner';
 import FbaAlertBanner from '@/modules/members/components/FbaAlertBanner';
-import { MemberProfile, MembershipPaymentItem } from '@/types/models';
+import DashboardUnpaidSepaCard from './DashboardUnpaidSepaCard';
+import { MemberProfile, MembershipPaymentItem, MembershipPricing } from '@/types/models';
 
 interface DashboardBannersAndHeaderProps {
   effectiveProfile: MemberProfile | null;
   userEmail: string | null | undefined;
   isPaid: boolean;
   hasAgreements: boolean;
+  currentYear: number;
   memberPayment: MembershipPaymentItem | null;
+  currentYearPricing: MembershipPricing | null;
   latestFbaSyncAt?: string | null;
   onFbaWarningAcknowledged?: () => void;
   onOpenPayment: (forPendingYear: boolean) => void;
@@ -23,11 +26,15 @@ export default function DashboardBannersAndHeader({
   userEmail,
   isPaid,
   hasAgreements,
+  currentYear,
   memberPayment,
+  currentYearPricing,
   latestFbaSyncAt = null,
   onFbaWarningAcknowledged,
   onOpenPayment,
 }: DashboardBannersAndHeaderProps) {
+  const hasPendingCurrent =
+    memberPayment?.status === 'pending' && memberPayment.year === currentYear;
   return (
     <>
       {/* Bannière de blocage si engagements non acceptés */}
@@ -78,26 +85,13 @@ export default function DashboardBannersAndHeader({
         />
       ) : (
         !isPaid && (
-          <div className="p-4 md:p-5 rounded-xl border-2 border-yellow-500/40 bg-yellow-500/10 text-white font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_30px_rgba(234,179,8,0.15)] animate-fade-in">
-            <div className="flex items-start sm:items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5 sm:mt-0" />
-              <div>
-                <strong className="text-yellow-400 font-bold block text-sm font-sans uppercase">
-                  Cotisation Annuelle en Attente
-                </strong>
-                <span className="text-foreground/85 text-xs">
-                  Réglez votre cotisation pour déverrouiller le code cadenas du portail, activer
-                  votre assurance FBA et obtenir votre Pass Pilote actif (QR Code Blanc).
-                </span>
-              </div>
-            </div>
-            <button
-              onClick={() => onOpenPayment(true)}
-              className="px-4 py-2.5 rounded-lg bg-primary text-black font-anybody font-black uppercase text-xs tracking-wider border border-black hover:bg-secondary hover:text-white transition-all sport-skew shadow-[3px_3px_0px_#000] cursor-pointer shrink-0 self-start sm:self-center"
-            >
-              <span className="transform skew-x-8">Régler ma cotisation</span>
-            </button>
-          </div>
+          <DashboardUnpaidSepaCard
+            member={effectiveProfile}
+            year={currentYear}
+            memberPayment={memberPayment}
+            currentYearPricing={currentYearPricing}
+            onOpenPaymentModal={() => onOpenPayment(true)}
+          />
         )
       )}
 
@@ -141,10 +135,10 @@ export default function DashboardBannersAndHeader({
               <ShieldCheck className="w-3 h-3" />
               <span>
                 {isPaid
-                  ? 'Cotisation en ordre'
-                  : effectiveProfile?.payment_status === 'expired'
-                  ? 'Cotisation expirée'
-                  : 'Cotisation en attente'}
+                  ? `Cotisation ${currentYear} en ordre`
+                  : hasPendingCurrent
+                  ? `Cotisation ${currentYear} en attente de réception`
+                  : `Cotisation ${currentYear} non reçue`}
               </span>
             </span>
           </div>

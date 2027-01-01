@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Shield, Maximize2, CheckCircle2, AlertTriangle, Calendar, Trophy } from 'lucide-react';
 import { MemberProfile, MembershipPaymentItem, MembershipPricing } from '@/types/models';
 import { getMemberQrPayload, getMemberQrTheme } from '../utils/qrcode';
+import { resolveMemberSeasonStatus } from '../utils/membership-season';
 import QrCodeModal from './QrCodeModal';
 import PilotPassRenewalBox from './PilotPassRenewalBox';
 
@@ -46,11 +47,14 @@ export default function PilotPassCard({
   if (!member) return null;
 
   const payload = getMemberQrPayload(member.id);
-  const theme = getMemberQrTheme(member.payment_status, {
+  const seasonStatus = resolveMemberSeasonStatus(member, currentYearPayment, currentYear);
+  const isPaidCurrent = seasonStatus.isPaidForCurrentYear;
+  const theme = getMemberQrTheme(isPaidCurrent ? 'paid' : member.payment_status, {
     role: member.role,
     buvetteStatus: member.buvette_status,
+    paymentYear: currentYearPayment?.status === 'paid' ? currentYearPayment.year : null,
+    currentYear,
   });
-  const isPaidCurrent = member.payment_status === 'paid' || member.role === 'admin';
   const fbaInfo = getFbaLabel(isPaidCurrent, currentYearPayment);
 
   return (
@@ -117,7 +121,11 @@ export default function PilotPassCard({
                   Validité
                 </span>
                 <strong className="text-white block text-[11px]">
-                  {isPaidCurrent ? `Saison ${currentYear} • Valide jusqu'au 31/12/${currentYear}` : `Saison ${currentYear} • En attente`}
+                  {isPaidCurrent
+                    ? `Saison ${currentYear} • Valide jusqu'au 31/12/${currentYear}`
+                    : currentYearPayment?.status === 'pending'
+                    ? `Saison ${currentYear} • En attente de réception`
+                    : `Saison ${currentYear} • Paiement non reçu`}
                 </strong>
               </div>
 

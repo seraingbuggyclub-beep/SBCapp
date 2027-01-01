@@ -27,6 +27,7 @@ import { useDashboardData } from '@/modules/dashboard/hooks/useDashboardData';
 import DocumentUpdateBanner from '@/modules/documents/components/DocumentUpdateBanner';
 import AddFamilyMemberModal from '@/modules/members/components/AddFamilyMemberModal';
 import { isMinorAge } from '@/modules/members/utils/age';
+import { resolveMemberSeasonStatus } from '@/modules/members/utils/membership-season';
 import { UserPlus } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -41,10 +42,11 @@ export default function DashboardPage() {
   const { simulatedProfile } = useSimulation();
 
   const effectiveProfile = simulatedProfile || profile;
+  const currentYear = new Date().getFullYear();
   const isSuper = isSuperAdmin(simulatedProfile ? simulatedProfile.email : user?.email || null);
   const isAdminUser = Boolean(isSuper || effectiveProfile?.role === 'admin');
   const access = getProfileAccess(effectiveProfile);
-  const isPaid = Boolean(
+  const hasDashboardAccess = Boolean(
     (effectiveProfile?.role === 'member' && effectiveProfile?.payment_status === 'paid') ||
       isAdminUser ||
       effectiveProfile?.role === 'referent'
@@ -66,9 +68,14 @@ export default function DashboardPage() {
   const dash = useDashboardData({
     activeUserId: user?.id || simulatedProfile?.id,
     isSimulated: Boolean(simulatedProfile),
-    isPaid,
+    isPaid: hasDashboardAccess,
     effectiveProfile,
   });
+
+  const seasonStatus = effectiveProfile
+    ? resolveMemberSeasonStatus(effectiveProfile, dash.memberPayment, currentYear)
+    : null;
+  const isPaidForCurrentYear = Boolean(seasonStatus?.isPaidForCurrentYear);
 
   if (authLoading) {
     return (
@@ -167,9 +174,11 @@ export default function DashboardPage() {
       <DashboardBannersAndHeader
         effectiveProfile={effectiveProfile}
         userEmail={user?.email}
-        isPaid={isPaid}
+        isPaid={isPaidForCurrentYear}
         hasAgreements={hasAgreements}
+        currentYear={currentYear}
         memberPayment={dash.memberPayment}
+        currentYearPricing={dash.currentYearPricing}
         latestFbaSyncAt={dash.latestFbaSyncAt}
         onFbaWarningAcknowledged={refreshAuth}
         onOpenPayment={(forPendingYear) => {
@@ -205,7 +214,7 @@ export default function DashboardPage() {
       </section>
 
       <DashboardWidgetsGrid
-        isPaid={isPaid}
+        isPaid={hasDashboardAccess}
         walletBalance={walletBalance}
         onOpenPayment={() => dash.setPaymentModalOpen(true)}
         onOpenRecharge={() => setRechargeModalOpen(true)}

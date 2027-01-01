@@ -50,6 +50,13 @@ import { TreasuryFbaPendingBanner, FbaAlertPilotItem } from './TreasuryFbaAlertB
 import NewMembersAlertBanner from './NewMembersAlertBanner';
 import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
+import { getReferentSeasonConfirmations } from '../season-actions';
+import SeasonAlertsBanner from './SeasonAlertsBanner';
+import ReferentSeasonActions from './ReferentSeasonActions';
+import {
+  ReferentSeasonConfirmationStatus,
+  resolveMemberSeasonStatus,
+} from '@/modules/members/utils/membership-season';
 import { getLatestFbaSyncRunAdmin } from '@/modules/members/fba/fba-ack-actions';
 import { FBA_STATUS_LABELS, FbaSyncRunSummary, isFbaAlertStatus } from '@/modules/members/fba/fba-schemas';
 import { isVisitorRole } from '@/modules/members/fba/fba-matcher';
@@ -95,22 +102,50 @@ export default function MembersManagementTab({
   const [fbaPendingUserIds, setFbaPendingUserIds] = useState<string[]>([]);
   const [lastFbaSyncRun, setLastFbaSyncRun] = useState<FbaSyncRunSummary | null>(null);
 
+  const currentYear = new Date().getFullYear();
+  const [referentConfirmations, setReferentConfirmations] = useState<
+    Record<string, ReferentSeasonConfirmationStatus>
+  >({});
+
   React.useEffect(() => {
     let active = true;
-    Promise.all([getPilotPaymentsByMemberMap(), getLatestFbaSyncRunAdmin()]).then(([res, syncRun]) => {
+    Promise.all([
+      getPilotPaymentsByMemberMap(),
+      getLatestFbaSyncRunAdmin(),
+      getReferentSeasonConfirmations(currentYear),
+    ]).then(([res, syncRun, refConfirmations]) => {
       if (!active) return;
       setPaymentsByMember(res.byMember);
       setFbaPendingCount(res.fbaPendingCount);
       setFbaPendingUserIds(res.fbaPendingUserIds);
       setLastFbaSyncRun(syncRun);
+      setReferentConfirmations(refConfirmations);
     });
     return () => { active = false; };
-  }, [kpiRefreshKey, members.length]);
+  }, [kpiRefreshKey, members.length, currentYear]);
 
   const realMembers = useMemo(
     () => members.filter((m) => !isSimulatorTestAccount(m)),
     [members]
   );
+
+  const seasonAlerts = useMemo(() => {
+    const unpaidAdmins: MemberProfile[] = [];
+    const pendingReferents: MemberProfile[] = [];
+
+    for (const m of realMembers) {
+      const s = resolveMemberSeasonStatus(
+        m,
+        paymentsByMember[m.id],
+        currentYear,
+        referentConfirmations[m.id]
+      );
+      if (s.needsAdminRegularizationReminder) unpaidAdmins.push(m);
+      if (s.needsReferentConfirmation) pendingReferents.push(m);
+    }
+
+    return { unpaidAdmins, pendingReferents };
+  }, [realMembers, paymentsByMember, referentConfirmations, currentYear]);
 
   const fbaAlertSummary = useMemo(() => {
     let missingCount = 0;
@@ -327,6 +362,15 @@ export default function MembersManagementTab({
   return (
     <div className="space-y-6">
       <NewMembersAlertBanner />
+      <SeasonAlertsBanner
+        seasonYear={currentYear}
+        unpaidAdmins={seasonAlerts.unpaidAdmins}
+        pendingReferents={seasonAlerts.pendingReferents}
+        onSelectMemberName={(name) => {
+          setRoleFilter('all');
+          setSearchQuery(name);
+        }}
+      />
       <TreasuryFbaPendingBanner
         count={fbaPendingCount}
         missingCount={fbaAlertSummary.missingCount}
@@ -438,6 +482,8 @@ export default function MembersManagementTab({
               member={member}
               allMembers={members}
               payment={paymentsByMember[member.id]}
+              currentYear={currentYear}
+              referentConfirmation={referentConfirmations[member.id]}
               currentUserId={currentUserId}
               isSuperAdmin={isSuperAdmin}
               canEditMembers={canEditMembers}
@@ -542,64 +588,105 @@ export default function MembersManagementTab({
 
                     {/* Statut de Cotisation & Buvette */}
                     <td className="px-5 py-3.5 space-y-1.5">
-                      {member.payment_status === 'paid' ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30">
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>
-                              {paymentsByMember[member.id]?.status === 'paid' && paymentsByMember[member.id]?.year
-                                ? `En ordre (${paymentsByMember[member.id].year})`
-                                : 'En ordre'}
-                            </span>
-                          </span>
-                          {canEditMembers && (
-                            <button
-                              type="button"
-                              onClick={() => setPaymentModalMember(member)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] font-bold text-foreground/70 hover:text-primary cursor-pointer"
-                              title="Créer ou vérifier l'écriture comptable liée (anti-doublon)"
-                            >
-                              <Receipt className="w-2.5 h-2.5" />
-                              <span>Mettre à jour le paiement</span>
-                            </button>
-                          )}
-                        </div>
-                      ) : (() => {
-                        const hasPendingPayment = paymentsByMember[member.id]?.status === 'pending';
-                        const isExpired = member.payment_status === 'expired';
+                      {(() => {
+                        const payment = paymentsByMember[member.id];
+                        const seasonStatus = resolveMemberSeasonStatus(
+                          member,
+                          payment,
+                          currentYear,
+                          referentConfirmations[member.id]
+                        );
+                        const hasPendingPayment = payment?.status === 'pending';
                         const isMemberOrAnnual = member.membership_choice === 'annual' || member.role === 'member';
 
                         return (
-                          <button
-                            type="button"
-                            onClick={() => setPaymentModalMember(member)}
-                            disabled={!canEditMembers}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border cursor-pointer transition-all hover:scale-105 disabled:opacity-50 ${
-                              isExpired
-                                ? 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25'
-                                : hasPendingPayment
-                                ? 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/25'
-                                : 'bg-surface text-foreground/70 border-[#353535] hover:bg-surface-high hover:text-white'
-                            }`}
-                            title={
-                              hasPendingPayment
-                                ? 'Demande soumise via le tunnel de paiement - cliquer pour valider'
-                                : 'Action manuelle : enregistrer un paiement ou passer le compte membre'
-                            }
-                          >
-                            {isExpired ? (
-                              <XCircle className="w-3 h-3" />
-                            ) : hasPendingPayment ? (
-                              <AlertTriangle className="w-3 h-3" />
-                            ) : null}
-                            <span>
-                              {hasPendingPayment
-                                ? 'Valider paiement'
-                                : isMemberOrAnnual
-                                ? 'Enregistrer paiement'
-                                : 'Passer membre'}
-                            </span>
-                          </button>
+                          <div className="space-y-1.5">
+                            {seasonStatus.isPaidForCurrentYear ? (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>{seasonStatus.label}</span>
+                                </span>
+                                {canEditMembers && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPaymentModalMember(member)}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] font-bold text-foreground/70 hover:text-primary cursor-pointer"
+                                    title="Créer ou vérifier l'écriture comptable liée (anti-doublon)"
+                                  >
+                                    <Receipt className="w-2.5 h-2.5" />
+                                    <span>Mettre à jour le paiement</span>
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${
+                                    seasonStatus.kind === 'legacy_unverified' || seasonStatus.kind === 'referent_grace'
+                                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                      : seasonStatus.kind === 'expired' || seasonStatus.kind === 'expired_prev'
+                                      ? 'bg-secondary/15 text-secondary border-secondary/30'
+                                      : seasonStatus.kind === 'pending'
+                                      ? 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30'
+                                      : 'bg-surface text-foreground/70 border-[#353535]'
+                                  }`}
+                                >
+                                  {seasonStatus.kind === 'expired' || seasonStatus.kind === 'expired_prev' ? (
+                                    <XCircle className="w-3 h-3" />
+                                  ) : seasonStatus.kind === 'pending' ||
+                                    seasonStatus.kind === 'legacy_unverified' ||
+                                    seasonStatus.kind === 'referent_grace' ? (
+                                    <AlertTriangle className="w-3 h-3" />
+                                  ) : null}
+                                  <span>{seasonStatus.label}</span>
+                                </span>
+                                {canEditMembers && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPaymentModalMember(member)}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface hover:bg-surface-high border border-[#353535] text-[10px] font-bold text-foreground/80 hover:text-primary cursor-pointer"
+                                    title={
+                                      hasPendingPayment
+                                        ? 'Demande soumise via le tunnel de paiement - cliquer pour valider'
+                                        : 'Action manuelle : enregistrer un paiement'
+                                    }
+                                  >
+                                    <Receipt className="w-2.5 h-2.5" />
+                                    <span>
+                                      {hasPendingPayment
+                                        ? 'Valider paiement'
+                                        : isMemberOrAnnual || member.role === 'admin' || member.role === 'referent'
+                                        ? 'Enregistrer paiement'
+                                        : 'Passer membre'}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {seasonStatus.needsAdminRegularizationReminder && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border bg-amber-500/15 text-amber-300 border-amber-500/35">
+                                <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                                <span>Cotisation {currentYear} à régulariser</span>
+                              </span>
+                            )}
+
+                            {seasonStatus.needsReferentConfirmation && (
+                              <ReferentSeasonActions
+                                member={member}
+                                seasonYear={currentYear}
+                                canEdit={canEditMembers}
+                                onSuccess={(text) => {
+                                  setActionSuccess(text);
+                                  setKpiRefreshKey((k) => k + 1);
+                                  if (onRefreshMembers) onRefreshMembers();
+                                  setTimeout(() => setActionSuccess(''), 4000);
+                                }}
+                                onError={(text) => setActionError(text)}
+                              />
+                            )}
+                          </div>
                         );
                       })()}
 
@@ -719,9 +806,12 @@ export default function MembersManagementTab({
                     <td className="px-5 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {(() => {
+                          const payment = paymentsByMember[member.id];
                           const qrTheme = getMemberQrTheme(member.payment_status, {
                             role: member.role,
                             buvetteStatus: member.buvette_status,
+                            paymentYear: payment?.status === 'paid' ? payment.year : null,
+                            currentYear,
                           });
                           return (
                             <button
@@ -813,9 +903,12 @@ export default function MembersManagementTab({
 
             {/* QR Code Card inside details modal */}
             {(() => {
+              const selectedPayment = paymentsByMember[selectedMember.id];
               const theme = getMemberQrTheme(selectedMember.payment_status, {
                 role: selectedMember.role,
                 buvetteStatus: selectedMember.buvette_status,
+                paymentYear: selectedPayment?.status === 'paid' ? selectedPayment.year : null,
+                currentYear,
               });
               const payload = getMemberQrPayload(selectedMember.id);
 

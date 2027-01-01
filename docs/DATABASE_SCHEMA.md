@@ -372,3 +372,23 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - `event_title_id`, `changed_by`, `changed_by_name`, `reason` (min. 3 car.), `changes` (`jsonb` `{ champ: { before, after } }`), `created_at`.
    - RLS stricte : `SELECT` admin ou `can_edit_race_rules()` (zéro accès `anon`), `INSERT` `can_edit_race_rules()`, `UPDATE`/`DELETE` réservés à `is_sbc_admin()`.
    - Lecture publique uniquement des sessions `status = 'publie'` ; écriture réservée à `public.can_manage_race_results()`.
+
+---
+
+## 24. Bascule annuelle de saison & confirmation référents (`supabase/migration_season_rollover.sql`)
+
+1. **Source de vérité annuelle :** un pilote est « en ordre pour la saison `Y` » uniquement si une ligne `public.membership_payments` existe avec `year = Y` et `status = 'paid'`. `sbc_members.payment_status` reste un miroir synchronisé.
+2. **Table d'audit `public.membership_season_rollover_logs` :**
+   - Colonnes : `id`, `season_year`, `member_id` (`ON DELETE SET NULL`), `previous_role`, `new_role`, `previous_payment_status`, `new_payment_status`, `reason`, `executed_at`.
+   - RLS stricte : `SELECT` réservé à `public.is_sbc_admin()` (insertion uniquement via RPC `SECURITY DEFINER` / action admin).
+3. **Table `public.membership_referent_confirmations` :**
+   - Colonnes : `id`, `member_id` (`ON DELETE CASCADE`), `season_year`, `status` (`'confirmed' | 'revoked'`), `confirmed_by` (`ON DELETE SET NULL`), `confirmed_at`, `UNIQUE(member_id, season_year)`.
+   - RLS stricte : `FOR ALL` réservé à `public.is_sbc_admin()`.
+4. **Helper `public.is_simulator_test_member(p_email, p_license, p_fba_license)` :** miroir SQL de `isSimulatorTestAccount()` (`test.*@sbc.com`, `SBC-DAILY`, `SBC-MEMBER`, `SBC-REFERENT`, `SBC-VISITOR`).
+5. **RPC idempotente `public.sbc_rollover_membership_season(p_target_year, p_dry_run)` :**
+   - Exécutable uniquement par le système (`pg_cron`, `auth.uid() IS NULL`) ou un admin (`public.is_sbc_admin()`).
+   - Bascule strictement les `role = 'member'` non payés (hors comptes simulateur) vers `role = 'visitor'`, `payment_status = 'pending'` (si demande `Y` en attente) ou `'expired'`.
+   - Ne modifie **jamais** `buvette_status`, `wallet_balance`, `tab_balance`, les `referent`, ni les `admin`.
+   - Journalise chaque bascule dans `public.membership_season_rollover_logs`.
+6. **Planification `pg_cron` :** job `sbc-annual-season-rollover` (`5 23 31 12 *` UTC = 01/01 à `00:05` `Europe/Brussels`).
+7. **Modèle d'e-mail :** seed idempotent `referent_season_confirmation` dans `public.email_templates` (demande de reconduction du rôle référent et rappel de restitution des clés/accès en cas d'arrêt).

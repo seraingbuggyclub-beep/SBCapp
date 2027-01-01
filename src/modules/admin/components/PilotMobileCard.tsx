@@ -19,14 +19,21 @@ import {
   UserRole,
 } from '@/types/models';
 import { getMemberQrTheme } from '@/modules/members/utils/qrcode';
+import {
+  ReferentSeasonConfirmationStatus,
+  resolveMemberSeasonStatus,
+} from '@/modules/members/utils/membership-season';
 import MemberFbaCell from './MemberFbaCell';
 import PilotTreasuryActions from './PilotTreasuryActions';
+import ReferentSeasonActions from './ReferentSeasonActions';
 import { PermissionsMatrix } from './PermissionsMatrix';
 
 interface PilotMobileCardProps {
   member: MemberProfile;
   allMembers: MemberProfile[];
   payment?: MembershipPaymentItem;
+  currentYear: number;
+  referentConfirmation?: ReferentSeasonConfirmationStatus | null;
   currentUserId?: string;
   isSuperAdmin: boolean;
   canEditMembers: boolean;
@@ -55,6 +62,8 @@ export default function PilotMobileCard({
   member,
   allMembers,
   payment,
+  currentYear,
+  referentConfirmation,
   currentUserId,
   isSuperAdmin,
   canEditMembers,
@@ -78,13 +87,16 @@ export default function PilotMobileCard({
   onSelectMember,
   onOpenBlacklistModal,
 }: PilotMobileCardProps) {
-  const isPaid = member.payment_status === 'paid';
+  const seasonStatus = resolveMemberSeasonStatus(member, payment, currentYear, referentConfirmation);
+  const isPaid = seasonStatus.isPaidForCurrentYear;
   const hasPendingPayment = payment?.status === 'pending';
-  const isExpired = member.payment_status === 'expired';
+  const isExpired = seasonStatus.kind === 'expired' || seasonStatus.kind === 'expired_prev';
   const isMemberOrAnnual = member.membership_choice === 'annual' || member.role === 'member';
   const qrTheme = getMemberQrTheme(member.payment_status, {
     role: member.role,
     buvetteStatus: member.buvette_status,
+    paymentYear: payment?.status === 'paid' ? payment.year : null,
+    currentYear,
   });
 
   const primaryMember = member.primary_member_id
@@ -113,25 +125,46 @@ export default function PilotMobileCard({
         {isPaid ? (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border bg-success/15 text-success border-success/30 shrink-0">
             <CheckCircle2 className="w-3 h-3 shrink-0" />
-            <span>
-              {payment?.status === 'paid' && payment.year ? `En ordre (${payment.year})` : 'En ordre'}
-            </span>
+            <span>{seasonStatus.label}</span>
           </span>
         ) : (
           <span
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border shrink-0 ${
-              isExpired
+              seasonStatus.kind === 'legacy_unverified' || seasonStatus.kind === 'referent_grace'
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                : isExpired
                 ? 'bg-secondary/15 text-secondary border-secondary/30'
                 : hasPendingPayment
                 ? 'bg-yellow-500/15 text-yellow-500 border-yellow-500/30'
                 : 'bg-background text-foreground/70 border-[#353535]'
             }`}
           >
-            {isExpired ? <XCircle className="w-3 h-3 shrink-0" /> : hasPendingPayment ? <AlertTriangle className="w-3 h-3 shrink-0" /> : null}
-            <span>{isExpired ? 'Expirée' : hasPendingPayment ? 'En attente' : 'Non payé'}</span>
+            {isExpired ? (
+              <XCircle className="w-3 h-3 shrink-0" />
+            ) : hasPendingPayment || seasonStatus.kind === 'legacy_unverified' || seasonStatus.kind === 'referent_grace' ? (
+              <AlertTriangle className="w-3 h-3 shrink-0" />
+            ) : null}
+            <span>{seasonStatus.label}</span>
           </span>
         )}
       </div>
+
+      {seasonStatus.needsAdminRegularizationReminder && (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border bg-amber-500/15 text-amber-300 border-amber-500/35">
+          <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+          <span>Cotisation {currentYear} à régulariser</span>
+        </span>
+      )}
+
+      {seasonStatus.needsReferentConfirmation && (
+        <ReferentSeasonActions
+          member={member}
+          seasonYear={currentYear}
+          canEdit={canEditMembers}
+          onSuccess={onTreasurySuccess}
+          onError={onTreasuryError}
+        />
+      )}
 
       {(member.guardian_name || member.primary_member_id) && (
         <div className="flex flex-wrap gap-1.5">

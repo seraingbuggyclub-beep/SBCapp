@@ -79,7 +79,14 @@ flowchart LR
   `sbc_club_config`, `sbc_members`, `sbc_presence`, `sbc_events`, `sbc_event_registrations`, `sbc_announcements`, `tracks`, `sbc_membership_pricing`, `membership_payments`, `bar_categories`, `bar_items`, `bar_sessions`, `bar_orders`, `bar_order_items`, `bar_stock_movements`, `bar_account_movements` *(Lot 1)*, `accounting_transactions`, `fba_attendances`, `gdpr_processing_register`, `email_logs`, `gdpr_consent_logs`, `sbc_asbl_general_assemblies`, `sbc_asbl_ag_resolutions`, `sbc_asbl_ag_signatures`, `blacklist`, `member_assigned_keys`, `sbc_feedbacks`, `sbc_feedback_votes`, `work_sessions`, `work_session_volunteers`.
 - **Enums :** `public.sbc_role` *(altéré mais jamais créé dans les `.sql`)*, `feedback_type`, `feedback_status`, `feedback_severity`.
 - **Storage :** bucket public `bar-images` (`migration_bar_storage.sql`, restreint à JPEG/PNG/WebP par `migration_lot1_buvette_security.sql`).
-- **Tâche cron (`pg_cron`) :** `sbc-daily-reset-22h` (`0 20 * * *` UTC → `sbc_reset_daily_presences()`, remplace `sbc-daily-reset`).
+- **Tâches cron (`pg_cron`) :**
+  - `sbc-daily-reset-midnight` (`5 23 * * *` UTC → `sbc_reset_daily_presences()`).
+  - `sbc-monthly-fba-sync` (`0 4 1 * *` UTC → `/api/cron/fba-sync`).
+  - `sbc-annual-season-rollover` (`5 23 31 12 *` UTC = 01/01 `00:05` `Europe/Brussels` → `sbc_rollover_membership_season()`, `migration_season_rollover.sql`, bascule uniquement les `member` non payés en `visitor` sans toucher à la buvette, aux `referent` ni aux `admin`, journalisée dans `membership_season_rollover_logs`).
+- **Module bascule saisonnière (`src/modules/members/utils/membership-season.ts`, `src/modules/admin/season-actions.ts`) :**
+  - `resolveMemberSeasonStatus()` : source de vérité annuelle basée sur `membership_payments` (`En ordre (YYYY)`, `Expiré (YYYY-1)`, `Tampon (YYYY-1)`, `À régulariser (YYYY)`).
+  - `getReferentSeasonConfirmations()`, `confirmReferentForSeason()`, `revokeReferentToVisitor()` (table `membership_referent_confirmations`, e-mail modèle `referent_season_confirmation` via `EmailPreviewModal`).
+  - Composants admin dédiés : `SeasonAlertsBanner.tsx` (rappel admins non payés & référents en tampon), `ReferentSeasonActions.tsx`.
 - **RPC PostgreSQL (15 fonctions, dont 3 fonctions trigger) :**
   `sbc_reset_daily_presences`, `is_sbc_admin`, `sbc_protect_sensitive_member_columns` (trigger, *Lot 5 : protège `referent_contract_*` et `membership_choice`*), `sign_referent_contract` *(Lot 5, `SECURITY DEFINER`)*, `validate_membership_payment_atomic` *(Lot 6, règle N+1 + idempotence `entry_key`)*, `validate_event_registration_atomic` *(Lot 6)*, `close_bar_session_atomic` *(Lot 6, exclut `AJUSTEMENT`/`REPRISE_SOLDE`)*, `get_club_lock_code`, `get_public_track_presence` *(Lot 5 : `license_number` retiré)*, `unsubscribe_by_token`, `submit_bar_self_service_order`, `create_bar_pos_order` *(Lot 1, transactionnelle)*, `handle_new_user` (trigger), `check_blacklist_status`, `update_feedback_votes_count` (trigger). *(`sbc_verify_lock_code` supprimée Lot 5.)*
 - **Triggers (3) :**

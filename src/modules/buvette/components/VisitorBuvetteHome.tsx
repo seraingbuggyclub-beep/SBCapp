@@ -3,15 +3,20 @@
 import React from 'react';
 import Link from 'next/link';
 import { Coffee, Wallet, CreditCard, Trophy, ArrowUpCircle, ShieldAlert, CheckCircle2, Clock } from 'lucide-react';
-import { MemberProfile } from '@/types/models';
+import { MemberProfile, MembershipPaymentItem } from '@/types/models';
 import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
 import MemberPrivacyCenter from '@/modules/gdpr/components/MemberPrivacyCenter';
+import BecomeMemberBanner from '@/modules/payments/components/BecomeMemberBanner';
+import PendingMembershipBanner from '@/modules/payments/components/PendingMembershipBanner';
 import { formatCurrency } from '@/lib/utils/formatters';
 import { computeNetBarBalance, formatNetBarBalance } from '../utils/balance';
 
 interface VisitorBuvetteHomeProps {
   member: MemberProfile;
   isDailyMember: boolean;
+  currentYear?: number;
+  currentYearPayment?: MembershipPaymentItem | null;
+  onOpenPayment?: () => void;
   onOpenRecharge: () => void;
   onOpenUpgrade: () => void;
   onProfileUpdated: () => void | Promise<void>;
@@ -20,11 +25,16 @@ interface VisitorBuvetteHomeProps {
 export default function VisitorBuvetteHome({
   member,
   isDailyMember,
+  currentYear = new Date().getFullYear(),
+  currentYearPayment = null,
+  onOpenPayment,
   onOpenRecharge,
   onOpenUpgrade,
   onProfileUpdated,
 }: VisitorBuvetteHomeProps) {
   const isBuvetteActive = member.buvette_status === 'active';
+  const isPaidCurrent = currentYearPayment?.status === 'paid' && currentYearPayment.year === currentYear;
+  const isPendingCurrent = currentYearPayment?.status === 'pending' && currentYearPayment.year === currentYear;
   const balance = computeNetBarBalance(member.wallet_balance, member.tab_balance);
 
   return (
@@ -62,6 +72,20 @@ export default function VisitorBuvetteHome({
           </p>
         </div>
       )}
+
+      {isPendingCurrent ? (
+        <PendingMembershipBanner
+          year={currentYear}
+          onOpenPayment={onOpenPayment}
+          onCancelled={onProfileUpdated}
+        />
+      ) : !isPaidCurrent ? (
+        <BecomeMemberBanner
+          year={currentYear}
+          isAuthenticated={true}
+          onOpenPayment={onOpenPayment || onOpenUpgrade}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <MemberQrCodeCard member={member} />

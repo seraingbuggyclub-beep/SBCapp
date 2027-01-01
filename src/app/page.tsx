@@ -16,6 +16,8 @@ import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
 import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
 import MembershipPromoBanner from '@/modules/payments/components/MembershipPromoBanner';
+import BecomeMemberBanner from '@/modules/payments/components/BecomeMemberBanner';
+import PendingMembershipBanner from '@/modules/payments/components/PendingMembershipBanner';
 import { getHomePodiumSlides } from '@/modules/podium/actions/podium-public-actions';
 import HomePodiumCarousel from '@/modules/podium/components/HomePodiumCarousel';
 
@@ -46,20 +48,26 @@ export default async function LandingPage() {
   const nextYear = currentYear + 1;
 
   let profile = null;
+  let currentYearPayment = null;
   let nextYearPricing = null;
   let nextYearPayment = null;
 
   if (user) {
-    const [profileRes, nextPricingRes, nextPaymentRes] = await Promise.all([
+    const [profileRes, curPaymentRes, nextPricingRes, nextPaymentRes] = await Promise.all([
       supabase.from('sbc_members').select('*').eq('id', user.id).single(),
+      getMemberMembershipPayment(user.id, currentYear),
       getClubMembershipPricing(nextYear),
       getMemberMembershipPayment(user.id, nextYear),
     ]);
 
     profile = profileRes.data;
+    currentYearPayment = curPaymentRes.data;
     nextYearPricing = nextPricingRes.data;
     nextYearPayment = nextPaymentRes.data;
   }
+
+  const isPaidCurrentYear = currentYearPayment?.status === 'paid';
+  const isPendingCurrentYear = currentYearPayment?.status === 'pending';
 
   return (
     <div className="w-full min-h-screen bg-background relative flex flex-col pb-16">
@@ -158,15 +166,20 @@ export default async function LandingPage() {
           </section>
         )}
 
-        {/* Encart Devenir Membre (visiteurs ou membres en attente) */}
-        {(!profile || profile.payment_status !== 'paid') && (
-          <MembershipPromoBanner
-            year={pricing.year}
-            priceWithFba={pricing.price_with_fba}
-            priceWithoutFba={pricing.price_without_fba}
-            isPreregistration={isPreregistration}
-          />
-        )}
+        {/* Encart Devenir Membre / Demande en attente (basé sur membership_payments currentYear) */}
+        {isPendingCurrentYear ? (
+          <PendingMembershipBanner year={currentYear} />
+        ) : !isPaidCurrentYear ? (
+          <>
+            <BecomeMemberBanner year={currentYear} isAuthenticated={Boolean(user)} />
+            <MembershipPromoBanner
+              year={pricing.year}
+              priceWithFba={pricing.price_with_fba}
+              priceWithoutFba={pricing.price_without_fba}
+              isPreregistration={isPreregistration}
+            />
+          </>
+        ) : null}
 
         {/* Pilote Pass & Pilotes en Piste (Grille 50/50) */}
         <section className={profile ? "grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch" : "max-w-3xl mx-auto"}>

@@ -113,6 +113,12 @@ export default function DashboardPage() {
         <VisitorBuvetteHome
           member={effectiveProfile}
           isDailyMember={access.isDailyMember}
+          currentYear={currentYear}
+          currentYearPayment={dash.memberPayment}
+          onOpenPayment={() => {
+            dash.setPaymentTargetYear(currentYear);
+            dash.setPaymentModalOpen(true);
+          }}
           onOpenRecharge={() => setRechargeModalOpen(true)}
           onOpenUpgrade={() => setUpgradeModalOpen(true)}
           onProfileUpdated={refreshAuth}
@@ -181,6 +187,7 @@ export default function DashboardPage() {
         currentYearPricing={dash.currentYearPricing}
         latestFbaSyncAt={dash.latestFbaSyncAt}
         onFbaWarningAcknowledged={refreshAuth}
+        onPaymentCancelled={refreshAuth}
         onOpenPayment={(forPendingYear) => {
           if (forPendingYear) {
             dash.setPaymentTargetYear(

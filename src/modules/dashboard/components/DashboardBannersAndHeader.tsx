@@ -6,6 +6,7 @@ import { AlertTriangle, Lock, MapPin, ShieldCheck, Trophy } from 'lucide-react';
 import SupplementDueBanner from '@/modules/payments/components/SupplementDueBanner';
 import FbaAlertBanner from '@/modules/members/components/FbaAlertBanner';
 import DashboardUnpaidSepaCard from './DashboardUnpaidSepaCard';
+import PendingMembershipBanner from '@/modules/payments/components/PendingMembershipBanner';
 import { MemberProfile, MembershipPaymentItem, MembershipPricing } from '@/types/models';
 
 interface DashboardBannersAndHeaderProps {
@@ -18,6 +19,7 @@ interface DashboardBannersAndHeaderProps {
   currentYearPricing: MembershipPricing | null;
   latestFbaSyncAt?: string | null;
   onFbaWarningAcknowledged?: () => void;
+  onPaymentCancelled?: () => void | Promise<void>;
   onOpenPayment: (forPendingYear: boolean) => void;
 }
 
@@ -31,6 +33,7 @@ export default function DashboardBannersAndHeader({
   currentYearPricing,
   latestFbaSyncAt = null,
   onFbaWarningAcknowledged,
+  onPaymentCancelled,
   onOpenPayment,
 }: DashboardBannersAndHeaderProps) {
   const hasPendingCurrent =
@@ -85,13 +88,22 @@ export default function DashboardBannersAndHeader({
         />
       ) : (
         !isPaid && (
-          <DashboardUnpaidSepaCard
-            member={effectiveProfile}
-            year={currentYear}
-            memberPayment={memberPayment}
-            currentYearPricing={currentYearPricing}
-            onOpenPaymentModal={() => onOpenPayment(true)}
-          />
+          <div className="space-y-4">
+            {hasPendingCurrent && (
+              <PendingMembershipBanner
+                year={currentYear}
+                onOpenPayment={() => onOpenPayment(true)}
+                onCancelled={onPaymentCancelled}
+              />
+            )}
+            <DashboardUnpaidSepaCard
+              member={effectiveProfile}
+              year={currentYear}
+              memberPayment={memberPayment}
+              currentYearPricing={currentYearPricing}
+              onOpenPaymentModal={() => onOpenPayment(true)}
+            />
+          </div>
         )
       )}
 

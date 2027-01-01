@@ -26,7 +26,8 @@ export function generateSepaQrPayload({
   const cleanComm = communication.substring(0, 140);
   const cleanBic = bic.replace(/\s+/g, '').toUpperCase();
 
-  // Specification officielle EPC069-08 Quick Response Code Guidelines
+  // Specification officielle EPC069-12 Quick Response Code Guidelines
+  // Sans ligne 12 vide pour éviter le '\n' final superflu sur certains parseurs bancaires belges
   return [
     'BCD',
     '002',
@@ -39,6 +40,5 @@ export function generateSepaQrPayload({
     '',
     '',
     cleanComm,
-    '',
   ].join('\n');
 }

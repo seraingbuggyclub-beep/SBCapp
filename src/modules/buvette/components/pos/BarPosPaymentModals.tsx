@@ -1,10 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Banknote, QrCode, X } from 'lucide-react';
+import { AlertCircle, Banknote, QrCode, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import ModalPortal from '@/components/ui/ModalPortal';
 import { BarPaymentMethod } from '@/types/models';
+import { useClubSettings } from '@/hooks/useClubSettings';
+import { hasValidBankDetails } from '@/modules/admin/settings-schema';
+import { generateSepaQrPayload } from '@/modules/payments/utils/sepa-qr';
 
 interface BarPosPaymentModalsProps {
   cashModalOpen: boolean;
@@ -31,6 +34,17 @@ export default function BarPosPaymentModals({
   checkoutLoading,
   onCheckout,
 }: BarPosPaymentModalsProps) {
+  const { settings } = useClubSettings();
+  const hasBankDetails = hasValidBankDetails(settings);
+  const sepaPayload = hasBankDetails
+    ? generateSepaQrPayload({
+        beneficiaryName: settings.club_name,
+        iban: settings.bank_iban,
+        amount: cartTotal,
+        communication: 'Buvette SBC',
+      })
+    : '';
+
   return (
     <>
       {cashModalOpen && (
@@ -113,7 +127,7 @@ export default function BarPosPaymentModals({
               <div className="flex items-center gap-2 text-pink-400">
                 <QrCode className="w-5 h-5" />
                 <strong className="font-anybody font-bold uppercase text-white text-sm">
-                  Paiement Payconiq / Scan
+                  Paiement QR SEPA / Scan
                 </strong>
               </div>
               <button onClick={onClosePayconiqModal} className="text-foreground/40 hover:text-white">
@@ -121,21 +135,30 @@ export default function BarPosPaymentModals({
               </button>
             </div>
 
-            <div className="flex flex-col items-center justify-center p-4 bg-white rounded-xl">
-              <QRCodeSVG
-                value={`https://payconiq.com/pay?club=sbc&amount=${cartTotal.toFixed(2)}`}
-                size={160}
-                level="M"
-                fgColor="#000000"
-                bgColor="#FFFFFF"
-              />
-              <span className="text-xs font-mono font-bold text-black mt-2">
-                Montant : {cartTotal.toFixed(2)} €
-              </span>
-            </div>
+            {sepaPayload ? (
+              <div className="flex flex-col items-center justify-center p-4 bg-white rounded-xl">
+                <QRCodeSVG
+                  value={sepaPayload}
+                  size={160}
+                  level="M"
+                  fgColor="#000000"
+                  bgColor="#FFFFFF"
+                />
+                <span className="text-xs font-mono font-bold text-black mt-2">
+                  Montant : {cartTotal.toFixed(2)} €
+                </span>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-secondary/15 border border-secondary/40 text-secondary text-xs font-mono flex items-center gap-2 text-left">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  IBAN du club manquant ou invalide. Vérifiez les paramètres bancaires dans l&apos;administration.
+                </span>
+              </div>
+            )}
 
             <p className="text-[11px] font-mono text-foreground/60 leading-tight">
-              Faites scanner ce code au client avec son application bancaire ou Payconiq.
+              Faites scanner ce QR code depuis l&apos;application bancaire du client (rubrique virement / QR SEPA).
             </p>
 
             <div className="pt-2 flex justify-end gap-2">

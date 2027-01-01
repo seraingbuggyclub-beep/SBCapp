@@ -19,6 +19,7 @@ interface PurchaseFormProps {
 
 export default function PurchaseForm({ isAdmin, registers, onCreated }: PurchaseFormProps) {
   const todayIso = new Date().toISOString().split('T')[0];
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [purchaseDate, setPurchaseDate] = useState(todayIso);
@@ -103,6 +104,7 @@ export default function PurchaseForm({ isAdmin, registers, onCreated }: Purchase
       setSelectedFile(null);
       setCommitteeAck(false);
       setInvoiceAck(false);
+      if (cameraInputRef.current) cameraInputRef.current.value = '';
       if (fileInputRef.current) fileInputRef.current.value = '';
 
       setSuccessMsg(
@@ -238,39 +240,52 @@ export default function PurchaseForm({ isAdmin, registers, onCreated }: Purchase
       )}
 
       {/* Upload justificatif obligatoire */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <span className="text-[10px] uppercase text-foreground/60 block">
           Pièce justificative (photo ticket ou facture PDF, max 10 Mo) *
         </span>
         <input
-          ref={fileInputRef}
+          ref={cameraInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
+          accept="image/*"
+          capture="environment"
           onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
           className="hidden"
-          id="purchase-receipt-input"
+          id="purchase-receipt-camera"
         />
-        <label
-          htmlFor="purchase-receipt-input"
-          className={`flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 rounded-lg border-2 border-dashed cursor-pointer transition-colors ${
-            selectedFile
-              ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-              : 'border-[#444] bg-background hover:border-primary text-foreground/75'
-          }`}
-        >
-          {selectedFile ? (
-            <>
-              <FileText className="w-4 h-4 shrink-0" />
-              <span className="truncate font-bold">{selectedFile.name}</span>
-            </>
-          ) : (
-            <>
-              <Camera className="w-4 h-4 shrink-0 text-primary" />
-              <Upload className="w-4 h-4 shrink-0 text-primary" />
-              <span>Prendre une photo ou joindre un PDF</span>
-            </>
-          )}
-        </label>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*,application/pdf"
+          onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+          className="hidden"
+          id="purchase-receipt-file"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label
+            htmlFor="purchase-receipt-camera"
+            className="flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-lg border border-primary/45 bg-primary/10 hover:bg-primary/20 text-primary font-bold cursor-pointer transition-colors"
+          >
+            <Camera className="w-4 h-4 shrink-0" />
+            <span>Prendre une photo</span>
+          </label>
+
+          <label
+            htmlFor="purchase-receipt-file"
+            className="flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-lg border border-[#444] bg-background hover:border-primary text-foreground/85 hover:text-white font-bold cursor-pointer transition-colors"
+          >
+            <Upload className="w-4 h-4 shrink-0 text-primary" />
+            <span>Joindre un fichier (PDF / image)</span>
+          </label>
+        </div>
+
+        {selectedFile && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-emerald-500/45 bg-emerald-500/10 text-emerald-300">
+            <FileText className="w-4 h-4 shrink-0" />
+            <span className="truncate font-bold">{selectedFile.name}</span>
+          </div>
+        )}
       </div>
 
       {/* Cases obligatoires pour référents */}

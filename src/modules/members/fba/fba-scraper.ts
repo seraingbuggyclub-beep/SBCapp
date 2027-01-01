@@ -9,7 +9,15 @@ const FBA_LEDEN_URL = 'https://fba-rc.be/fr/leden/';
 const FBA_CACHE_TTL_MS = 30 * 60 * 1000;
 const FBA_FETCH_TIMEOUT_MS = 25_000;
 export const FBA_MIN_REGISTRY_SIZE = 100;
+export const FBA_EARLY_SEASON_MIN_REGISTRY_SIZE = 1;
 export const FBA_MAX_DROP_RATIO = 0.3;
+
+export function getEffectiveMinRegistrySize(date: Date = new Date()): number {
+  const month = date.getMonth(); // 0 = janvier, 1 = février
+  return month === 0 || month === 1
+    ? FBA_EARLY_SEASON_MIN_REGISTRY_SIZE
+    : FBA_MIN_REGISTRY_SIZE;
+}
 
 const FBA_UNAVAILABLE_MSG =
   'Registre fba-rc.be temporairement indisponible ou délai dépassé. Aucun statut modifié.';
@@ -160,11 +168,12 @@ export async function fetchFbaRegistrySnapshot(
     }
 
     const members = parseMembersFromListingHtml(html);
-    if (members.length < FBA_MIN_REGISTRY_SIZE) {
+    const minRegistrySize = getEffectiveMinRegistrySize();
+    if (members.length < minRegistrySize) {
       return {
         members,
         clubs: [],
-        error: `Scan FBA interrompu : seulement ${members.length} membre(s) reçu(s) (seuil minimal ${FBA_MIN_REGISTRY_SIZE}).`,
+        error: `Scan FBA interrompu : seulement ${members.length} membre(s) reçu(s) (seuil minimal ${minRegistrySize}).`,
       };
     }
 

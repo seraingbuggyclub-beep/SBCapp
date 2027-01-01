@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle2, Calendar, AlertCircle, Banknote } from 'lucide-react';
+import { X, CheckCircle2, Calendar, AlertCircle, Banknote, QrCode } from 'lucide-react';
 import ModalPortal from '@/components/ui/ModalPortal';
+import PilotSepaQrPanel from './PilotSepaQrPanel';
 import { MemberProfile, MembershipPricing } from '@/types/models';
 import { calculateMembershipAmount } from '@/modules/payments/utils/pricing';
 import { getPilotPaymentContext, validatePilotPaymentReceived } from '../pilot-payment-actions';
@@ -39,6 +40,7 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
   const [receivedDate, setReceivedDate] = useState(todayIso);
   const [loadingCtx, setLoadingCtx] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [emailModal, setEmailModal] = useState<{ subject: string; body: string } | null>(null);
 
@@ -46,6 +48,7 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
     setManualYear(undefined);
     setReceivedDate(todayIso);
     setRegisterId('');
+    setShowQr(false);
   }, [member?.id, todayIso]);
 
   useEffect(() => {
@@ -145,7 +148,7 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
 
   return (
     <ModalPortal isOpen={Boolean(member)} onClose={onClose}>
-      <div className="w-full max-w-md bg-[#0f0f0f] border border-[#353535] rounded-2xl overflow-hidden shadow-2xl">
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#0f0f0f] border border-[#353535] rounded-2xl shadow-2xl">
         <div className="p-4 border-b border-[#292929] flex items-center justify-between bg-surface-dim">
           <div className="flex items-center gap-2">
             <Banknote className="w-5 h-5 text-primary" />
@@ -240,6 +243,29 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
                     ))}
                   </select>
                 </label>
+              )}
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowQr((v) => !v)}
+                  className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                    showQr
+                      ? 'bg-primary/15 border-primary/50 text-primary'
+                      : 'bg-surface hover:bg-surface-high border-[#353535] text-foreground/80 hover:text-white'
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>{showQr ? 'Masquer le QR Code SEPA' : 'Afficher le QR Code SEPA (EPC069-12)'}</span>
+                </button>
+              </div>
+
+              {showQr && (
+                <PilotSepaQrPanel
+                  year={year}
+                  amount={Number(amount)}
+                  memberName={`${member.last_name?.toUpperCase() || ''} ${member.first_name || ''}`.trim() || member.email || 'Membre'}
+                />
               )}
 
               <div className="pt-2 flex justify-end gap-2 border-t border-[#292929]">

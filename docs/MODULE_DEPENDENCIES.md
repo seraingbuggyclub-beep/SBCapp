@@ -87,6 +87,11 @@ flowchart LR
   - `resolveMemberSeasonStatus()` : source de vérité annuelle basée sur `membership_payments` (`En ordre (YYYY)`, `Expiré (YYYY-1)`, `Tampon (YYYY-1)`, `À régulariser (YYYY)`).
   - `getReferentSeasonConfirmations()`, `confirmReferentForSeason()`, `revokeReferentToVisitor()` (table `membership_referent_confirmations`, e-mail modèle `referent_season_confirmation` via `EmailPreviewModal`).
   - Composants admin dédiés : `SeasonAlertsBanner.tsx` (rappel admins non payés & référents en tampon), `ReferentSeasonActions.tsx`.
+- **Refonte Finances / Achats (`/admin/achats`, `/admin/comptabilite`) :**
+  - Stockage justificatifs privé : `src/lib/storage/receipts-storage.ts` (`local` sur `/data/sbc-receipts` prêt pour `r2`) + routes API authentifiées `POST /api/accounting/receipts` et `GET /api/accounting/receipts/[...key]`.
+  - Module Achats : `purchase-schema.ts`, `purchase-actions.ts`, `ClubInvoiceInfoCard.tsx`, `PurchaseForm.tsx`, `PurchasesList.tsx` (justificatif obligatoire, validation auto admin, validation manuelle référent, avances à rembourser).
+  - Report à nouveau automatique : `getResolvedOpeningBalances(year)` dans `opening-actions.ts` (`Y-1` → `Y`).
+  - Onglets `/admin/comptabilite` : `Livres` (Grand Livre + Livre de caisse regroupés), `Caisses`, `À encaisser` (cotisations en attente + `BuvetteTabsDueSection.tsx`).
 - **RPC PostgreSQL (15 fonctions, dont 3 fonctions trigger) :**
   `sbc_reset_daily_presences`, `is_sbc_admin`, `sbc_protect_sensitive_member_columns` (trigger, *Lot 5 : protège `referent_contract_*` et `membership_choice`*), `sign_referent_contract` *(Lot 5, `SECURITY DEFINER`)*, `validate_membership_payment_atomic` *(Lot 6, règle N+1 + idempotence `entry_key`)*, `validate_event_registration_atomic` *(Lot 6)*, `close_bar_session_atomic` *(Lot 6, exclut `AJUSTEMENT`/`REPRISE_SOLDE`)*, `get_club_lock_code`, `get_public_track_presence` *(Lot 5 : `license_number` retiré)*, `unsubscribe_by_token`, `submit_bar_self_service_order`, `create_bar_pos_order` *(Lot 1, transactionnelle)*, `handle_new_user` (trigger), `check_blacklist_status`, `update_feedback_votes_count` (trigger). *(`sbc_verify_lock_code` supprimée Lot 5.)*
 - **Triggers (3) :**

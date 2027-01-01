@@ -11,6 +11,7 @@ import {
 } from '@/types/models';
 import { isSuperAdmin } from '@/modules/admin/permissions';
 import { assertAdmin } from '@/lib/auth/assert-role';
+import { getResolvedOpeningBalances } from './opening-actions';
 
 /**
  * Récupère le grand livre des écritures comptables avec filtres
@@ -171,20 +172,8 @@ export async function getAccountingMetrics(
     const cashBalance = cashIncome - cashExpense;
     // Compte bancaire regroupe virements bancaires et encaissements Payconiq (strictement separe des especes)
     const bankMovementNet = (bankIncome + payconiqIncome) - (bankExpense + payconiqExpense);
-    const [{ data: openingRow }, { data: registersData }] = await Promise.all([
-      (supabase as unknown as {
-        from: (table: string) => {
-          select: (cols: string) => {
-            eq: (col: string, val: number) => {
-              maybeSingle: () => Promise<{ data: { bank_opening_balance?: number } | null }>;
-            };
-          };
-        };
-      })
-        .from('cash_book_openings')
-        .select('bank_opening_balance')
-        .eq('year', year)
-        .maybeSingle(),
+    const [resolvedOpening, { data: registersData }] = await Promise.all([
+      getResolvedOpeningBalances(year),
       (supabase as unknown as {
         from: (table: string) => {
           select: (cols: string) => Promise<{ data: { current_float?: number }[] | null; error: unknown }>;
@@ -200,7 +189,7 @@ export async function getAccountingMetrics(
         : null;
     const effectiveCashBalance =
       registersCashSum !== null ? Number(registersCashSum.toFixed(2)) : cashBalance;
-    const bankOpeningBalance = Number(openingRow?.bank_opening_balance || 0);
+    const bankOpeningBalance = resolvedOpening.bankOpening;
     const expectedBankBalance = bankOpeningBalance + bankMovementNet;
     const bankBalance = bankMovementNet;
     const netResult = totalIncome - totalExpense;
@@ -445,15 +434,8 @@ export async function getCashBookOpening(
     const auth = await assertAdmin(raw);
     if (!auth.authorized) return { openingBalance: 0, error: auth.error || 'Accès refusé.' };
 
-    const sb = raw as unknown as CashBookTableClient;
-    const { data, error } = await sb
-      .from('cash_book_openings')
-      .select('opening_balance')
-      .eq('year', parsed.data)
-      .maybeSingle();
-
-    if (error) return { openingBalance: 0, error: error.message };
-    return { openingBalance: Number(data?.opening_balance || 0), error: null };
+    const resolved = await getResolvedOpeningBalances(parsed.data);
+    return { openingBalance: resolved.cashOpening, error: null };
   } catch (err: unknown) {
     return { openingBalance: 0, error: err instanceof Error ? err.message : 'Erreur lecture solde' };
   }

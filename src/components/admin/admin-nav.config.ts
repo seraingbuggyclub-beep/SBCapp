@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Users, ShieldAlert, ShieldCheck, Trophy, Flag, Key, Scale, Coins,
-  Coffee, Radio, Mail, FileText, Lightbulb, Landmark, Lock, Ghost, Settings,
+  Coffee, Radio, Mail, FileText, Lightbulb, Landmark, Lock, Ghost, Settings, Receipt,
 } from 'lucide-react';
 import type { ReferentPermissions } from '@/types/models';
 
@@ -9,7 +9,7 @@ export type AdminTabKey =
   | 'members' | 'blacklist' | 'treasury' | 'tracks' | 'event-params' | 'communications'
   | 'emails' | 'documents' | 'feedback' | 'permissions' | 'cadenas' | 'settings';
 
-export type AdminThemeId = 'members' | 'terrain' | 'finances' | 'buvette' | 'comms' | 'governance';
+export type AdminThemeId = 'members' | 'terrain' | 'achats' | 'finances' | 'buvette' | 'comms' | 'governance';
 
 export interface AdminNavPermissionState {
   isAdmin: boolean;
@@ -55,6 +55,14 @@ export const ADMIN_THEMES: AdminThemeConfig[] = [
       { id: 'tracks', label: 'Pistes', href: '/admin?tab=tracks', tab: 'tracks', icon: Flag, isVisible: (p) => p.isAdmin || Boolean(p.referentPermissions?.can_open_close_tracks) },
       { id: 'cadenas', label: 'Code Cadenas', href: '/admin?tab=cadenas', tab: 'cadenas', icon: Key, adminBadge: true, isVisible: (p) => p.isAdmin },
       { id: 'event-params', label: 'Paramètres', href: '/admin?tab=event-params', tab: 'event-params', icon: Settings, adminBadge: true, isVisible: (p) => p.isAdmin },
+    ],
+  },
+  {
+    id: 'achats',
+    label: 'Achats',
+    icon: Receipt,
+    items: [
+      { id: 'achats', label: 'Achats & Remboursements', href: '/admin/achats', icon: Receipt, isVisible: () => true },
     ],
   },
   {

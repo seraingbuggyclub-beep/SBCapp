@@ -54,8 +54,8 @@ export default function AdminComptabilitePage() {
   const currentYear = new Date().getFullYear();
   const searchParams = useSearchParams();
   const { settings: clubSettings } = useClubSettings();
-  const initialTab = searchParams.get('tab') === 'registers' ? 'registers' : 'ledger';
-  const [activeTab, setActiveTab] = useState<'ledger' | 'cashbook' | 'registers' | 'pending'>(initialTab);
+  const initialTab = searchParams.get('tab') === 'registers' ? 'registers' : 'livres';
+  const [activeTab, setActiveTab] = useState<'livres' | 'registers' | 'pending'>(initialTab);
   const { pendingPaymentsCount } = useAdminAlerts(Boolean(user && isFullAdmin));
   const [cashBookRefreshKey, setCashBookRefreshKey] = useState<number>(0);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -200,36 +200,21 @@ export default function AdminComptabilitePage() {
         )}
       </div>
 
-      {/* Onglets Grand Livre / Livre de caisse / Caisses / Paiements en attente */}
+      {/* Onglets Livres / Caisses / À encaisser */}
       <div className="flex flex-wrap items-center gap-2 border-b border-[#353535] pb-3">
         {isFullAdmin && (
-          <>
-            <button
-              type="button"
-              onClick={() => setActiveTab('ledger')}
-              className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
-                activeTab === 'ledger'
-                  ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
-                  : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
-              }`}
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="transform skew-x-8">Grand Livre</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('cashbook')}
-              className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
-                activeTab === 'cashbook'
-                  ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
-                  : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
-              }`}
-            >
-              <Coins className="w-3.5 h-3.5" />
-              <span className="transform skew-x-8">Livre de caisse</span>
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => setActiveTab('livres')}
+            className={`shrink-0 px-3.5 py-2 rounded-lg font-anybody font-bold text-xs uppercase tracking-wider sport-skew cursor-pointer flex items-center gap-1.5 transition-all ${
+              activeTab === 'livres'
+                ? 'bg-primary text-black shadow-[2px_2px_0px_#000]'
+                : 'bg-surface border border-[#353535] text-foreground/70 hover:text-white'
+            }`}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span className="transform skew-x-8">Livres</span>
+          </button>
         )}
 
         <button
@@ -259,7 +244,7 @@ export default function AdminComptabilitePage() {
           >
             <Clock className="w-3.5 h-3.5" />
             <span className="transform skew-x-8 flex items-center gap-1.5">
-              Paiements en attente
+              À encaisser
               {pendingPaymentsCount > 0 && (
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono leading-none ${
                   activeTab === 'pending' ? 'bg-black/20 text-black' : 'bg-primary text-black font-bold'
@@ -276,8 +261,8 @@ export default function AdminComptabilitePage() {
         <AccountingRegistersTab onChanged={loadData} />
       ) : activeTab === 'pending' ? (
         <PendingPaymentsPanel onChanged={loadData} />
-      ) : activeTab === 'ledger' ? (
-        <>
+      ) : (
+        <div className="space-y-8">
           {/* 1. KPIs Financiers */}
           <AccountingDashboard
             metrics={metrics}
@@ -312,13 +297,20 @@ export default function AdminComptabilitePage() {
             onRefresh={loadData}
             onOpenAgReport={() => setAgReportOpen(true)}
           />
-        </>
-      ) : (
-        <CashBookView
-          selectedYear={selectedYear}
-          onYearChange={setSelectedYear}
-          refreshKey={cashBookRefreshKey}
-        />
+
+          {/* 3. Livre de caisse (espèces uniquement, solde cumulé) */}
+          <div className="pt-4 border-t border-[#353535] space-y-3">
+            <h2 className="font-anybody font-black text-lg uppercase tracking-tight text-white sport-skew flex items-center gap-2">
+              <Coins className="w-4 h-4 text-primary" />
+              <span className="transform skew-x-8">Livre de caisse (Espèces)</span>
+            </h2>
+            <CashBookView
+              selectedYear={selectedYear}
+              onYearChange={setSelectedYear}
+              refreshKey={cashBookRefreshKey}
+            />
+          </div>
+        </div>
       )}
 
       {/* Modale de Saisie / Édition d'écriture */}

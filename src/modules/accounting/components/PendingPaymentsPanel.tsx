@@ -10,6 +10,7 @@ import {
 import { isSimulatorTestAccount } from '@/modules/members/utils/test-accounts';
 import { dispatchAdminAlertsChanged } from '@/hooks/useAdminAlerts';
 import type { MembershipPaymentItem } from '@/types/models';
+import BuvetteTabsDueSection from './BuvetteTabsDueSection';
 
 const FORMULA_LABELS: Record<string, string> = {
   with_fba: 'Cotisation + FBA Club',
@@ -240,6 +241,8 @@ export default function PendingPaymentsPanel({ onChanged }: PendingPaymentsPanel
           </table>
         </div>
       )}
+
+      <BuvetteTabsDueSection />
     </div>
   );
 }

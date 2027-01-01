@@ -392,3 +392,19 @@ Stocke la configuration globale du club : `lock_code` (code cadenas), `geofence_
    - Journalise chaque bascule dans `public.membership_season_rollover_logs`.
 6. **Planification `pg_cron` :** job `sbc-annual-season-rollover` (`5 23 31 12 *` UTC = 01/01 à `00:05` `Europe/Brussels`).
 7. **Modèle d'e-mail :** seed idempotent `referent_season_confirmation` dans `public.email_templates` (demande de reconduction du rôle référent et rappel de restitution des clés/accès en cas d'arrêt).
+
+---
+
+## 25. Achats, Remboursements, Double écriture `SKIM_OUT` & Caisse Cotisation (`supabase/migration_accounting_purchases_and_flows.sql`)
+
+1. **Extension `accounting_transactions.source_type` :** ajout de `'PURCHASE'` avec index unique partiel `idx_accounting_unique_purchase_entry (source_type, source_id, entry_key)`.
+2. **Table `public.accounting_purchases` :**
+   - Colonnes : `id`, `purchase_date`, `label`, `category`, `amount`, `payment_mode` (`'ASBL_CARD' | 'CASH_REGISTER' | 'PERSONAL_ADVANCE'`), `register_id`, `receipt_storage_key`, `receipt_filename`, `receipt_mime_type`, `status` (`'PENDING_VALIDATION' | 'APPROVED' | 'TO_REIMBURSE' | 'REIMBURSED' | 'REJECTED'`), `committee_approved_ack`, `invoice_requested_ack`, `submitted_by`, `validated_by`, `validated_at`, `reimbursed_by`, `reimbursed_at`, `reimbursement_method`, `reimbursement_register_id`, `accounting_transaction_id`, `rejection_reason`.
+   - RLS stricte : `INSERT` (`admin` ou `referent`, `submitted_by = auth.uid()`), `SELECT` (`admin` ou `submitted_by = auth.uid()`), `UPDATE/DELETE` (`admin` uniquement).
+3. **RPC atomiques (`SECURITY DEFINER`) :**
+   - `approve_purchase_atomic(p_purchase_id)` : `ASBL_CARD` → `DEPENSE/BANQUE`, `CASH_REGISTER` → débit `bar_registers` + mouvement caisse + `DEPENSE/ESPECES`, `PERSONAL_ADVANCE` → `TO_REIMBURSE`.
+   - `reimburse_purchase_atomic(p_purchase_id, p_method, p_register_id, p_date)` : passe `REIMBURSED` + écriture `DEPENSE` réelle (`BANQUE` ou `ESPECES` avec débit caisse physique).
+   - `reject_purchase_atomic(p_purchase_id, p_reason)`.
+4. **Double écriture `SKIM_OUT` :** `register_cash_movement_atomic` écrit désormais la sortie `DEPENSE / DEPOT_BANQUE / ESPECES` (`entry_key = 'SKIM_OUT'`) **et** la contrepartie `RECETTE / DEPOT_BANQUE / BANQUE` (`entry_key = 'SKIM_OUT_BANK'`).
+5. **Cotisation espèces → caisse physique :** `validate_pilot_payment_with_date_atomic` accepte un paramètre optionnel `p_register_id` pour créditer `bar_registers.current_float` lors d'un règlement `cash`.
+6. **Stockage justificatifs (KVM2 → R2) :** `src/lib/storage/receipts-storage.ts` (`RECEIPTS_STORAGE_DRIVER=local|r2`, `RECEIPTS_LOCAL_DIR=/data/sbc-receipts`, clés `{year}/{uuid}.{ext}` servies uniquement via route API authentifiée `/api/accounting/receipts/[...key]`).

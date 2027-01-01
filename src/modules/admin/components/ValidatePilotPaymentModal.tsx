@@ -6,6 +6,8 @@ import ModalPortal from '@/components/ui/ModalPortal';
 import { MemberProfile, MembershipPricing } from '@/types/models';
 import { calculateMembershipAmount } from '@/modules/payments/utils/pricing';
 import { getPilotPaymentContext, validatePilotPaymentReceived } from '../pilot-payment-actions';
+import { getBarRegisters } from '@/modules/buvette/actions/register-actions';
+import type { BarRegisterItem } from '@/modules/buvette/schemas/register.schema';
 import { getEmailTemplateByKey } from '@/modules/emails/template-actions';
 import { renderEmailTemplate } from '@/lib/email/resend';
 import EmailPreviewModal from '@/modules/emails/components/EmailPreviewModal';
@@ -32,6 +34,8 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
   const [includesChamp, setIncludesChamp] = useState(false);
   const [amount, setAmount] = useState('85');
   const [paymentMethod, setPaymentMethod] = useState<MethodType>('virement');
+  const [registerId, setRegisterId] = useState('');
+  const [registers, setRegisters] = useState<BarRegisterItem[]>([]);
   const [receivedDate, setReceivedDate] = useState(todayIso);
   const [loadingCtx, setLoadingCtx] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +45,18 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
   useEffect(() => {
     setManualYear(undefined);
     setReceivedDate(todayIso);
+    setRegisterId('');
   }, [member?.id, todayIso]);
+
+  useEffect(() => {
+    if (!member) return;
+    let active = true;
+    getBarRegisters().then((r) => {
+      if (!active) return;
+      setRegisters(r.registers || []);
+    });
+    return () => { active = false; };
+  }, [member]);
 
   useEffect(() => {
     if (!member) return;
@@ -86,7 +101,11 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
     const res = await validatePilotPaymentReceived({
       memberId: member.id, paymentId, year, formula,
       specialRateId: formula === 'special' ? specialRateId || null : null,
-      amount: Number(amount), paymentMethod, receivedDate, includesChampionship: includesChamp,
+      amount: Number(amount),
+      paymentMethod,
+      receivedDate,
+      includesChampionship: includesChamp,
+      registerId: paymentMethod === 'cash' ? registerId || null : null,
     });
     setSubmitting(false);
     if (!res.success) { setErrorMsg(res.error || 'Erreur lors de la validation.'); return; }
@@ -204,6 +223,24 @@ export default function ValidatePilotPaymentModal({ member, onClose, onSuccess }
                   </select>
                 </label>
               </div>
+
+              {paymentMethod === 'cash' && registers.length > 0 && (
+                <label className="block space-y-1">
+                  <span className="text-[10px] text-foreground/60 uppercase">Caisse espèces destinataire</span>
+                  <select
+                    value={registerId}
+                    onChange={(e) => setRegisterId(e.target.value)}
+                    className="w-full bg-background border border-[#353535] rounded-lg px-2.5 py-2 text-white"
+                  >
+                    <option value="">Ne pas créditer de caisse physique</option>
+                    {registers.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} ({r.current_float.toFixed(2)} €)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <div className="pt-2 flex justify-end gap-2 border-t border-[#292929]">
                 <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-lg border border-[#353535] text-foreground/70 hover:text-white cursor-pointer">Annuler</button>

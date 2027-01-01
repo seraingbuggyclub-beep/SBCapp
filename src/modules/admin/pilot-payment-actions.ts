@@ -18,6 +18,7 @@ const validatePilotPaymentSchema = z.object({
   paymentMethod: z.enum(['virement', 'cash', 'autre']),
   receivedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de réception invalide (AAAA-MM-JJ).'),
   includesChampionship: z.boolean().default(false),
+  registerId: z.string().uuid().nullable().optional(),
 });
 
 export type ValidatePilotPaymentInput = z.infer<typeof validatePilotPaymentSchema>;
@@ -202,6 +203,7 @@ export async function validatePilotPaymentReceived(
       p_payment_method: parsed.data.paymentMethod,
       p_received_date: parsed.data.receivedDate,
       p_includes_championship: parsed.data.includesChampionship,
+      p_register_id: parsed.data.paymentMethod === 'cash' ? parsed.data.registerId || null : null,
     });
 
     if (rpcErr) return { success: false, error: rpcErr.message };

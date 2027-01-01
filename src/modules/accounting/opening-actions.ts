@@ -119,3 +119,102 @@ export async function upsertBankOpeningBalance(
     };
   }
 }
+
+export interface ResolvedOpeningBalances {
+  cashOpening: number;
+  bankOpening: number;
+  cashCarriedOver: boolean;
+  bankCarriedOver: boolean;
+}
+
+/**
+ * Calcule automatiquement le report à nouveau (espèces & banque) d'un exercice Y.
+ * Si `cash_book_openings` n'a pas de ligne pour Y, reprend le solde de clôture de Y-1.
+ */
+export async function getResolvedOpeningBalances(
+  year: number
+): Promise<ResolvedOpeningBalances> {
+  const empty: ResolvedOpeningBalances = {
+    cashOpening: 0,
+    bankOpening: 0,
+    cashCarriedOver: false,
+    bankCarriedOver: false,
+  };
+
+  try {
+    const raw = await createClient();
+    const auth = await assertAdmin(raw);
+    if (!auth.authorized) return empty;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sb = raw as unknown as { from: (t: string) => any };
+    const [{ data: openingsRows }, { data: txRows }] = await Promise.all([
+      sb.from('cash_book_openings').select('year, opening_balance, bank_opening_balance'),
+      raw
+        .from('accounting_transactions')
+        .select('date, type, payment_method, amount')
+        .lt('date', `${year}-01-01`),
+    ]);
+
+    const openingsByYear = new Map<number, { cash: number; bank: number }>();
+    for (const row of (openingsRows || []) as Array<{
+      year: number;
+      opening_balance?: number;
+      bank_opening_balance?: number;
+    }>) {
+      openingsByYear.set(Number(row.year), {
+        cash: Number(row.opening_balance || 0),
+        bank: Number(row.bank_opening_balance || 0),
+      });
+    }
+
+    const explicitCurrent = openingsByYear.get(year);
+
+    const netByYear = new Map<number, { cash: number; bank: number }>();
+    let minTxYear = year;
+    for (const t of (txRows || []) as Array<{
+      date: string;
+      type: string;
+      payment_method: string;
+      amount: number;
+    }>) {
+      const y = Number(String(t.date || '').slice(0, 4));
+      if (!Number.isInteger(y) || y >= year) continue;
+      if (y < minTxYear) minTxYear = y;
+      const cur = netByYear.get(y) || { cash: 0, bank: 0 };
+      const signed = t.type === 'RECETTE' ? Number(t.amount || 0) : -Number(t.amount || 0);
+      if (t.payment_method === 'ESPECES') cur.cash += signed;
+      else cur.bank += signed;
+      netByYear.set(y, cur);
+    }
+
+    let startYear = minTxYear;
+    for (const y of openingsByYear.keys()) {
+      if (y < startYear) startYear = y;
+    }
+
+    let runningCash = 0;
+    let runningBank = 0;
+    for (let y = startYear; y < year; y += 1) {
+      const ov = openingsByYear.get(y);
+      if (ov) {
+        runningCash = ov.cash;
+        runningBank = ov.bank;
+      }
+      const delta = netByYear.get(y);
+      if (delta) {
+        runningCash += delta.cash;
+        runningBank += delta.bank;
+      }
+    }
+
+    return {
+      cashOpening: Number((explicitCurrent ? explicitCurrent.cash : runningCash).toFixed(2)),
+      bankOpening: Number((explicitCurrent ? explicitCurrent.bank : runningBank).toFixed(2)),
+      cashCarriedOver: !explicitCurrent,
+      bankCarriedOver: !explicitCurrent,
+    };
+  } catch {
+    return empty;
+  }
+}

@@ -22,6 +22,8 @@ export default function MemberComplianceBadges({
     : Boolean(member.roi_accepted);
   const charteOk = hasPublishedCharte ? Boolean(compliance?.charteAccepted) : false;
   const rgpdOk = Boolean(member.roi_accepted && member.insurance_ack);
+  const allDocsAccepted = roiOk && (!hasPublishedCharte || charteOk);
+  const unvalidatedViews = Number(member.doc_modal_views_without_accept || 0);
 
   const badgeClass = (ok: boolean) =>
     ok
@@ -39,6 +41,18 @@ export default function MemberComplianceBadges({
       {hasPublishedCharte && (
         <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase border whitespace-nowrap ${badgeClass(charteOk)}`}>
           Charte : {charteOk ? 'OK' : 'Manquant'}
+        </span>
+      )}
+      {!allDocsAccepted && unvalidatedViews > 0 && (
+        <span
+          className="inline-flex px-2 py-0.5 rounded text-[10px] font-mono font-bold border whitespace-nowrap bg-surface text-foreground/70 border-[#454545]"
+          title={
+            member.doc_modal_last_seen_at
+              ? `Dernier affichage : ${new Date(member.doc_modal_last_seen_at).toLocaleString('fr-BE')}`
+              : 'Nombre de sessions où la modale a été affichée sans validation'
+          }
+        >
+          Vu {unvalidatedViews}× sans valider
         </span>
       )}
     </div>

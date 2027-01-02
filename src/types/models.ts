@@ -75,6 +75,8 @@ export interface MemberProfile extends Omit<MemberRow, 'permissions' | 'referent
   fba_last_error_detail?: string | null;
   fba_warning_ack_at?: string | null;
   fba_warning_ack_status?: string | null;
+  doc_modal_views_without_accept?: number;
+  doc_modal_last_seen_at?: string | null;
 }
 
 export interface MemberProfileUpdateInput {
@@ -93,6 +95,8 @@ export interface MemberProfileUpdateInput {
   roi_accepted_at?: string | null;
   insurance_ack?: boolean;
   insurance_ack_at?: string | null;
+  doc_modal_views_without_accept?: number;
+  doc_modal_last_seen_at?: string | null;
   guardian_name?: string | null;
   guardian_email?: string | null;
   guardian_consent_at?: string | null;
@@ -121,6 +125,8 @@ export interface MemberProfileCreateInput {
   roi_accepted_at?: string | null;
   insurance_ack?: boolean;
   insurance_ack_at?: string | null;
+  doc_modal_views_without_accept?: number;
+  doc_modal_last_seen_at?: string | null;
   guardian_name?: string | null;
   guardian_email?: string | null;
   guardian_consent_at?: string | null;

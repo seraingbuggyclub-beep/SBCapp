@@ -25,6 +25,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { SimulationProvider } from "@/modules/admin/contexts/SimulationContext";
 import { PresenceZoneProvider } from "@/modules/presence/contexts/PresenceZoneContext";
 import AutoCheckInListener from "@/modules/presence/components/AutoCheckInListener";
+import MandatoryDocumentsModal from "@/modules/documents/components/MandatoryDocumentsModal";
 import NextTopLoader from "nextjs-toploader";
 
 export const viewport: Viewport = {
@@ -104,6 +105,7 @@ export default function RootLayout({
           <SimulationProvider>
             <PresenceZoneProvider>
               <AutoCheckInListener />
+              <MandatoryDocumentsModal />
               <AppShell>
                 {children}
               </AppShell>

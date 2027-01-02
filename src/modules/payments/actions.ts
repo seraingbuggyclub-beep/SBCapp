@@ -293,6 +293,19 @@ export async function submitMembershipPaymentChoice(
     // 1. Récupération des tarifs de l'année
     const { data: pricing } = await getClubMembershipPricing(parsed.year);
 
+    if (parsed.formula === 'special') {
+      const rateId = parsed.special_rate_id?.trim();
+      const validRate = rateId
+        ? (pricing.special_rates || []).some((r) => r.id === rateId)
+        : false;
+      if (!rateId || !validRate) {
+        return {
+          success: false,
+          error: 'Veuillez sélectionner un tarif spécial valide avant de valider votre choix.',
+        };
+      }
+    }
+
     // 2. Vérification FBA live & Décharge légale si formule sans assurance club
     let fbaVerificationStatus: 'not_applicable' | 'verified' | 'unverified_pending_review' = 'not_applicable';
     let fbaWaiverAccepted = false;

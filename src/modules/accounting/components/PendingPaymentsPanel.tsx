@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, Trash2, RefreshCw, AlertTriangle, Clock } from 'lucide-react';
 import {
+  getClubMembershipPricing,
   getPendingMembershipPaymentsAdmin,
   validateMembershipPayment,
   deletePendingMembershipPayment,
@@ -30,6 +31,9 @@ interface PendingPaymentsPanelProps {
 
 export default function PendingPaymentsPanel({ onChanged }: PendingPaymentsPanelProps) {
   const [items, setItems] = useState<MembershipPaymentItem[]>([]);
+  const [specialRateLabelsByYear, setSpecialRateLabelsByYear] = useState<
+    Record<number, Record<string, string>>
+  >({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [methods, setMethods] = useState<Record<string, 'virement' | 'cash' | 'autre'>>({});
@@ -43,6 +47,25 @@ export default function PendingPaymentsPanel({ onChanged }: PendingPaymentsPanel
     } else {
       const filtered = (data || []).filter((p) => !isSimulatorTestAccount(p.sbc_members || undefined));
       setItems(filtered);
+
+      const uniqueYears = Array.from(new Set(filtered.map((p) => p.year)));
+      if (uniqueYears.length > 0) {
+        const pricingEntries = await Promise.all(
+          uniqueYears.map(async (y) => {
+            const { data: pr } = await getClubMembershipPricing(y);
+            const map: Record<string, string> = {};
+            for (const r of pr.special_rates || []) {
+              map[r.id] = r.label.trim();
+            }
+            return [y, map] as const;
+          })
+        );
+        const byYear: Record<number, Record<string, string>> = {};
+        for (const [y, map] of pricingEntries) {
+          byYear[y] = map;
+        }
+        setSpecialRateLabelsByYear(byYear);
+      }
     }
     setLoading(false);
   }, []);
@@ -173,13 +196,40 @@ export default function PendingPaymentsPanel({ onChanged }: PendingPaymentsPanel
                       )}
                     </td>
                     <td className="px-3.5 py-3 align-top text-foreground/80">
-                      <div className="font-bold text-white">{FORMULA_LABELS[p.formula] || p.formula}</div>
-                      <div className="text-[10px] text-foreground/60 space-y-0.5 mt-0.5">
-                        {p.includes_belgian_championship && <div>+ Championnat de Belgique</div>}
-                        {Number(p.applied_discount) > 0 && <div>Remise : -{Number(p.applied_discount).toFixed(2)} EUR</div>}
-                        {Number(p.supplement_amount) > 0 && <div>Supplément : +{Number(p.supplement_amount).toFixed(2)} EUR</div>}
-                        {p.license_number && <div>Licence : {p.license_number}</div>}
-                      </div>
+                      {(() => {
+                        const isSpecial = p.formula === 'special';
+                        const resolvedSpecialLabel = p.special_rate_id
+                          ? specialRateLabelsByYear[p.year]?.[p.special_rate_id] || p.special_rate_id
+                          : null;
+                        const labelText = isSpecial
+                          ? resolvedSpecialLabel || 'Tarif spécial (non précisé)'
+                          : FORMULA_LABELS[p.formula] || p.formula;
+                        const isMissingSpecial = isSpecial && !p.special_rate_id;
+
+                        return (
+                          <>
+                            <div className={`font-bold ${isMissingSpecial ? 'text-amber-300' : 'text-white'}`}>
+                              {labelText}
+                            </div>
+                            <div className="text-[10px] text-foreground/60 space-y-0.5 mt-0.5">
+                              <div>{p.includes_fba ? 'Assurance FBA incluse' : 'Sans assurance FBA'}</div>
+                              {p.includes_belgian_championship && <div>+ Championnat de Belgique</div>}
+                              {Number(p.applied_discount) > 0 && (
+                                <div className="text-emerald-400">
+                                  Remise : -{Number(p.applied_discount).toFixed(2)} EUR
+                                </div>
+                              )}
+                              {Number(p.supplement_amount) > 0 && (
+                                <div>Supplément : +{Number(p.supplement_amount).toFixed(2)} EUR</div>
+                              )}
+                              <div className="text-foreground/75 font-bold">
+                                Net : {Number(p.amount).toFixed(2)} EUR
+                              </div>
+                              {p.license_number && <div>Licence : {p.license_number}</div>}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </td>
                     <td className="px-3.5 py-3 align-top text-foreground/80">{p.year}</td>
                     <td className="px-3.5 py-3 align-top font-bold text-primary whitespace-nowrap">

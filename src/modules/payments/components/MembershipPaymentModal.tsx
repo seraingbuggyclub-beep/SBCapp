@@ -195,6 +195,11 @@ export default function MembershipPaymentModal({
       return;
     }
 
+    if (formula === 'special' && !specialRateId.trim()) {
+      setErrorMsg('Veuillez sélectionner un tarif spécial valide avant de continuer.');
+      return;
+    }
+
     if (formula === 'special' && specialRateId === 'family' && !primaryMemberId) {
       setErrorMsg('Veuillez sélectionner le compte principal rattaché pour le Tarif Famille.');
       return;

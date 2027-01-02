@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { UserCheck, Radio, Clock, Navigation, LogOut, Loader2 } from 'lucide-react';
 import { PublicPresenceItem } from '@/types/models';
 import { useAuth } from '@/hooks/useAuth';
+import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import { usePresenceZone } from '../contexts/PresenceZoneContext';
 import { checkOutMember } from '../actions';
 import Link from 'next/link';
@@ -13,9 +14,13 @@ interface PresenceListProps {
 }
 
 export default function PresenceList({ presences }: PresenceListProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const { simulatedProfile } = useSimulation();
   const { isCheckedIn, activePresence, refreshPresence } = usePresenceZone();
   const [checkingOut, setCheckingOut] = useState(false);
+
+  const effectiveRole = (simulatedProfile || profile)?.role;
+  const isVisitor = effectiveRole === 'visitor';
 
   const getInitials = (firstName?: string, lastName?: string) => {
     const fn = firstName ? firstName.charAt(0) : '';
@@ -104,7 +109,11 @@ export default function PresenceList({ presences }: PresenceListProps) {
 
       {/* Footer Action Button */}
       <div className="p-4 bg-surface-dim border-t border-[#353535]">
-        {user && isCheckedIn ? (
+        {isVisitor ? (
+          <div className="w-full py-2.5 px-4 rounded bg-surface border border-[#353535] text-foreground/60 font-mono text-xs text-center">
+            Enregistrement de présence réservé aux membres actifs
+          </div>
+        ) : user && isCheckedIn && !simulatedProfile ? (
           <button
             onClick={handleCheckOut}
             disabled={checkingOut}

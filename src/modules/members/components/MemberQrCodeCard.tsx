@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { MemberProfile, MembershipPaymentItem, MembershipPricing } from '@/types/models';
 import { getMemberQrPayload, getMemberQrTheme } from '../utils/qrcode';
+import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
 import QrCodeModal from './QrCodeModal';
 import { Maximize2, Shield, CheckCircle2, AlertTriangle, Sparkles, Hash, ArrowRight } from 'lucide-react';
 
@@ -31,20 +32,26 @@ export default function MemberQrCodeCard({
   nextYearPayment = null,
 }: MemberQrCodeCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const { simulatedProfile } = useSimulation();
 
-  if (!member) return null;
+  const effectiveMember = simulatedProfile || member;
+  if (!effectiveMember) return null;
 
-  const payload = getMemberQrPayload(member.id);
-  const theme = getMemberQrTheme(member.payment_status, {
-    role: member.role,
-    buvetteStatus: member.buvette_status,
+  const isSimulating = Boolean(simulatedProfile);
+  const payload = getMemberQrPayload(effectiveMember.id);
+  const currentYear = new Date().getFullYear();
+  const theme = getMemberQrTheme(effectiveMember.payment_status, {
+    role: effectiveMember.role,
+    buvetteStatus: effectiveMember.buvette_status,
+    paymentYear: !isSimulating && effectiveMember.payment_status === 'paid' ? currentYear : undefined,
+    currentYear,
   });
-  const isNonAnnual = member.role === 'visitor' || member.role === 'daily_member';
+  const isNonAnnual = effectiveMember.role === 'visitor' || effectiveMember.role === 'daily_member';
 
   const today = new Date().toISOString().split('T')[0];
   const preregDate = nextYearPricing?.preregistration_start_date || null;
-  const isPreregOpen = Boolean(preregDate && today >= preregDate);
-  const isNextYearPaid = nextYearPayment?.status === 'paid';
+  const isPreregOpen = !isNonAnnual && Boolean(preregDate && today >= preregDate);
+  const isNextYearPaid = !isSimulating && nextYearPayment?.status === 'paid';
   const promoActive = isPromoActive(nextYearPricing);
 
   return (
@@ -108,24 +115,26 @@ export default function MemberQrCodeCard({
           {/* Pilot information */}
           <div className="space-y-1.5 min-w-0 flex-1">
             <h3 className="font-anybody font-black text-base md:text-lg text-white uppercase tracking-tight truncate">
-              {member.first_name} {member.last_name}
+              {effectiveMember.first_name} {effectiveMember.last_name}
             </h3>
 
-            <div className="space-y-1 text-xs font-mono">
-              <div className="flex items-center gap-1.5 text-foreground/70">
-                <span className="text-foreground/40">Licence FBA :</span>
-                <span className="font-bold text-primary truncate">
-                  {member.fba_license_number || member.license_number || 'En attente'}
-                </span>
-              </div>
-
-              {member.transponder_number && (
-                <div className="flex items-center gap-1.5 text-foreground/60 text-[11px]">
-                  <Hash className="w-3 h-3 text-foreground/40" />
-                  <span>Transpondeur : {member.transponder_number}</span>
+            {!isNonAnnual && (
+              <div className="space-y-1 text-xs font-mono">
+                <div className="flex items-center gap-1.5 text-foreground/70">
+                  <span className="text-foreground/40">Licence FBA :</span>
+                  <span className="font-bold text-primary truncate">
+                    {effectiveMember.fba_license_number || effectiveMember.license_number || 'En attente'}
+                  </span>
                 </div>
-              )}
-            </div>
+
+                {effectiveMember.transponder_number && (
+                  <div className="flex items-center gap-1.5 text-foreground/60 text-[11px]">
+                    <Hash className="w-3 h-3 text-foreground/40" />
+                    <span>Transpondeur : {effectiveMember.transponder_number}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -141,7 +150,7 @@ export default function MemberQrCodeCard({
           </div>
 
           <span className="text-[10px] font-mono text-foreground/40 shrink-0">
-            ID: {member.id.substring(0, 8)}...
+            ID: {effectiveMember.id.substring(0, 8)}...
           </span>
         </div>
 
@@ -180,7 +189,7 @@ export default function MemberQrCodeCard({
       {/* Fullscreen Sun Mode Modal */}
       {modalOpen && (
         <QrCodeModal
-          member={member}
+          member={effectiveMember}
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
         />

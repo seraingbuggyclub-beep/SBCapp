@@ -15,9 +15,7 @@ import LockCodeWidget from '@/modules/admin/components/LockCodeWidget';
 import EventsCalendarView from '@/modules/events/components/EventsCalendarView';
 import TracksLiveStatus from '@/modules/tracks/components/TracksLiveStatus';
 import MemberQrCodeCard from '@/modules/members/components/MemberQrCodeCard';
-import MembershipPromoBanner from '@/modules/payments/components/MembershipPromoBanner';
-import BecomeMemberBanner from '@/modules/payments/components/BecomeMemberBanner';
-import PendingMembershipBanner from '@/modules/payments/components/PendingMembershipBanner';
+import HomeMembershipBanners from '@/modules/payments/components/HomeMembershipBanners';
 import { getHomePodiumSlides } from '@/modules/podium/actions/podium-public-actions';
 import HomePodiumCarousel from '@/modules/podium/components/HomePodiumCarousel';
 
@@ -166,20 +164,17 @@ export default async function LandingPage() {
           </section>
         )}
 
-        {/* Encart Devenir Membre / Demande en attente (basé sur membership_payments currentYear) */}
-        {isPendingCurrentYear ? (
-          <PendingMembershipBanner year={currentYear} />
-        ) : !isPaidCurrentYear ? (
-          <>
-            <BecomeMemberBanner year={currentYear} isAuthenticated={Boolean(user)} />
-            <MembershipPromoBanner
-              year={pricing.year}
-              priceWithFba={pricing.price_with_fba}
-              priceWithoutFba={pricing.price_without_fba}
-              isPreregistration={isPreregistration}
-            />
-          </>
-        ) : null}
+        {/* Encart Devenir Membre / Demande en attente (respecte simulatedProfile côté client) */}
+        <HomeMembershipBanners
+          currentYear={currentYear}
+          isAuthenticated={Boolean(user)}
+          isPaidServer={isPaidCurrentYear}
+          isPendingServer={isPendingCurrentYear}
+          pricingYear={pricing.year}
+          priceWithFba={pricing.price_with_fba}
+          priceWithoutFba={pricing.price_without_fba}
+          isPreregistration={isPreregistration}
+        />
 
         {/* Pilote Pass & Pilotes en Piste (Grille 50/50) */}
         <section className={profile ? "grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch" : "max-w-3xl mx-auto"}>

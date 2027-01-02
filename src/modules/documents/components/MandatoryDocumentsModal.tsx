@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, FileText, Loader2, LogOut, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSimulation } from '@/modules/admin/contexts/SimulationContext';
@@ -32,6 +33,11 @@ export default function MandatoryDocumentsModal({
 
   const [previewDocs, setPreviewDocs] = useState<ModalDocEntry[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!previewMode) return;
@@ -138,24 +144,25 @@ export default function MandatoryDocumentsModal({
     };
   }, [shouldShow, activeSlug, contentBySlug]);
 
-  if (!shouldShow) return null;
+  if (!mounted || !shouldShow) return null;
 
   if (previewMode && previewLoading) {
-    return (
-      <div className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div className="px-6 py-4 rounded-xl bg-[#0f0f0f] border border-primary/40 flex items-center gap-2 text-xs font-mono text-white">
+    return createPortal(
+      <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="my-auto px-6 py-4 rounded-xl bg-slate-900 border border-primary/50 flex items-center gap-2 text-xs font-mono text-white shadow-2xl">
           <Loader2 className="w-4 h-4 animate-spin text-primary" />
           <span>Chargement de l&apos;aperçu...</span>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
   if (activeDocs.length === 0) {
     if (!previewMode) return null;
-    return (
-      <div className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div className="p-6 rounded-xl bg-[#0f0f0f] border border-[#353535] space-y-3 text-xs font-mono text-center max-w-sm">
+    return createPortal(
+      <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="my-auto p-6 rounded-xl bg-slate-900 border border-[#353535] space-y-3 text-xs font-mono text-center max-w-sm shadow-2xl">
           <p className="text-foreground/80">Aucun document officiel publié pour le moment.</p>
           <button
             type="button"
@@ -165,7 +172,8 @@ export default function MandatoryDocumentsModal({
             Fermer l&apos;aperçu
           </button>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -197,14 +205,14 @@ export default function MandatoryDocumentsModal({
     await refresh();
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Validation obligatoire des documents officiels"
-      className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-3xl max-h-[92vh] bg-[#0f0f0f] border-2 border-primary/50 rounded-2xl shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden">
+      <div className="my-auto w-full max-w-3xl max-h-[90vh] bg-slate-900 border-2 border-primary/60 rounded-2xl shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden">
         {/* En-tête */}
         <div className="p-4 sm:p-5 border-b border-[#292929] bg-surface-dim flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
@@ -355,6 +363,7 @@ export default function MandatoryDocumentsModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

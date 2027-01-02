@@ -55,6 +55,7 @@ import { getMembersComplianceMap, MemberComplianceEntry } from '../compliance-ac
 import SeasonAlertsBanner from './SeasonAlertsBanner';
 import ReferentSeasonActions from './ReferentSeasonActions';
 import MemberComplianceBadges from './MemberComplianceBadges';
+import MandatoryDocumentsModal from '@/modules/documents/components/MandatoryDocumentsModal';
 import {
   ReferentSeasonConfirmationStatus,
   resolveMemberSeasonStatus,
@@ -98,6 +99,7 @@ export default function MembersManagementTab({
   const [qrModalMember, setQrModalMember] = useState<MemberProfile | null>(null);
   const [referentModalMember, setReferentModalMember] = useState<MemberProfile | null>(null);
   const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
+  const [docsPreviewOpen, setDocsPreviewOpen] = useState<boolean>(false);
   const [paymentModalMember, setPaymentModalMember] = useState<MemberProfile | null>(null);
   const [kpiRefreshKey, setKpiRefreshKey] = useState<number>(0);
   const [paymentsByMember, setPaymentsByMember] = useState<Record<string, MembershipPaymentItem>>({});
@@ -445,6 +447,18 @@ export default function MembersManagementTab({
             >
               <Printer className="w-3.5 h-3.5 text-primary" />
               <span>Export PDF Membres</span>
+            </button>
+          )}
+
+          {canEditMembers && (
+            <button
+              type="button"
+              onClick={() => setDocsPreviewOpen(true)}
+              className="px-3 py-1.5 rounded bg-surface hover:bg-surface-high border border-[#353535] hover:border-primary text-white font-mono text-[11px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Prévisualiser la modale bloquante ROI / Charte (sans compteur ni validation)"
+            >
+              <Eye className="w-3.5 h-3.5 text-primary" />
+              <span>Aperçu modale ROI / Charte</span>
             </button>
           )}
 
@@ -869,6 +883,13 @@ export default function MembersManagementTab({
         onClose={() => setPrintModalOpen(false)}
         members={members}
       />
+
+      {docsPreviewOpen && (
+        <MandatoryDocumentsModal
+          previewMode={true}
+          onClosePreview={() => setDocsPreviewOpen(false)}
+        />
+      )}
 
       {/* Modale Détails Pilote avec QR Code & Gestion des Clés */}
       {selectedMember && (

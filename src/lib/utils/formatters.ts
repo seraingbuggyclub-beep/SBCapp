@@ -93,6 +93,8 @@ export function formatBelgianPhone(phone?: string | null): string {
     national = digits.slice(3); // 4xxxxxxxx
   } else if (/^00324\d{8}$/.test(digits)) {
     national = digits.slice(4); // 4xxxxxxxx
+  } else if (/^0324\d{8}$/.test(digits)) {
+    national = digits.slice(3); // 4xxxxxxxx
   } else if (/^324\d{8}$/.test(digits)) {
     national = digits.slice(2); // 4xxxxxxxx
   } else if (/^04\d{8}$/.test(digits)) {

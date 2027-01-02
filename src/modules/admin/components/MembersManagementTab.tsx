@@ -51,8 +51,10 @@ import NewMembersAlertBanner from './NewMembersAlertBanner';
 import MemberFbaCell from './MemberFbaCell';
 import { getPilotPaymentsByMemberMap } from '../pilot-payment-actions';
 import { getReferentSeasonConfirmations } from '../season-actions';
+import { getMembersComplianceMap, MemberComplianceEntry } from '../compliance-actions';
 import SeasonAlertsBanner from './SeasonAlertsBanner';
 import ReferentSeasonActions from './ReferentSeasonActions';
+import MemberComplianceBadges from './MemberComplianceBadges';
 import {
   ReferentSeasonConfirmationStatus,
   resolveMemberSeasonStatus,
@@ -107,6 +109,11 @@ export default function MembersManagementTab({
   const [referentConfirmations, setReferentConfirmations] = useState<
     Record<string, ReferentSeasonConfirmationStatus>
   >({});
+  const [complianceByMember, setComplianceByMember] = useState<
+    Record<string, MemberComplianceEntry>
+  >({});
+  const [hasPublishedRoi, setHasPublishedRoi] = useState(false);
+  const [hasPublishedCharte, setHasPublishedCharte] = useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -114,13 +121,17 @@ export default function MembersManagementTab({
       getPilotPaymentsByMemberMap(),
       getLatestFbaSyncRunAdmin(),
       getReferentSeasonConfirmations(currentYear),
-    ]).then(([res, syncRun, refConfirmations]) => {
+      getMembersComplianceMap(),
+    ]).then(([res, syncRun, refConfirmations, complianceRes]) => {
       if (!active) return;
       setPaymentsByMember(res.byMember);
       setFbaPendingCount(res.fbaPendingCount);
       setFbaPendingUserIds(res.fbaPendingUserIds);
       setLastFbaSyncRun(syncRun);
       setReferentConfirmations(refConfirmations);
+      setComplianceByMember(complianceRes.byMember);
+      setHasPublishedRoi(complianceRes.hasPublishedRoi);
+      setHasPublishedCharte(complianceRes.hasPublishedCharte);
     });
     return () => { active = false; };
   }, [kpiRefreshKey, members.length, currentYear]);
@@ -485,6 +496,9 @@ export default function MembersManagementTab({
               payment={paymentsByMember[member.id]}
               currentYear={currentYear}
               referentConfirmation={referentConfirmations[member.id]}
+              compliance={complianceByMember[member.id]}
+              hasPublishedRoi={hasPublishedRoi}
+              hasPublishedCharte={hasPublishedCharte}
               currentUserId={currentUserId}
               isSuperAdmin={isSuperAdmin}
               canEditMembers={canEditMembers}
@@ -545,12 +559,12 @@ export default function MembersManagementTab({
                       <div className="font-bold text-white font-sans text-sm">
                         {member.first_name || 'Non renseigné'} {member.last_name || ''}
                       </div>
-                      <div className="text-[11px] text-foreground/45 flex items-center gap-2 mt-0.5">
+                      <div className="text-[11px] text-foreground/45 flex items-center gap-2 mt-0.5 flex-wrap">
                         <span>{member.email}</span>
                         {member.phone && (
                           <>
                             <span>•</span>
-                            <span>{formatBelgianPhone(member.phone)}</span>
+                            <span className="whitespace-nowrap">{formatBelgianPhone(member.phone)}</span>
                           </>
                         )}
                       </div>
@@ -708,42 +722,12 @@ export default function MembersManagementTab({
                         onError={(text) => setActionError(text)}
                       />
 
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
-                          member.buvette_status === 'active'
-                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                            : member.buvette_status === 'suspended'
-                            ? 'bg-secondary/15 text-secondary border-secondary/30'
-                            : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                        }`}>
-                          <Coffee className="w-2.5 h-2.5" />
-                          {member.buvette_status === 'active'
-                            ? 'Buvette active'
-                            : member.buvette_status === 'suspended'
-                            ? 'Buvette suspendue'
-                            : 'Buvette en attente'}
-                        </span>
-                        {canEditMembers && member.buvette_status !== 'active' && (
-                          <button
-                            type="button"
-                            disabled={buvetteLoadingId === member.id}
-                            onClick={() => handleBuvetteStatusChange(member.id, 'active')}
-                            className="px-2 py-0.5 rounded bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
-                          >
-                            {buvetteLoadingId === member.id ? '...' : 'Activer Buvette'}
-                          </button>
-                        )}
-                        {canEditMembers && member.buvette_status === 'active' && (
-                          <button
-                            type="button"
-                            disabled={buvetteLoadingId === member.id}
-                            onClick={() => handleBuvetteStatusChange(member.id, 'suspended')}
-                            className="px-2 py-0.5 rounded bg-surface hover:bg-secondary/20 border border-[#353535] text-foreground/60 hover:text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
-                          >
-                            Suspendre
-                          </button>
-                        )}
-                      </div>
+                      <MemberComplianceBadges
+                        member={member}
+                        compliance={complianceByMember[member.id]}
+                        hasPublishedRoi={hasPublishedRoi}
+                        hasPublishedCharte={hasPublishedCharte}
+                      />
                     </td>
 
                     {/* Rôle & Switcher de Rôle */}
@@ -1020,7 +1004,52 @@ export default function MembersManagementTab({
                 )}
                 <div className="flex items-center gap-2 text-foreground/70">
                   <Phone className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span>Tél : <strong className="text-white">{selectedMember.phone || 'Non renseigné'}</strong></span>
+                  <span>Tél : <strong className="text-white whitespace-nowrap">{formatBelgianPhone(selectedMember.phone) || 'Non renseigné'}</strong></span>
+                </div>
+                <div className="pt-2 border-t border-[#353535]/40 space-y-2">
+                  <span className="text-[9px] text-foreground/45 uppercase tracking-wider block">Accès Buvette</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                      selectedMember.buvette_status === 'active'
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        : selectedMember.buvette_status === 'suspended'
+                        ? 'bg-secondary/15 text-secondary border-secondary/30'
+                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    }`}>
+                      <Coffee className="w-2.5 h-2.5" />
+                      {selectedMember.buvette_status === 'active'
+                        ? 'Buvette active'
+                        : selectedMember.buvette_status === 'suspended'
+                        ? 'Buvette suspendue'
+                        : 'Buvette en attente'}
+                    </span>
+                    {canEditMembers && selectedMember.buvette_status !== 'active' && (
+                      <button
+                        type="button"
+                        disabled={buvetteLoadingId === selectedMember.id}
+                        onClick={async () => {
+                          await handleBuvetteStatusChange(selectedMember.id, 'active');
+                          setSelectedMember((prev) => prev ? { ...prev, buvette_status: 'active' } : prev);
+                        }}
+                        className="px-2 py-0.5 rounded bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                      >
+                        {buvetteLoadingId === selectedMember.id ? '...' : 'Activer Buvette'}
+                      </button>
+                    )}
+                    {canEditMembers && selectedMember.buvette_status === 'active' && (
+                      <button
+                        type="button"
+                        disabled={buvetteLoadingId === selectedMember.id}
+                        onClick={async () => {
+                          await handleBuvetteStatusChange(selectedMember.id, 'suspended');
+                          setSelectedMember((prev) => prev ? { ...prev, buvette_status: 'suspended' } : prev);
+                        }}
+                        className="px-2 py-0.5 rounded bg-surface hover:bg-secondary/20 border border-[#353535] text-foreground/60 hover:text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                      >
+                        Suspendre
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2 text-foreground/70">
                   <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />

@@ -27,6 +27,8 @@ import {
 import MemberFbaCell from './MemberFbaCell';
 import PilotTreasuryActions from './PilotTreasuryActions';
 import ReferentSeasonActions from './ReferentSeasonActions';
+import MemberComplianceBadges from './MemberComplianceBadges';
+import { MemberComplianceEntry } from '../compliance-actions';
 import { PermissionsMatrix } from './PermissionsMatrix';
 
 interface PilotMobileCardProps {
@@ -35,6 +37,9 @@ interface PilotMobileCardProps {
   payment?: MembershipPaymentItem;
   currentYear: number;
   referentConfirmation?: ReferentSeasonConfirmationStatus | null;
+  compliance?: MemberComplianceEntry;
+  hasPublishedRoi: boolean;
+  hasPublishedCharte: boolean;
   currentUserId?: string;
   isSuperAdmin: boolean;
   canEditMembers: boolean;
@@ -65,6 +70,9 @@ export default function PilotMobileCard({
   payment,
   currentYear,
   referentConfirmation,
+  compliance,
+  hasPublishedRoi,
+  hasPublishedCharte,
   currentUserId,
   isSuperAdmin,
   canEditMembers,
@@ -119,7 +127,7 @@ export default function PilotMobileCard({
             {member.email}
           </div>
           {member.phone && (
-            <div className="text-[11px] text-foreground/50 mt-0.5">
+            <div className="text-[11px] text-foreground/50 mt-0.5 whitespace-nowrap">
               {formatBelgianPhone(member.phone)}
             </div>
           )}
@@ -232,46 +240,12 @@ export default function PilotMobileCard({
           </button>
         )}
 
-        <span
-          className={`min-h-[40px] inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[10px] font-bold uppercase border ${
-            member.buvette_status === 'active'
-              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-              : member.buvette_status === 'suspended'
-              ? 'bg-secondary/15 text-secondary border-secondary/30'
-              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-          }`}
-        >
-          <Coffee className="w-3 h-3 shrink-0" />
-          <span>
-            {member.buvette_status === 'active'
-              ? 'Buvette active'
-              : member.buvette_status === 'suspended'
-              ? 'Buvette suspendue'
-              : 'Buvette en attente'}
-          </span>
-        </span>
-
-        {canEditMembers && member.buvette_status !== 'active' && (
-          <button
-            type="button"
-            disabled={buvetteLoadingId === member.id}
-            onClick={() => onBuvetteStatusChange(member.id, 'active')}
-            className="min-h-[40px] px-3 py-2 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
-          >
-            {buvetteLoadingId === member.id ? '...' : 'Activer Buvette'}
-          </button>
-        )}
-
-        {canEditMembers && member.buvette_status === 'active' && (
-          <button
-            type="button"
-            disabled={buvetteLoadingId === member.id}
-            onClick={() => onBuvetteStatusChange(member.id, 'suspended')}
-            className="min-h-[40px] px-3 py-2 rounded-lg bg-background hover:bg-secondary/20 border border-[#353535] text-foreground/70 hover:text-secondary text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
-          >
-            Suspendre
-          </button>
-        )}
+        <MemberComplianceBadges
+          member={member}
+          compliance={compliance}
+          hasPublishedRoi={hasPublishedRoi}
+          hasPublishedCharte={hasPublishedCharte}
+        />
       </div>
 
       <PilotTreasuryActions
